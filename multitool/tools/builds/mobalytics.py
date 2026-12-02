@@ -1,0 +1,282 @@
+"""Read a PoE2 build guide from mobalytics.gg.
+
+A build page is server-rendered with its whole guide embedded as JSON in
+`window.__PRELOADED_STATE__` (a react-query dump), so no API is needed: fetch the page,
+cut that object out, find the user-generated document and flatten it into a plain,
+JSON-serialisable dict (see `parse_document`) that the overlay can render offline.
+
+Everything here blocks on the network, so callers run `load` on a worker thread.
+"""
+from __future__ import annotations
+
+import json
+import re
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+SITE = "https://mobalytics.gg"
+# A plain browser-like agent: the site serves the full server-rendered page to it.
+USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) MultiTool/0.1"
+_URL_RE = re.compile(r"^(?:https?://)?(?:www\.)?mobalytics\.gg/poe-2/builds/([A-Za-z0-9._~%-]+)", re.I)
+_SLUG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._~%-]*$")
+
+# Display order + labels for the gear slots (keys are Mobalytics' own).
+SLOTS = [("helmet", "Helmet"), ("body", "Body armour"), ("gloves", "Gloves"), ("boots", "Boots"),
+         ("mainHand", "Weapon"), ("offHand", "Off-hand"), ("amulet", "Amulet"),
+         ("leftRing", "Ring"), ("rightRing", "Ring"), ("extraRing", "Ring"), ("belt", "Belt"),
+         ("flask1", "Flask"), ("flask2", "Flask"), ("charm1", "Charm"), ("charm2", "Charm"),
+         ("charm3", "Charm")]
+SKIP_STATS = {"Quality", "Item Level"}
+
+
+class BuildError(Exception):
+    pass
+
+
+def build_slug(text: str) -> str | None:
+    """'https://mobalytics.gg/poe-2/builds/<slug>?x=1' or just '<slug>' -> '<slug>'."""
+    text = (text or "").strip().split("#")[0].split("?")[0].rstrip("/")
+    m = _URL_RE.match(text)
+    if m:
+        return urllib.parse.unquote(m.group(1))
+    if _SLUG_RE.match(text) and "." not in text:
+        return text
+    return None
+
+
+def build_url(slug: str) -> str:
+    return f"{SITE}/poe-2/builds/{urllib.parse.quote(slug)}"
+
+
+# ----- fetching -----
+def fetch_page(url: str, timeout: int = 25) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            raise BuildError("Mobalytics has no build at that address.")
+        raise BuildError(f"Mobalytics returned an error ({e.code}).")
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        raise BuildError(f"Can't reach Mobalytics ({getattr(e, 'reason', e)}).")
+
+
+def extract_state(html: str) -> dict:
+    m = re.search(r"__PRELOADED_STATE__\s*=\s*", html)
+    if not m:
+        raise BuildError("That page doesn't contain build data (did the site layout change?).")
+    try:
+        state, _ = json.JSONDecoder().raw_decode(html[m.end():])
+    except ValueError:
+        raise BuildError("Couldn't read the build data on that page.")
+    return state
+
+
+def find_document(state: dict) -> dict:
+    """The user-generated document inside the react-query dump."""
+    try:
+        queries = state["poe2State"]["apollo"]["graphqlV2"]["queries"]
+    except (KeyError, TypeError):
+        raise BuildError("The page has no build data (it may not be a build guide).")
+    for q in queries if isinstance(queries, list) else []:
+        data = ((q or {}).get("state") or {}).get("data")
+        for entry in data if isinstance(data, list) else [data]:
+            try:
+                doc = entry["game"]["documents"]["userGeneratedDocumentBySlug"]["data"]
+            except (KeyError, TypeError):
+                continue
+            if isinstance(doc, dict) and doc.get("content"):
+                return doc
+    raise BuildError("That page isn't a build guide.")
+
+
+def load(text: str) -> dict:
+    """Fetch and parse the build named by a Mobalytics URL (or slug)."""
+    slug = build_slug(text)
+    if not slug:
+        raise BuildError("That doesn't look like a Mobalytics PoE2 build link "
+                         "(mobalytics.gg/poe-2/builds/…).")
+    url = build_url(slug)
+    return parse_document(find_document(extract_state(fetch_page(url))), slug, url)
+
+
+# ----- parsing -----
+def _names(doc) -> dict[str, str]:
+    """slug -> display name, gathered from every place the page spells one out."""
+    names: dict[str, str] = {}
+
+    def scan(o):
+        if isinstance(o, dict):
+            if o.get("type") == "static-data-widget":
+                s, n = o.get("id"), o.get("label")
+            else:
+                s, n = o.get("gemSlug"), o.get("name")
+            if isinstance(s, str) and isinstance(n, str) and n:
+                names.setdefault(s, n)
+            for v in o.values():
+                scan(v)
+        elif isinstance(o, list):
+            for v in o:
+                scan(v)
+
+    scan(doc)
+    return names
+
+
+def _pretty(slug: str) -> str:
+    words = re.sub(r"-\d+$", "", slug).split("-")
+    return " ".join(w.upper() if re.fullmatch(r"i{1,3}|iv|v|vi{0,3}|ix|x", w) else w.capitalize()
+                    for w in words)
+
+
+def richtext(node) -> list[dict]:
+    """Lexical editor JSON -> [{'t': 'h'|'p'|'li', 'text': str}] (one entry per block)."""
+    root = (node or {}).get("value") if isinstance(node, dict) and "value" in node else node
+    root = (root or {}).get("root") if isinstance(root, dict) else None
+    out: list[dict] = []
+
+    def inline(n) -> str:
+        if not isinstance(n, dict):
+            return ""
+        t = n.get("type")
+        if t == "text":
+            return n.get("text", "")
+        if t == "linebreak":
+            return "\n"
+        if t == "static-data-widget":
+            return n.get("label", "")
+        return "".join(inline(c) for c in n.get("children", []) or [])
+
+    def block(n):
+        t = n.get("type")
+        if t == "list":
+            for item in n.get("children", []) or []:
+                block(item)
+        elif t == "listitem":
+            text = inline(n).strip()
+            if text:
+                out.append({"t": "li", "text": text})
+        elif t in ("heading", "paragraph", "quote"):
+            text = inline(n).strip()
+            if text:
+                out.append({"t": "h" if t == "heading" else "p", "text": text})
+        else:
+            for c in n.get("children", []) or []:
+                block(c)
+
+    for child in (root or {}).get("children", []) or []:
+        block(child)
+    return out
+
+
+def _item(slot: str, label: str, ci: dict, runes: list) -> dict:
+    mods = [d.get("description", "") for d in ci.get("explicitDescriptions") or [] if d.get("description")]
+    stats = [f"{s['name']}: {s['value']}" for s in ci.get("stats") or []
+             if s.get("name") not in SKIP_STATS and s.get("value") not in (None, "")]
+    req = next((r["value"] for r in ci.get("requirements") or [] if r.get("name") == "Level"), "")
+    return {"slot": slot, "label": label, "name": ci.get("name") or "", "unique": bool(ci.get("isUnique")),
+            "icon": ci.get("iconURL") or "", "mods": mods, "stats": stats,
+            "level": str(req or ""),
+            "runes": [str(r.get("name") or "") if isinstance(r, dict) else str(r) for r in runes or []]}
+
+
+def _equipment(eq: dict) -> list[dict]:
+    items: list[dict] = []
+    for key, label in SLOTS:
+        slot = (eq or {}).get(key)
+        if not isinstance(slot, dict):
+            continue
+        if "commonItem" in slot:
+            sets = [(label, slot)]
+        else:   # weapons: two weapon sets
+            sets = [(f"{label} (set {n})", slot.get(f"set{n}") or {}) for n in (1, 2)]
+        for lab, s in sets:
+            ci = s.get("commonItem")
+            if not ci or not ci.get("name"):
+                continue
+            items.append(_item(key, lab, ci, s.get("runes")))
+    return items
+
+
+def _gems(sg: dict, names: dict[str, str]) -> list[dict]:
+    out = []
+    for g in (sg or {}).get("gems") or []:
+        a = g.get("activeSkill") or {}
+        if not a.get("name"):
+            continue
+        sups = [{"name": names.get(s.get("gemSlug", ""), _pretty(s.get("gemSlug", ""))),
+                 "icon": s.get("iconURL") or ""} for s in g.get("subSkills") or []]
+        out.append({"name": a["name"], "level": a.get("level") or 0, "icon": a.get("gemIconURL") or "",
+                    "supports": sups, "weapon_set": g.get("weaponSet") or g.get("grantedByWeaponSet")})
+    return out
+
+
+def _nodes(tree: dict | None) -> list[dict]:
+    return [{"name": n.get("name") or "", "kind": (n.get("type") or "").lower(), "icon": n.get("iconURL") or ""}
+            for n in (tree or {}).get("priorityList") or [] if n.get("name")]
+
+
+def _passives(pt: dict) -> dict:
+    main = (pt or {}).get("mainTree") or {}
+    return {"points": len(main.get("selectedSlugs") or []), "notables": _nodes(main),
+            "ascendancy": _nodes((pt or {}).get("ascendancyTree")),
+            "jewels": len((pt or {}).get("jewels") or [])}
+
+
+def parse_document(doc: dict, slug: str, url: str) -> dict:
+    names = _names(doc)
+    widgets = {w["id"]: w for w in doc.get("content") or [] if isinstance(w, dict) and "id" in w}
+    data = doc.get("data") or {}
+    tags: dict[str, list[str]] = {}
+    for t in (doc.get("tags") or {}).get("data") or []:
+        tags.setdefault(t.get("groupSlug", ""), []).append(t.get("name", ""))
+    by_id = {v.get("id"): v for v in (data.get("buildVariants") or {}).get("values") or []}
+
+    overview: list[dict] = []
+    for w in widgets.values():
+        d = w.get("data") or {}
+        kind = w.get("__typename", "")
+        if kind.endswith("RichTextSimplifiedV2"):
+            blocks = richtext(d.get("simplifiedContent"))
+            if blocks:
+                overview.append({"t": "title", "text": d.get("title") or ""})
+                overview += blocks
+        elif kind.endswith("StrengthsAndWeaknessesV1"):
+            for key, title in (("strengths", "Strengths"), ("weaknesses", "Weaknesses")):
+                blocks = richtext(d.get(key))
+                if blocks:
+                    overview.append({"t": "title", "text": title})
+                    overview += blocks
+
+    variants = []
+    cv = next((w for w in widgets.values() if w.get("__typename", "").endswith("ContentVariantsV1")), None)
+    for var in ((cv or {}).get("data") or {}).get("childrenVariants") or []:
+        built = by_id.get(var.get("id")) or {}
+        notes = {"equipment": [], "gems": [], "tree": []}
+        for cid in var.get("childrenIds") or []:
+            w = widgets.get(cid) or {}
+            d, kind = w.get("data") or {}, w.get("__typename", "")
+            if kind.endswith("EquipmentV1"):
+                notes["equipment"] = richtext(d.get("descriptionPoeEquipment"))
+            elif kind.endswith("SkillGemsV1"):
+                notes["gems"] = richtext(d.get("descriptionPoeSkillGems"))
+            elif kind.endswith("PassiveTreeV1"):
+                notes["tree"] = richtext(d.get("descriptionPoe2PassiveTree"))
+        variants.append({"id": var.get("id") or "", "title": var.get("title") or "Build",
+                         "description": richtext(var.get("description")),
+                         "gear": _equipment(built.get("equipment") or {}),
+                         "gems": _gems(built.get("skillGems") or {}, names),
+                         "passives": _passives(built.get("passiveTree") or {}), "notes": notes})
+    if not variants:
+        raise BuildError("This guide has no build variants to show.")
+
+    author = doc.get("author") or {}
+    return {"slug": slug, "url": url, "name": data.get("name") or slug.replace("-", " ").title(),
+            "author": author.get("name") or "", "class": (tags.get("class") or [""])[0],
+            "ascendancy": (tags.get("ascendancy") or [""])[0],
+            "tags": [n for g in ("build-type", "patch") for n in tags.get(g, [])],
+            "updated": doc.get("updatedAt") or "", "fetched": int(time.time()),
+            "overview": overview, "variants": variants, "pob": data.get("pobCode") or ""}

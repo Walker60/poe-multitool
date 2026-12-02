@@ -19,6 +19,7 @@ DEFAULTS: dict[str, Any] = {
         "regex_overlay_toggle": "Ctrl+Alt+R",
         "economy_check": "Ctrl+Alt+D",
         "economy_toggle": "",
+        "builds_toggle": "Ctrl+Alt+B",
     },
     "campaign": {
         "geometry": None,           # [x, y, w, h]
@@ -55,6 +56,12 @@ DEFAULTS: dict[str, Any] = {
         "online_only": True,
         "min_percent": 90,          # default minimum = this % of the item's roll
         "result_count": 20,
+    },
+    "builds": {
+        "geometry": None,
+        "opacity": 0.95,
+        "locked": False,
+        "tab": "gear",
     },
 }
 

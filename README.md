@@ -26,6 +26,12 @@ A Windows companion app for Path of Exile with several tools behind one main win
 - Pick the league you play in on the tool's page (list comes from the trade site; press refresh for new leagues). **Trade ↗** opens the same search in your browser.
 - Needs an internet connection. Trade data is cached in the app data folder and refreshed every few days.
 
+### Builds (PoE2)
+- Paste a [Mobalytics](https://mobalytics.gg/poe-2) build guide link (for example `https://mobalytics.gg/poe-2/builds/naviras-fracturing-varashta-league-starter`) on the tool's page and press **Load build**. The guide is read from the page itself and saved, so it works offline afterwards. **Update** re-downloads it after the author changes the guide.
+- Press the hotkey (default **Ctrl+Alt+B**) to show or hide the overlay. Pick a stage of the guide at the top (for example "Act 3" or "Mid-Endgame"), then switch between **Gear** (items, mods, base stats), **Skills** (gems with their supports), **Passives** (ascendancy and key nodes, point count) and **Notes** (the author's overview, strengths and weaknesses, and per-stage notes). Icons come from Mobalytics' CDN and are cached.
+- **☰ menu:** switch between saved builds, add a build from a link on your clipboard (handy in game), open the guide in your browser, or copy its Path of Building code.
+- Needs an internet connection only to load or update a build.
+
 ### Regex Builder (PoE2)
 - Four builders for the in-game search box: **Vendor**, **Waystone**, **Tablet** and **Relic**. Their options and generated strings follow [poe2.re](https://poe2.re/vendor):
   - **Vendor:** item properties, movement speed, resistances, damage, skill-level and attribute mods, item and character level ranges, rarity, and item class. Groupings are combined with AND, and each grouping matches its terms with OR or AND.
