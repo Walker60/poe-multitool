@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxL
                                QWidget)
 
 from . import tradeapi
+from .currency_view import CurrencyView
 from .query import Filter, Search, build_query
 
 if TYPE_CHECKING:
@@ -40,6 +41,8 @@ QToolButton:hover, QPushButton:hover { background: #2c3139; border-radius: 4px; 
 #Trade { background: #2a2f37; border: 1px solid #4a515c; border-radius: 4px; color: #f2d27a; font-weight: 600; padding: 3px 10px; }
 #Trade:hover { background: #343a43; }
 #Trade:disabled { color: #5d626b; }
+#CName { font-size: 15px; font-weight: 600; color: #f2d27a; }
+#CMain { font-size: 14px; font-weight: 600; color: #e6e9ee; }
 #Th { color: #8a8f98; font-size: 10px; font-weight: 700; }
 #Cell { color: #e6e9ee; }
 #Matched { color: #d9dde3; font-weight: 600; }
@@ -220,6 +223,7 @@ class EconomyOverlay(QWidget):
         self._league_used = ""
         self._loading = False
         self._mods_shown = True
+        self._current_item = None
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -268,7 +272,10 @@ class EconomyOverlay(QWidget):
         self.none_btn = self._btn("None", "Turn every mod off", lambda: self._set_all(False))
         tabs.addWidget(self.all_btn)
         tabs.addWidget(self.none_btn)
-        root.addLayout(tabs)
+        self.trade_head = QWidget()
+        self.trade_head.setLayout(tabs)
+        tabs.setContentsMargins(0, 0, 0, 0)
+        root.addWidget(self.trade_head)
 
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
@@ -318,6 +325,9 @@ class EconomyOverlay(QWidget):
         self.body.addStretch(1)
         self.scroll.setWidget(body)
         root.addWidget(self.scroll, 1)
+        self.currency = CurrencyView()
+        self.currency.setVisible(False)
+        root.addWidget(self.currency, 1)
 
         foot = QHBoxLayout()
         self.footer = QLabel(objectName="Footer")
@@ -479,7 +489,35 @@ class EconomyOverlay(QWidget):
         self.footer.setText("" if error else text)
         self.error.setText(text if error else "")
 
+    def _mode(self, currency: bool):
+        self.currency.setVisible(currency)
+        self.trade_head.setVisible(not currency)
+        self.scroll.setVisible(not currency)
+
+    def show_loading(self, title: str):
+        """Shown while we check the currency exchange for an item."""
+        self.search = None
+        self._gen += 1                     # drop any trade results still in flight
+        self._debounce.stop()
+        self.title.setText(title)
+        self.sub.setText(self.tool.league())
+        self.show_message("Looking up price…")
+        self.present()
+
+    def show_currency(self, item, quote, icon: bytes | None):
+        self.search = None
+        self._gen += 1
+        self._debounce.stop()
+        self._current_item = item
+        self.title.setText(item.title)
+        self.sub.setText(f"Currency exchange · {self.tool.league()}")
+        self.show_message("")
+        self._mode(True)
+        self.currency.show_quote(quote, self.tool.league(), item.stack, icon)
+        self.present()
+
     def load_search(self, search: Search):
+        self._mode(False)
         self.search = search
         self.title.setText(search.item.title)
         self._update_sub()
@@ -556,6 +594,8 @@ class EconomyOverlay(QWidget):
         self._update_sub()
         if self.search:
             self.run_search()
+        elif not self.currency.isHidden() and self._current_item is not None:
+            self.tool.price_item(self._current_item)
 
     # ----- searching -----
     def clear_results(self):

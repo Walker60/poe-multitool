@@ -10,6 +10,7 @@ from multitool.core import sendkeys
 from multitool.tools.base import HotkeyAction, Tool
 
 from . import tradeapi
+from .ninja import Ninja, fetch_icon
 from .itemparse import parse
 from .overlay import EconomyOverlay
 from .query import build_search, build_query  # noqa: F401  (build_query re-exported for tests)
@@ -22,6 +23,7 @@ RESULT_COUNTS = [10, 20, 30]
 class _Signals(QObject):
     search_done = Signal(int, object, str)
     data_done = Signal(object, str)
+    currency_done = Signal(int, object, object, object, str)   # gen, item, quote, icon, error
 
 
 class _Job(QRunnable):
@@ -38,6 +40,19 @@ class _Job(QRunnable):
             self.on_done(None, f"Unexpected trade site response: {e}")
 
 
+EXCHANGE_CLASS_WORDS = ("currency", "socket", "rune", "core", "omen", "essence", "fragment", "bone", "gem",
+                        "idol", "catalyst", "emotion", "verisium", "splinter", "breach")
+
+
+def looks_like_currency(item) -> bool:
+    """Candidates for the currency exchange: Currency rarity, or plain mod-less stackables."""
+    if item.rarity == "Currency":
+        return True
+    if item.rarity in ("Normal", "") and not item.mods:
+        return item.stack > 1 or any(w in item.item_class.lower() for w in EXCHANGE_CLASS_WORDS)
+    return False
+
+
 class EconomyTool(Tool):
     id = "economy"
     name = "Price Check"
@@ -52,6 +67,9 @@ class EconomyTool(Tool):
         self.signals = _Signals()
         self.signals.search_done.connect(self._on_search_done)
         self.signals.data_done.connect(self._on_data_done)
+        self.signals.currency_done.connect(self._on_currency_done)
+        self.ninja = Ninja()
+        self._price_gen = 0
         self.overlay = EconomyOverlay(self)
         self._pending_text = ""
         self._downloading = False
@@ -140,6 +158,18 @@ class EconomyTool(Tool):
             self.overlay.present()
             self.overlay.show_message("That doesn't look like a Path of Exile item.", error=True)
             return
+        self.price_item(item)
+
+    def price_item(self, item):
+        """Currency-like items go to the currency exchange first; everything else to the trade search."""
+        self._price_gen += 1
+        if looks_like_currency(item):
+            self.overlay.show_loading(item.title)
+            self._lookup_currency(self._price_gen, item)
+        else:
+            self._trade_search(item)
+
+    def _trade_search(self, item):
         pct = int(self.settings.get("economy.min_percent", 90))
         self.overlay.load_search(build_search(item, self.data, pct))
 
@@ -155,6 +185,29 @@ class EconomyTool(Tool):
 
     def _on_search_done(self, gen: int, result, error: str):
         self.overlay.on_result(gen, result, error)
+
+    def _lookup_currency(self, gen: int, item):
+        league = self.league()
+
+        def work():
+            quote = self.ninja.lookup(league, item.name or item.base, item.item_class)
+            return quote, (fetch_icon(quote.image_url) if quote else None)
+
+        def done(res, err):
+            quote, icon = res if res else (None, None)
+            self.signals.currency_done.emit(gen, item, quote, icon, err)
+
+        self.pool.start(_Job(work, done))
+
+    def _on_currency_done(self, gen: int, item, quote, icon, error: str):
+        if gen != self._price_gen:
+            return                                # a newer item was checked meanwhile
+        if quote is not None:
+            self.overlay.show_currency(item, quote, icon)
+        elif error and self.data.ready and not item.mods and item.rarity == "Currency":
+            self.overlay.show_message(error, error=True)
+        else:
+            self._trade_search(item)              # not on the exchange: it trades on the market
 
     def refresh_data(self):
         if self._downloading:

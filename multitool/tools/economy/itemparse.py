@@ -40,6 +40,7 @@ class ParsedItem:
     base: str = ""
     ilvl: int = 0
     corrupted: bool = False
+    stack: int = 1
     mods: list[ModLine] = field(default_factory=list)
 
     @property
@@ -79,6 +80,10 @@ def parse(text: str, find_base=lambda line: line) -> ParsedItem | None:
         if sec[0].startswith("Item Level:"):
             m = re.search(r"\d+", sec[0])
             item.ilvl = int(m.group(0)) if m else 0
+            continue
+        m = re.match(r"Stack Size:\s*([\d,]+)", sec[0])
+        if m:
+            item.stack = int(m.group(1).replace(",", "")) or 1
             continue
         if any(ln.lower() == "corrupted" for ln in sec):
             item.corrupted = True

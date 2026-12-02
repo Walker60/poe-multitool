@@ -69,3 +69,37 @@ def test_search_filters(data):
 
 def test_magic_base_lookup(data):
     assert data.find_base("Hale Amethyst Ring of the Narwhal") == "Amethyst Ring"
+
+
+CURRENCY = """Item Class: Stackable Currency
+Rarity: Currency
+Chaos Orb
+--------
+Stack Size: 5/20
+--------
+Reforges a rare item with new random modifiers
+"""
+
+EX = Path("C:/tmp/ex.json")
+
+
+def test_currency_detection_and_stack():
+    from multitool.tools.economy.tool import looks_like_currency
+    item = parse(CURRENCY)
+    assert (item.name, item.stack) == ("Chaos Orb", 5) and looks_like_currency(item)
+    assert not looks_like_currency(parse(RING))
+
+
+def test_ninja_quote():
+    from multitool.tools.economy import ninja
+    if not EX.exists():
+        pytest.skip("exchange snapshot not available")
+    data = json.loads(EX.read_text())
+    meta = next(i for i in data["items"] if i["id"] == "exalted")
+    line = next(l for l in data["lines"] if l["id"] == "exalted")
+    q = ninja.build_quote(data, line, meta, ninja.CATEGORIES[0])
+    assert q.values["Exalted Orb"] == pytest.approx(q.values["Divine Orb"] * data["core"]["rates"]["exalted"])
+    assert ninja.best_unit(q) == "Exalted Orb" or q.values[ninja.best_unit(q)] >= 1
+    hist = ninja.history_prices(q, "Exalted Orb")
+    assert len(hist) == len(q.history) and hist[-1] == pytest.approx(q.values["Exalted Orb"])
+    assert ninja.page_url("Forbidden Rites", "currency") == "https://poe.ninja/poe2/economy/forbiddenrites/currency"

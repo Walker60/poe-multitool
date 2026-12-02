@@ -22,6 +22,7 @@ A Windows companion app for Path of Exile with several tools behind one main win
 ### Price Check (PoE2)
 - Hover an item in game and press the hotkey (default **Ctrl+Alt+D**). MultiTool copies the item with Ctrl+Alt+C, matches its mods to the official trade site and shows live listings (price, item level, listed time, online status) in an overlay.
 - Each mod has a checkbox and editable min/max boxes (arrow keys or the mouse wheel step by 1); the search re-runs when you change them. Resistances, life, mana, ES and attributes are combined into pseudo stats. The **Base item** tab controls base type, item level and corrupted state.
+- Currency, fragments, runes, soul cores, omens, essences and other exchange-only items don't have trade-site listings. For those the overlay shows the current value (in the most readable unit, scaled by stack size), the 7-day change, traded volume and a 7-day price graph from [poe.ninja](https://poe.ninja/poe2/economy). Anything poe.ninja doesn't list falls back to the normal trade search.
 - Pick the league you play in on the tool's page (list comes from the trade site; press refresh for new leagues). **Trade ↗** opens the same search in your browser.
 - Needs an internet connection. Trade data is cached in the app data folder and refreshed every few days.
 
