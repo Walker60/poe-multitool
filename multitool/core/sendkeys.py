@@ -59,6 +59,18 @@ def ctrl_chord(letter: str) -> bool:
     return _send([_key(VK_CONTROL, False), _key(vk, False), _key(vk, True), _key(VK_CONTROL, True)])
 
 
+def ctrl_alt_chord(letter: str) -> bool:
+    """Press and release Ctrl+Alt+<letter> (PoE2: copy item text with mod ranges and tiers)."""
+    vk = ord(letter.upper())
+    return _send([_key(VK_CONTROL, False), _key(VK_MENU, False), _key(vk, False), _key(vk, True),
+                  _key(VK_MENU, True), _key(VK_CONTROL, True)])
+
+
+def clipboard_sequence() -> int:
+    """Changes every time the clipboard content changes (0 when unavailable)."""
+    return int(ctypes.windll.user32.GetClipboardSequenceNumber()) if _user32 else 0
+
+
 def foreground_title() -> str:
     if _user32 is None:
         return ""

@@ -17,6 +17,8 @@ DEFAULTS: dict[str, Any] = {
         "campaign_lock": "",
         "layout_toggle": "Ctrl+Alt+L",
         "regex_overlay_toggle": "Ctrl+Alt+R",
+        "economy_check": "Ctrl+Alt+D",
+        "economy_toggle": "",
     },
     "campaign": {
         "geometry": None,           # [x, y, w, h]
@@ -44,6 +46,15 @@ DEFAULTS: dict[str, Any] = {
         "slot_paste": True,         # modifier + 1..0 pastes from the highlighted group
         "slot_modifier": "Shift",
         "focus_search": True,       # send Ctrl+F before Ctrl+V
+    },
+    "economy": {
+        "geometry": None,
+        "opacity": 0.95,
+        "locked": False,
+        "league": "",               # "" = first current league the trade site lists
+        "online_only": True,
+        "min_percent": 90,          # default minimum = this % of the item's roll
+        "result_count": 20,
     },
 }
 

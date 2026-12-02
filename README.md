@@ -19,6 +19,12 @@ A Windows companion app for Path of Exile with several tools behind one main win
   - reset progress
 - **Settings → Update guide from website:** re-downloads the guide. If the download fails or the site layout changed, the current guide is kept.
 
+### Price Check (PoE2)
+- Hover an item in game and press the hotkey (default **Ctrl+Alt+D**). MultiTool copies the item with Ctrl+Alt+C, matches its mods to the official trade site and shows live listings (price, item level, listed time, online status) in an overlay.
+- Each mod has a checkbox and editable min/max boxes (arrow keys or the mouse wheel step by 1); the search re-runs when you change them. Resistances, life, mana, ES and attributes are combined into pseudo stats. The **Base item** tab controls base type, item level and corrupted state.
+- Pick the league you play in on the tool's page (list comes from the trade site; press refresh for new leagues). **Trade ↗** opens the same search in your browser.
+- Needs an internet connection. Trade data is cached in the app data folder and refreshed every few days.
+
 ### Regex Builder (PoE2)
 - Four builders for the in-game search box: **Vendor**, **Waystone**, **Tablet** and **Relic**. Their options and generated strings follow [poe2.re](https://poe2.re/vendor):
   - **Vendor:** item properties, movement speed, resistances, damage, skill-level and attribute mods, item and character level ranges, rarity, and item class. Groupings are combined with AND, and each grouping matches its terms with OR or AND.
