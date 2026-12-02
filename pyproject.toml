@@ -1,7 +1,7 @@
 [project]
 name = "poe-multitool"
 version = "0.1.0"
-description = "Path of Exile multi-tool: campaign overlay and more"
+description = "Path of Exile multi-tool: campaign overlay, regex builder and more"
 requires-python = ">=3.11"
 dependencies = ["PySide6>=6.6", "beautifulsoup4>=4.12"]
 
@@ -15,7 +15,7 @@ poe-multitool = "multitool.app:main"
 include = ["multitool*"]
 
 [tool.setuptools.package-data]
-multitool = ["data/*.json", "data/zones/*/*.webp"]
+multitool = ["data/*.json", "data/regex/*.json", "data/zones/*/*.webp"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

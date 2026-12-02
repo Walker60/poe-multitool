@@ -1,0 +1,1159 @@
+{
+ "patch": "0.5.5.10",
+ "mods": [
+  {
+   "id": 690095601,
+   "name": "# extra pack of Monsters around Vaal Beacons in Map",
+   "regex": "k o",
+   "ranges": [],
+   "tags": [
+    "incursion"
+   ]
+  },
+  {
+   "id": -88829109,
+   "name": "## additional Rare Monsters are spawned from Abysses in Map",
+   "regex": "wne",
+   "ranges": [
+    [
+     2,
+     3
+    ]
+   ],
+   "tags": [
+    "abyss"
+   ]
+  },
+  {
+   "id": 197397637,
+   "name": "##% chance for an extra packs of Monsters around Vaal Beacons in Map",
+   "regex": "cks",
+   "ranges": [
+    [
+     30,
+     60
+    ]
+   ],
+   "tags": [
+    "incursion"
+   ]
+  },
+  {
+   "id": -1325149272,
+   "name": "##% chance to add a Vaal Beacon Unique Monster to the Map",
+   "regex": "a v",
+   "ranges": [
+    [
+     10,
+     25
+    ]
+   ],
+   "tags": [
+    "incursion"
+   ]
+  },
+  {
+   "id": 989647046,
+   "name": "##% chance to gain an additional Crystal from Vaal Beacons in Map",
+   "regex": "o g",
+   "ranges": [
+    [
+     5,
+     10
+    ]
+   ],
+   "tags": [
+    "incursion"
+   ]
+  },
+  {
+   "id": -611033189,
+   "name": "##% increased chance for Abyssal monsters in Map to have Abyssal Modifiers",
+   "regex": "ap t",
+   "ranges": [
+    [
+     20,
+     30
+    ]
+   ],
+   "tags": [
+    "abyss"
+   ]
+  },
+  {
+   "id": -481412666,
+   "name": "##% increased chance for Desecrated Currency from Abysses in Map",
+   "regex": "cra",
+   "ranges": [
+    [
+     20,
+     30
+    ]
+   ],
+   "tags": [
+    "abyss"
+   ]
+  },
+  {
+   "id": 924177740,
+   "name": "##% increased chance Vaal Beacon Chests are Rare in Map",
+   "regex": "on c",
+   "ranges": [
+    [
+     30,
+     60
+    ]
+   ],
+   "tags": [
+    "incursion"
+   ]
+  },
+  {
+   "id": -1788692627,
+   "name": "##% increased chance Vaal Beacons summon additional Monsters in Map",
+   "regex": "ns s",
+   "ranges": [
+    [
+     25,
+     50
+    ]
+   ],
+   "tags": [
+    "incursion"
+   ]
+  },
+  {
+   "id": -377868554,
+   "name": "##% increased Effectiveness of Rare Breach Monsters in Map",
+   "regex": "h m",
+   "ranges": [
+    [
+     5,
+     20
+    ]
+   ],
+   "tags": [
+    "breach"
+   ]
+  },
+  {
+   "id": -1786171939,
+   "name": "##% increased Expedition Explosive Area of Effect in Map",
+   "regex": "xpl",
+   "ranges": [
+    [
+     5,
+     10
+    ]
+   ],
+   "tags": [
+    "expedition"
+   ]
+  },
+  {
+   "id": -659266483,
+   "name": "##% increased Expedition Monster Rarity in Map",
+   "regex": "on m",
+   "ranges": [
+    [
+     15,
+     25
+    ]
+   ],
+   "tags": [
+    "expedition"
+   ]
+  },
+  {
+   "id": 564968189,
+   "name": "##% increased Experience gain in Map",
+   "regex": "e g",
+   "ranges": [
+    [
+     12,
+     18
+    ]
+   ],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": -1308339624,
+   "name": "##% increased Gold found in Map",
+   "regex": "gol",
+   "ranges": [
+    [
+     25,
+     35
+    ]
+   ],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": 1773870625,
+   "name": "##% increased Pack Size for Monsters around Vaal Beacons in Map",
+   "regex": "ze f",
+   "ranges": [
+    [
+     10,
+     30
+    ]
+   ],
+   "tags": [
+    "incursion"
+   ]
+  },
+  {
+   "id": -1033399892,
+   "name": "##% increased Pack Size in Map",
+   "regex": "ze i",
+   "ranges": [
+    [
+     5,
+     7
+    ]
+   ],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": 1947862885,
+   "name": "##% increased Quantity of Expedition Logbooks dropped by Runic Monsters in Map",
+   "regex": "ok",
+   "ranges": [
+    [
+     15,
+     25
+    ]
+   ],
+   "tags": [
+    "expedition"
+   ]
+  },
+  {
+   "id": -1442604101,
+   "name": "##% increased Quantity of Hiveblood found in Map",
+   "regex": "eb",
+   "ranges": [
+    [
+     30,
+     60
+    ]
+   ],
+   "tags": [
+    "breach"
+   ]
+  },
+  {
+   "id": 1662257259,
+   "name": "##% increased Quantity of Items dropped by Map Bosses",
+   "regex": "tity of i",
+   "ranges": [
+    [
+     13,
+     20
+    ]
+   ],
+   "tags": [
+    "map_boss"
+   ]
+  },
+  {
+   "id": -1127158390,
+   "name": "##% increased Quantity of Waystones dropped by Map Bosses",
+   "regex": "es d",
+   "ranges": [
+    [
+     18,
+     30
+    ]
+   ],
+   "tags": [
+    "map_boss"
+   ]
+  },
+  {
+   "id": -1026217690,
+   "name": "##% increased Quantity of Waystones found in Map",
+   "regex": "es f",
+   "ranges": [
+    [
+     30,
+     40
+    ]
+   ],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": 1736733570,
+   "name": "##% increased Quantity of Wombgifts found in Map",
+   "regex": "ts f",
+   "ranges": [
+    [
+     30,
+     60
+    ]
+   ],
+   "tags": [
+    "breach"
+   ]
+  },
+  {
+   "id": 1813505419,
+   "name": "##% increased Rarity of Items dropped by Map Bosses",
+   "regex": "rity of items d",
+   "ranges": [
+    [
+     35,
+     60
+    ]
+   ],
+   "tags": [
+    "map_boss"
+   ]
+  },
+  {
+   "id": -1360675046,
+   "name": "##% increased Rarity of Items found in Map",
+   "regex": "ms f",
+   "ranges": [
+    [
+     8,
+     12
+    ]
+   ],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": 62629171,
+   "name": "##% increased Stack size of Simulacrum Splinters found in Map",
+   "regex": "tac",
+   "ranges": [
+    [
+     15,
+     30
+    ]
+   ],
+   "tags": [
+    "delirium"
+   ]
+  },
+  {
+   "id": 1120183281,
+   "name": "Abyss Pits in Map are twice as likely to have Rewards",
+   "regex": "ew",
+   "ranges": [],
+   "tags": [
+    "abyss"
+   ]
+  },
+  {
+   "id": -42287288,
+   "name": "Abyssal Monsters have ##% increased Effectiveness for each closed Pit, up to #%",
+   "regex": "t,",
+   "ranges": [
+    [
+     8,
+     12
+    ]
+   ],
+   "tags": [
+    "abyss"
+   ]
+  },
+  {
+   "id": 611955315,
+   "name": "Abysses in Map have ##% increased chance to lead to an Abyssal Depths",
+   "regex": "ead",
+   "ranges": [
+    [
+     10,
+     20
+    ]
+   ],
+   "tags": [
+    "abyss"
+   ]
+  },
+  {
+   "id": -1519456051,
+   "name": "Abysses in Map spawn ##% increased Monsters",
+   "regex": "n \\d+%",
+   "ranges": [
+    [
+     20,
+     30
+    ]
+   ],
+   "tags": [
+    "abyss"
+   ]
+  },
+  {
+   "id": -1784287093,
+   "name": "Breaches in Map have ##% increased Pack Size",
+   "regex": "^breache",
+   "ranges": [
+    [
+     5,
+     15
+    ]
+   ],
+   "tags": [
+    "breach"
+   ]
+  },
+  {
+   "id": -1933464139,
+   "name": "Deferring Favours at Ritual Altars in Map costs ##% reduced Tribute",
+   "regex": "rri",
+   "ranges": [
+    [
+     30,
+     20
+    ]
+   ],
+   "tags": [
+    "ritual"
+   ]
+  },
+  {
+   "id": 182417783,
+   "name": "Delirium Encounters in Map are ##% more likely to spawn Unique Bosses",
+   "regex": "nco",
+   "ranges": [
+    [
+     15,
+     30
+    ]
+   ],
+   "tags": [
+    "delirium"
+   ]
+  },
+  {
+   "id": -956801645,
+   "name": "Delirium Fog in Map applies ##% increased Deliriousness to Players",
+   "regex": "sn",
+   "ranges": [
+    [
+     15,
+     30
+    ]
+   ],
+   "tags": [
+    "delirium"
+   ]
+  },
+  {
+   "id": -1594182537,
+   "name": "Delirium Fog in Map dissipates ##% slower",
+   "regex": "slo",
+   "ranges": [
+    [
+     30,
+     20
+    ]
+   ],
+   "tags": [
+    "delirium"
+   ]
+  },
+  {
+   "id": -540903682,
+   "name": "Delirium Fog in Map lasts ## additional seconds before dissipating",
+   "regex": "bef",
+   "ranges": [
+    [
+     6,
+     12
+    ]
+   ],
+   "tags": [
+    "delirium"
+   ]
+  },
+  {
+   "id": 135469244,
+   "name": "Delirium Fog in Map spawns ##% increased Fracturing Mirrors",
+   "regex": "fra",
+   "ranges": [
+    [
+     15,
+     30
+    ]
+   ],
+   "tags": [
+    "delirium"
+   ]
+  },
+  {
+   "id": 1056236838,
+   "name": "Delirium Fog in Map spawns ##% increased Mirror Shards",
+   "regex": "har",
+   "ranges": [
+    [
+     12,
+     26
+    ]
+   ],
+   "tags": [
+    "delirium"
+   ]
+  },
+  {
+   "id": 504241682,
+   "name": "Delirium Monsters in Map have ##% increased Pack Size",
+   "regex": "um mo",
+   "ranges": [
+    [
+     15,
+     30
+    ]
+   ],
+   "tags": [
+    "delirium"
+   ]
+  },
+  {
+   "id": -1349688955,
+   "name": "Expeditions contain ## Additional Bosses encased in ice in Map",
+   "regex": "nca",
+   "ranges": [
+    [
+     1,
+     2
+    ]
+   ],
+   "tags": [
+    "expedition"
+   ]
+  },
+  {
+   "id": 1090906942,
+   "name": "Expeditions contain ## Additional Verisium Sentries in Map",
+   "regex": "ntr",
+   "ranges": [
+    [
+     1,
+     2
+    ]
+   ],
+   "tags": [
+    "expedition"
+   ]
+  },
+  {
+   "id": -828476369,
+   "name": "Expeditions contain ## buried Strongboxes in Map",
+   "regex": "bur",
+   "ranges": [
+    [
+     1,
+     2
+    ]
+   ],
+   "tags": [
+    "expedition"
+   ]
+  },
+  {
+   "id": -2026817376,
+   "name": "Expeditions contain ## Vaal Relics in Map",
+   "regex": "cs",
+   "ranges": [
+    [
+     1,
+     2
+    ]
+   ],
+   "tags": [
+    "expedition"
+   ]
+  },
+  {
+   "id": 1885842260,
+   "name": "Expeditions have +##% Surpassing chance to contain an additional Verisium Remnant",
+   "regex": "ant$",
+   "ranges": [
+    [
+     30,
+     40
+    ]
+   ],
+   "tags": [
+    "expedition"
+   ]
+  },
+  {
+   "id": -250359622,
+   "name": "Expeditions have +##% Surpassing chance to Duplicate Runic Monsters in Map",
+   "regex": "dup",
+   "ranges": [
+    [
+     30,
+     40
+    ]
+   ],
+   "tags": [
+    "expedition"
+   ]
+  },
+  {
+   "id": 1107604097,
+   "name": "Favours Deferred at Ritual Altars in Map reappear ##% sooner",
+   "regex": "eap",
+   "ranges": [
+    [
+     25,
+     40
+    ]
+   ],
+   "tags": [
+    "ritual"
+   ]
+  },
+  {
+   "id": -1553918089,
+   "name": "Favours Rerolled at Ritual Altars in Map have ##% chance to cost no Tribute",
+   "regex": "lled",
+   "ranges": [
+    [
+     3,
+     6
+    ]
+   ],
+   "tags": [
+    "ritual"
+   ]
+  },
+  {
+   "id": 1849197898,
+   "name": "Map Bosses grant ##% increased Experience",
+   "regex": "s g",
+   "ranges": [
+    [
+     40,
+     80
+    ]
+   ],
+   "tags": [
+    "map_boss"
+   ]
+  },
+  {
+   "id": 857219754,
+   "name": "Map contains # additional Azmeri Spirit",
+   "regex": "irit$",
+   "ranges": [],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": 881965784,
+   "name": "Map contains ## additional Azmeri Spirits",
+   "regex": "l azmeri spirits",
+   "ranges": [
+    [
+     1,
+     2
+    ]
+   ],
+   "tags": [
+    "map_boss"
+   ]
+  },
+  {
+   "id": 2125725641,
+   "name": "Map contains ## additional Essences",
+   "regex": "l essences",
+   "ranges": [
+    [
+     1,
+     2
+    ]
+   ],
+   "tags": [
+    "map_boss"
+   ]
+  },
+  {
+   "id": 1079448376,
+   "name": "Map contains ## additional Rare Chests",
+   "regex": "re c",
+   "ranges": [
+    [
+     2,
+     3
+    ]
+   ],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": 874837226,
+   "name": "Map contains ## additional Shrines",
+   "regex": "l shrines",
+   "ranges": [
+    [
+     1,
+     2
+    ]
+   ],
+   "tags": [
+    "map_boss"
+   ]
+  },
+  {
+   "id": 25067405,
+   "name": "Map contains ## additional Strongboxes",
+   "regex": "l strongboxe",
+   "ranges": [
+    [
+     1,
+     2
+    ]
+   ],
+   "tags": [
+    "map_boss"
+   ]
+  },
+  {
+   "id": 2009544500,
+   "name": "Map contains ##% increased number of Runic Monster Markers",
+   "regex": "rke",
+   "ranges": [
+    [
+     15,
+     25
+    ]
+   ],
+   "tags": [
+    "expedition"
+   ]
+  },
+  {
+   "id": -1617113142,
+   "name": "Map contains an additional Abyss",
+   "regex": "n additional a",
+   "ranges": [],
+   "tags": [
+    "abyss"
+   ]
+  },
+  {
+   "id": 164419697,
+   "name": "Map contains an additional Essence",
+   "regex": "l essence$",
+   "ranges": [],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": -354629506,
+   "name": "Map contains an additional Shrine",
+   "regex": "ne$",
+   "ranges": [],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": 1670789869,
+   "name": "Map contains an additional Strongbox",
+   "regex": "ox$",
+   "ranges": [],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": -782248059,
+   "name": "Map contains an additional Summoning Circle",
+   "regex": "tional su",
+   "ranges": [],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": -1564770511,
+   "name": "Map has ## additional random Modifiers",
+   "regex": "ndo",
+   "ranges": [
+    [
+     1,
+     2
+    ]
+   ],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": -773162240,
+   "name": "Map has ##% chance to contain four additional Abysses",
+   "regex": "four",
+   "ranges": [
+    [
+     20,
+     40
+    ]
+   ],
+   "tags": [
+    "abyss"
+   ]
+  },
+  {
+   "id": -864971456,
+   "name": "Map has ##% increased chance to contain a Summoning Circle",
+   "regex": "a s",
+   "ranges": [
+    [
+     70,
+     100
+    ]
+   ],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": 479296149,
+   "name": "Map has ##% increased chance to contain Azmeri Spirits",
+   "regex": "n az",
+   "ranges": [
+    [
+     70,
+     100
+    ]
+   ],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": -1309913324,
+   "name": "Map has ##% increased chance to contain Essences",
+   "regex": "in e",
+   "ranges": [
+    [
+     70,
+     100
+    ]
+   ],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": 881932307,
+   "name": "Map has ##% increased chance to contain Rogue Exiles",
+   "regex": "iles",
+   "ranges": [
+    [
+     70,
+     100
+    ]
+   ],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": -1014931673,
+   "name": "Map has ##% increased chance to contain Shrines",
+   "regex": "n sh",
+   "ranges": [
+    [
+     70,
+     100
+    ]
+   ],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": 474552856,
+   "name": "Map has ##% increased chance to contain Strongboxes",
+   "regex": "in st",
+   "ranges": [
+    [
+     70,
+     100
+    ]
+   ],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": 1874847282,
+   "name": "Map has ##% increased Magic Monsters",
+   "regex": "d mag",
+   "ranges": [
+    [
+     30,
+     40
+    ]
+   ],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": -2044629037,
+   "name": "Map has ##% increased Monster Rarity",
+   "regex": "rity$",
+   "ranges": [
+    [
+     15,
+     20
+    ]
+   ],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": -1401280853,
+   "name": "Map has ##% increased number of Rare Monsters",
+   "regex": "r of ra",
+   "ranges": [
+    [
+     25,
+     35
+    ]
+   ],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": 1819020306,
+   "name": "Map is inhabited by # additional Rogue Exile",
+   "regex": "nh",
+   "ranges": [],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": -1329521044,
+   "name": "Monsters from Verisium Remnants drop ##% increased Verisium",
+   "regex": "m ve",
+   "ranges": [
+    [
+     15,
+     25
+    ]
+   ],
+   "tags": [
+    "expedition"
+   ]
+  },
+  {
+   "id": -1028076924,
+   "name": "Monsters have ##% increased Effectiveness",
+   "regex": "^monsters h",
+   "ranges": [
+    [
+     10,
+     15
+    ]
+   ],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": 655807109,
+   "name": "Monsters Sacrificed at Ritual Altars in Map grant ##% increased Tribute",
+   "regex": "iced",
+   "ranges": [
+    [
+     18,
+     30
+    ]
+   ],
+   "tags": [
+    "ritual"
+   ]
+  },
+  {
+   "id": 1060331787,
+   "name": "Rerolling Favours at Ritual Altars in Map costs ##% reduced Tribute",
+   "regex": "^rer",
+   "ranges": [
+    [
+     30,
+     20
+    ]
+   ],
+   "tags": [
+    "ritual"
+   ]
+  },
+  {
+   "id": 574430759,
+   "name": "Revived Monsters from Ritual Altars in Map have ##% increased chance to be Magic",
+   "regex": "be m",
+   "ranges": [
+    [
+     35,
+     70
+    ]
+   ],
+   "tags": [
+    "ritual"
+   ]
+  },
+  {
+   "id": 108640922,
+   "name": "Revived Monsters from Ritual Altars in Map have ##% increased chance to be Rare",
+   "regex": "o be r",
+   "ranges": [
+    [
+     25,
+     40
+    ]
+   ],
+   "tags": [
+    "ritual"
+   ]
+  },
+  {
+   "id": 444792259,
+   "name": "Ritual Altars in Map allow rerolling Favours ## additional times",
+   "regex": "mes",
+   "ranges": [
+    [
+     1,
+     3
+    ]
+   ],
+   "tags": [
+    "ritual"
+   ]
+  },
+  {
+   "id": -2005637209,
+   "name": "Ritual Favours in Map have ##% increased chance to be Omens",
+   "regex": "l fa",
+   "ranges": [
+    [
+     35,
+     70
+    ]
+   ],
+   "tags": [
+    "ritual"
+   ]
+  },
+  {
+   "id": 739252212,
+   "name": "Slaying Rare Monsters in Map pauses the Delirium Mirror Timer for ## seconds",
+   "regex": "yi",
+   "ranges": [
+    [
+     3,
+     5
+    ]
+   ],
+   "tags": [
+    "delirium"
+   ]
+  },
+  {
+   "id": -859828309,
+   "name": "The first ## unearthed Runic Monsters will be Rare Monsters in Map",
+   "regex": "^th",
+   "ranges": [
+    [
+     1,
+     2
+    ]
+   ],
+   "tags": [
+    "expedition"
+   ]
+  },
+  {
+   "id": -1635710298,
+   "name": "Unique Monsters have # additional Rare Modifier",
+   "regex": "ier$",
+   "ranges": [],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": -314560709,
+   "name": "Unstable Breaches in Map have ##% increased chance to contain Vruun, Marshal of Xesht",
+   "regex": "vr",
+   "ranges": [
+    [
+     20,
+     50
+    ]
+   ],
+   "tags": [
+    "breach"
+   ]
+  },
+  {
+   "id": -724125136,
+   "name": "Unstable Breaches in Map spawn ## additional Rare Monsters when Stabilised",
+   "regex": "wh",
+   "ranges": [
+    [
+     1,
+     2
+    ]
+   ],
+   "tags": [
+    "breach"
+   ]
+  },
+  {
+   "id": -1377869826,
+   "name": "Verisium Remnants have +##% chance to add an additional Runic Modifier in Map",
+   "regex": "^ve",
+   "ranges": [
+    [
+     25,
+     35
+    ]
+   ],
+   "tags": [
+    "expedition"
+   ]
+  },
+  {
+   "id": -614112895,
+   "name": "Wombgifts have ##% chance to drop one Level higher in Map",
+   "regex": "^w",
+   "ranges": [
+    [
+     10,
+     30
+    ]
+   ],
+   "tags": [
+    "breach"
+   ]
+  }
+ ]
+}

@@ -19,9 +19,24 @@ A Windows companion app for Path of Exile with several tools behind one main win
   - reset progress
 - **Settings → Update guide from website:** re-downloads the guide. If the download fails or the site layout changed, the current guide is kept.
 
+### Regex Builder (PoE2)
+- Four builders for the in-game search box: **Vendor**, **Waystone**, **Tablet** and **Relic**. Their options and generated strings follow [poe2.re](https://poe2.re/vendor):
+  - **Vendor:** item properties, movement speed, resistances, damage, skill-level and attribute mods, item and character level ranges, rarity, and item class. Groupings are combined with AND, and each grouping matches its terms with OR or AND.
+  - **Waystone:** minimum IIR, pack size, monster rarity, effectiveness and drop chance, plus tier and revive ranges, rarity, corrupted and delirious state, and wanted or unwanted mods with optional minimum values.
+  - **Tablet:** rarity, type, minimum uses remaining, and modifiers to match (any or all), with a filter box.
+  - **Relic:** prefix and suffix modifiers, matching either one or both.
+  - Every builder has a character count (the game's search limit is 250), a custom-text field and Copy. **Round down to nearest 10** makes value matches shorter.
+- **Presets tab:** make named groups of named regexes. Copy a string from a builder, then click **Add from clipboard**. You can rename and reorder groups and their entries; double-click a cell to edit it. An entry's row number is its key in game: rows 1–9 use 1–9 and row 10 uses 0.
+- **Overlay:** press the hotkey (default **Ctrl+Alt+R**) to show the current character's preset groups.
+  - **+ Add preset group** adds a group to the overlay, and ✕ removes it. The preset itself is kept.
+  - Click a group's title to highlight it. Then **Shift+1…9 / Shift+0** pastes that entry into the game: the tool copies the entry, presses Ctrl+F to focus the search box (this replaces its text), and then presses Ctrl+V. Clicking an entry only copies it.
+  - These keys only work while the overlay is visible, a group is highlighted and the game window has focus. To type `!` (Shift+1) while a group is highlighted, click the group again to turn them off. You can change the modifier, or turn off the Ctrl+F step, in Settings.
+  - **Per character:** each character has its own groups in the overlay. The character comes from the game log ("is now level" lines). If that hasn't caught up, use **☰ → Character** to pick one or enter a name.
+- **Settings → Update mod data:** downloads the current waystone, tablet and relic mod lists from poe2.re's data. A snapshot is bundled for offline use.
+
 The game must run in **Windowed** or **Windowed Fullscreen** mode, because overlays can't draw over exclusive fullscreen.
 
-The tool only reads the log file. It never reads game memory and never sends input to the game.
+The tools only read the log file and never read game memory. The only input sent to the game is the Ctrl+F / Ctrl+V of a regex preset key, which happens once for each key press.
 
 ## Run
 
@@ -43,6 +58,12 @@ pytest
 ```
 python scripts/scrape_poe2_guide.py            # from the live site
 python scripts/scrape_poe2_guide.py --from-fixtures
+```
+
+## Regenerate the bundled regex mod data
+
+```
+python scripts/update_regex_data.py
 ```
 
 ## Package as a single .exe

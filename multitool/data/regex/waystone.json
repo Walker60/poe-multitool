@@ -1,0 +1,497 @@
+{
+ "patch": "0.5.5.10",
+ "mods": [
+  {
+   "id": 1082183842,
+   "name": "##% increased Monster Damage",
+   "regex": "mage$",
+   "ranges": [
+    [
+     5,
+     24
+    ]
+   ],
+   "tags": [
+    "map_key_low",
+    "map_key_medium",
+    "map_key_high",
+    "map_key_highest"
+   ]
+  },
+  {
+   "id": 2039236504,
+   "name": "##% less effect of Curses on Monsters",
+   "regex": "ses",
+   "ranges": [
+    [
+     50,
+     20
+    ]
+   ],
+   "tags": [
+    "map_key_low",
+    "map_key_medium",
+    "map_key_high",
+    "map_key_highest"
+   ]
+  },
+  {
+   "id": 1760181301,
+   "name": "##% more Monster Life",
+   "regex": "fe$",
+   "ranges": [
+    [
+     10,
+     30
+    ]
+   ],
+   "tags": [
+    "map_key_low",
+    "map_key_medium",
+    "map_key_high",
+    "map_key_highest"
+   ]
+  },
+  {
+   "id": 570723712,
+   "name": "+##% Monster Elemental Resistances",
+   "regex": "r el",
+   "ranges": [
+    [
+     20,
+     40
+    ]
+   ],
+   "tags": [
+    "map_key_low",
+    "map_key_medium",
+    "map_key_high",
+    "map_key_highest"
+   ]
+  },
+  {
+   "id": 887697611,
+   "name": "-##% maximum Player Resistances",
+   "regex": "% ma",
+   "ranges": [
+    [
+     10,
+     3
+    ]
+   ],
+   "tags": [
+    "map_key_low",
+    "map_key_medium",
+    "map_key_high",
+    "map_key_highest"
+   ]
+  },
+  {
+   "id": 1606482166,
+   "name": "Area has patches of Chilled Ground",
+   "regex": "chi",
+   "ranges": [],
+   "tags": [
+    "map_key_low",
+    "map_key_medium",
+    "map_key_high",
+    "map_key_highest"
+   ]
+  },
+  {
+   "id": -1698573306,
+   "name": "Area has patches of Ignited Ground",
+   "regex": "gn",
+   "ranges": [],
+   "tags": [
+    "map_key_low",
+    "map_key_medium",
+    "map_key_high",
+    "map_key_highest"
+   ]
+  },
+  {
+   "id": 2071181624,
+   "name": "Area has patches of Shocked Ground",
+   "regex": "cke",
+   "ranges": [],
+   "tags": [
+    "map_key_low",
+    "map_key_medium",
+    "map_key_high",
+    "map_key_highest"
+   ]
+  },
+  {
+   "id": -834332200,
+   "name": "Monster Damage Penetrates ##% Elemental Resistances",
+   "regex": "tes",
+   "ranges": [
+    [
+     6,
+     16
+    ]
+   ],
+   "tags": [
+    "map_key_low",
+    "map_key_medium",
+    "map_key_high",
+    "map_key_highest"
+   ]
+  },
+  {
+   "id": 1716791865,
+   "name": "Monster have ##% increased Elemental Ailment Application",
+   "regex": "pp",
+   "ranges": [
+    [
+     60,
+     130
+    ]
+   ],
+   "tags": [
+    "map_key_low",
+    "map_key_medium",
+    "map_key_high",
+    "map_key_highest"
+   ]
+  },
+  {
+   "id": -668086108,
+   "name": "Monsters are Armoured",
+   "regex": "oure",
+   "ranges": [],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": 876824218,
+   "name": "Monsters are Evasive",
+   "regex": "siv",
+   "ranges": [],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": -1062239040,
+   "name": "Monsters Break Armour equal to ##% of Physical Damage dealt",
+   "regex": "eq",
+   "ranges": [
+    [
+     15,
+     45
+    ]
+   ],
+   "tags": [
+    "map_key_low",
+    "map_key_medium",
+    "map_key_high",
+    "map_key_highest"
+   ]
+  },
+  {
+   "id": -1389952336,
+   "name": "Monsters deal ##% of Damage as Extra Chaos",
+   "regex": "a ch",
+   "ranges": [
+    [
+     5,
+     24
+    ]
+   ],
+   "tags": [
+    "map_key_low",
+    "map_key_medium",
+    "map_key_high",
+    "map_key_highest"
+   ]
+  },
+  {
+   "id": -1430091794,
+   "name": "Monsters deal ##% of Damage as Extra Cold",
+   "regex": "col",
+   "ranges": [
+    [
+     5,
+     24
+    ]
+   ],
+   "tags": [
+    "map_key_low",
+    "map_key_medium",
+    "map_key_high",
+    "map_key_highest"
+   ]
+  },
+  {
+   "id": -1427494180,
+   "name": "Monsters deal ##% of Damage as Extra Fire",
+   "regex": "fir",
+   "ranges": [
+    [
+     5,
+     24
+    ]
+   ],
+   "tags": [
+    "map_key_low",
+    "map_key_medium",
+    "map_key_high",
+    "map_key_highest"
+   ]
+  },
+  {
+   "id": 345823526,
+   "name": "Monsters deal ##% of Damage as Extra Lightning",
+   "regex": "tn",
+   "ranges": [
+    [
+     5,
+     24
+    ]
+   ],
+   "tags": [
+    "map_key_low",
+    "map_key_medium",
+    "map_key_high",
+    "map_key_highest"
+   ]
+  },
+  {
+   "id": 1411067874,
+   "name": "Monsters gain ##% of maximum Life as Extra maximum Energy Shield",
+   "regex": "f m",
+   "ranges": [
+    [
+     12,
+     25
+    ]
+   ],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": 1140153707,
+   "name": "Monsters have ##% chance to inflict Bleeding on Hit",
+   "regex": "nfl",
+   "ranges": [
+    [
+     5,
+     25
+    ]
+   ],
+   "tags": [
+    "map_key_low",
+    "map_key_medium",
+    "map_key_high",
+    "map_key_highest"
+   ]
+  },
+  {
+   "id": -357737163,
+   "name": "Monsters have ##% chance to Poison on Hit",
+   "regex": "ois",
+   "ranges": [
+    [
+     13,
+     40
+    ]
+   ],
+   "tags": [
+    "map_key_low",
+    "map_key_medium",
+    "map_key_high",
+    "map_key_highest"
+   ]
+  },
+  {
+   "id": -1157042950,
+   "name": "Monsters have ##% increased Accuracy Rating",
+   "regex": "cc",
+   "ranges": [
+    [
+     10,
+     50
+    ]
+   ],
+   "tags": [
+    "map_key_low",
+    "map_key_medium",
+    "map_key_high",
+    "map_key_highest"
+   ]
+  },
+  {
+   "id": 683350088,
+   "name": "Monsters have ##% increased Attack, Cast and Movement Speed",
+   "regex": "k,",
+   "ranges": [
+    [
+     10,
+     15
+    ]
+   ],
+   "tags": [
+    "map_key_high",
+    "map_key_highest"
+   ]
+  },
+  {
+   "id": 1518963479,
+   "name": "Monsters have ##% increased Critical Hit Chance|Monsters have +##% Critical Damage Bonus",
+   "regex": "nu",
+   "ranges": [
+    [
+     80,
+     300
+    ],
+    [
+     11,
+     30
+    ]
+   ],
+   "tags": [
+    "map_key_low",
+    "map_key_medium",
+    "map_key_high",
+    "map_key_highest"
+   ]
+  },
+  {
+   "id": -1307791168,
+   "name": "Monsters have ##% increased Stun Buildup",
+   "regex": "bui",
+   "ranges": [
+    [
+     50,
+     110
+    ]
+   ],
+   "tags": [
+    "map_key_low",
+    "map_key_medium",
+    "map_key_high",
+    "map_key_highest"
+   ]
+  },
+  {
+   "id": 899028336,
+   "name": "Monsters have ##% increased Stun Threshold|Monsters have ##% increased Ailment Threshold",
+   "regex": "hr",
+   "ranges": [
+    [
+     30,
+     79
+    ],
+    [
+     30,
+     79
+    ]
+   ],
+   "tags": [
+    "map_key_low",
+    "map_key_medium",
+    "map_key_high",
+    "map_key_highest"
+   ]
+  },
+  {
+   "id": -1718797825,
+   "name": "Monsters take ##% reduced Extra Damage from Critical Hits",
+   "regex": "tak",
+   "ranges": [
+    [
+     15,
+     30
+    ]
+   ],
+   "tags": [
+    "map_key_low",
+    "map_key_medium",
+    "map_key_high",
+    "map_key_highest"
+   ]
+  },
+  {
+   "id": -1291605512,
+   "name": "Players are periodically Cursed with Elemental Weakness",
+   "regex": "kn",
+   "ranges": [],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": -1497188554,
+   "name": "Players are periodically Cursed with Enfeeble",
+   "regex": "eble",
+   "ranges": [],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": -194879968,
+   "name": "Players are periodically Cursed with Temporal Chains",
+   "regex": "emp",
+   "ranges": [],
+   "tags": [
+    "default"
+   ]
+  },
+  {
+   "id": -1463814744,
+   "name": "Players gain ##% reduced Flask Charges",
+   "regex": "sk",
+   "ranges": [
+    [
+     35,
+     20
+    ]
+   ],
+   "tags": [
+    "map_key_low",
+    "map_key_medium",
+    "map_key_high",
+    "map_key_highest"
+   ]
+  },
+  {
+   "id": 1346756180,
+   "name": "Players have ##% less Cooldown Recovery Rate",
+   "regex": "wn",
+   "ranges": [
+    [
+     30,
+     15
+    ]
+   ],
+   "tags": [
+    "map_key_low",
+    "map_key_medium",
+    "map_key_high",
+    "map_key_highest"
+   ]
+  },
+  {
+   "id": -1596647297,
+   "name": "Players have ##% less Recovery Rate of Life and Energy Shield",
+   "regex": "f l",
+   "ranges": [
+    [
+     40,
+     20
+    ]
+   ],
+   "tags": [
+    "map_key_low",
+    "map_key_medium",
+    "map_key_high",
+    "map_key_highest"
+   ]
+  }
+ ]
+}

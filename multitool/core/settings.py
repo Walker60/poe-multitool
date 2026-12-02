@@ -16,6 +16,7 @@ DEFAULTS: dict[str, Any] = {
         "campaign_toggle": "Ctrl+Alt+G",
         "campaign_lock": "",
         "layout_toggle": "Ctrl+Alt+L",
+        "regex_overlay_toggle": "Ctrl+Alt+R",
     },
     "campaign": {
         "geometry": None,           # [x, y, w, h]
@@ -33,6 +34,16 @@ DEFAULTS: dict[str, Any] = {
         "locked": False,
         "show_images": True,
         "show_tips": True,
+    },
+    "regex": {
+        "geometry": None,
+        "opacity": 0.92,
+        "locked": False,
+        "hide_after_copy": False,
+        "character": "",            # "" = follow character from log
+        "slot_paste": True,         # modifier + 1..0 pastes from the highlighted group
+        "slot_modifier": "Shift",
+        "focus_search": True,       # send Ctrl+F before Ctrl+V
     },
 }
 

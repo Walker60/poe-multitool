@@ -16,7 +16,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.ctx = ctx
         self.setWindowTitle("PoE MultiTool")
-        self.resize(820, 560)
+        self.resize(1000, 700)
         central = QWidget()
         lay = QHBoxLayout(central)
         self.nav = QListWidget()

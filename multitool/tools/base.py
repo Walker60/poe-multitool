@@ -29,6 +29,9 @@ class Tool:
     def hotkey_actions(self) -> list[HotkeyAction]:
         return []
 
+    def on_hotkeys_registered(self) -> None:
+        """Called after all hotkeys were re-registered (tools with dynamic hotkeys re-add them)."""
+
     def page(self) -> QWidget:
         """Widget shown in the main window when this tool is selected."""
         raise NotImplementedError
