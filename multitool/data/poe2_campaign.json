@@ -1,0 +1,3750 @@
+{
+ "game": "poe2",
+ "source": "https://domistae.github.io/poe2-leveling/",
+ "version": 1,
+ "sections": [
+  {
+   "id": "poe2-act1-v05/00-riverbank",
+   "act": 1,
+   "act_name": "Act I",
+   "title": "Riverbank",
+   "zone": "Riverbank",
+   "tags": [],
+   "level_min": 1,
+   "level_max": 1,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#1",
+     "html": "Talk to <span class=\"npc\">Wounded Man</span>, equip starter weapon",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#2",
+     "html": "Loot Large Chests, equip items + skills",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#3",
+     "html": "Kill <span class=\"boss\">The Bloated Miller</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#4",
+     "html": "Enter <span class=\"loc\">Clearfell Encampment</span> behind boss",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act1-v05/01-encampment",
+   "act": 1,
+   "act_name": "Act I",
+   "title": "Clearfell Encampment",
+   "zone": "Clearfell Encampment",
+   "tags": [
+    "TOWN"
+   ],
+   "level_min": 2,
+   "level_max": 2,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#5",
+     "html": "Talk to <span class=\"npc\">Renly</span> <span class=\"reward-tag gem\">Skill Gem Lv1</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#6",
+     "html": "Enter <span class=\"loc\">Clearfell</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act1-v05/02-clearfell",
+   "act": 1,
+   "act_name": "Act I",
+   "title": "Clearfell",
+   "zone": "Clearfell",
+   "tags": [],
+   "level_min": 2,
+   "level_max": 3,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "note",
+     "note": "change",
+     "html": "<span class=\"label\">0.5.5 Verisium Anvil</span>In <strong>Forbidden Rites</strong> (and Standard), the Anvil is <strong>not</strong> unlocked here — you unlock it by completing <strong>The Runeseeker quest in Act 4</strong>. After that, <span class=\"npc\">Farrow</span> can be placed in your <strong>Hideout in all leagues</strong>, and Farrow / Dannig / Expedition become core Atlas content. See the Act 4 guide."
+    },
+    {
+     "kind": "note",
+     "note": "league",
+     "html": "In that league the unlock is an <strong>Act 1 chain</strong> instead: collect <strong>3 Runestones</strong> → <span class=\"loc\">Lost Catacombs</span> → return to <span class=\"loc\">Clearfell</span>. Runeforging then spends <strong>Verisium</strong> to add <strong>Runic Ward</strong>, a regenerating layer that absorbs damage at 1 life. The per-act ladder (Armour Runeforging → Runic Inscriptions → Unique Runeforging → Ancient Runes) is league-only."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#8",
+     "html": "Kill <span class=\"boss\">Beira of the Rotten Pack</span> (north) <span class=\"reward-tag\">+10% Cold Res</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#9",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"loc\">Mud Burrow</span> → <span class=\"boss\">The Devourer</span> <span class=\"reward-tag gem\">Skill Gem Lv2</span>",
+     "optional": true
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "A <span class=\"loc\">waypoint</span> sits right next to <span class=\"loc\">Mud Burrow</span>; the bridge onward leads to <span class=\"loc\">The Grelwood</span>"
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "After the kill, talk to <span class=\"npc\">Renly</span> in town for a Support Gem Lv1"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#10",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"item\">Abandoned Stash</span> (inside the <span class=\"loc\">Mysterious Campsite</span>) <span class=\"reward-tag gem\">Skill Gem Lv1</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#11",
+     "html": "Enter <span class=\"loc\">The Grelwood</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act1-v05/03-grelwood",
+   "act": 1,
+   "act_name": "Act I",
+   "title": "The Grelwood",
+   "zone": "The Grelwood",
+   "tags": [
+    "WAYPOINT"
+   ],
+   "level_min": 3,
+   "level_max": 5,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "note",
+     "note": "cue",
+     "html": "<span class=\"label\">Visual cue</span><strong class=\"cue-title\">Glowing roots.</strong> Magical roots with a subtle glow thread through the Grelwood and all lead the same way — toward the <span class=\"loc\">Tree of Souls</span>. Separately, <strong>follow the river upstream</strong> and it always brings you to the <span class=\"loc\">Red Vale</span> entrance."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#12",
+     "html": "Find/summon/talk <span class=\"npc\">Una</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#13",
+     "html": "Take <span class=\"loc\">waypoint</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#14",
+     "html": "Enter <span class=\"loc\">Grim Tangle</span> → take WP → return",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#15",
+     "html": "Enter <span class=\"loc\">The Red Vale</span> → take WP → return",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#16",
+     "html": "<span class=\"skip\">(Opt)</span> Kill <span class=\"boss\">Gerung, the Brambleghast</span> <span class=\"reward-tag gem\">Skill Gem Lv2</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#17",
+     "html": "<span class=\"skip\">(Opt)</span> Hut with Cauldron (medium life + mana flasks) → <span class=\"boss\">Areagne</span> <span class=\"reward-tag gem\">Support Gem Lv1</span>",
+     "optional": true
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Areagne is the hardest early fight — frost bomb chills her, makes it manageable"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#18",
+     "html": "Enter <span class=\"loc\">The Red Vale</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act1-v05/04-redvale",
+   "act": 1,
+   "act_name": "Act I",
+   "title": "The Red Vale",
+   "zone": "The Red Vale",
+   "tags": [
+    "WAYPOINT"
+   ],
+   "level_min": 5,
+   "level_max": 6,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#19",
+     "html": "Find 3 <span class=\"item\">Obelisks of Rust</span>, loot Runed Girdle each",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#20",
+     "html": "<span class=\"boss\">The Rust King</span> spawns on last obelisk <span class=\"reward-tag gem\">Skill Gem Lv3</span>",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Kite mobs under his feet for AoE damage uptime"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#21",
+     "html": "TP back to town",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act1-v05/05-z5",
+   "act": 1,
+   "act_name": "Act I",
+   "title": "Clearfell Encampment",
+   "zone": "Clearfell Encampment",
+   "tags": [],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#22",
+     "html": "Talk to <span class=\"npc\">Renly</span>, get <span class=\"item\">Runed Spikes</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#23",
+     "html": "TP to <span class=\"loc\">Grelwood</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act1-v05/06-z6",
+   "act": 1,
+   "act_name": "Act I",
+   "title": "The Grelwood (Return)",
+   "zone": "The Grelwood",
+   "tags": [],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#24",
+     "html": "Activate 3 <span class=\"item\">Runic Seals</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#25",
+     "html": "Talk to <span class=\"npc\">Una</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#26",
+     "html": "TP back to town",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act1-v05/07-z7",
+   "act": 1,
+   "act_name": "Act I",
+   "title": "Clearfell Encampment",
+   "zone": "Clearfell Encampment",
+   "tags": [],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#27",
+     "html": "Talk to <span class=\"npc\">Una</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#28",
+     "html": "TP to <span class=\"loc\">Grim Tangle</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act1-v05/08-grimtangle",
+   "act": 1,
+   "act_name": "Act I",
+   "title": "Grim Tangle",
+   "zone": "Grim Tangle",
+   "tags": [
+    "WAYPOINT"
+   ],
+   "level_min": 6,
+   "level_max": 6,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "note",
+     "note": "cue",
+     "html": "<span class=\"label\">Visual cue</span><strong class=\"cue-title\">Mushrooms and caskets.</strong> Clusters of <strong>mushrooms</strong> on the ground mean the <span class=\"loc\">Grim Tangle</span> entrance is nearby — follow them toward the Druid. A separate trail of <strong>caskets</strong> runs toward the <span class=\"loc\">Cemetery of the Eternals</span>. The two diverge, so pick the trail matching your objective."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#29",
+     "html": "<span class=\"skip\">(Opt)</span> Kill <span class=\"boss\">Ervig, the Rotted Druid</span> <span class=\"reward-tag gem\">Support Gem</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#30",
+     "html": "Enter <span class=\"loc\">Cemetery of the Eternals</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act1-v05/09-cemetery",
+   "act": 1,
+   "act_name": "Act I",
+   "title": "Cemetery of the Eternals",
+   "zone": "Cemetery of the Eternals",
+   "tags": [],
+   "level_min": 6,
+   "level_max": 9,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#31",
+     "html": "Talk to <span class=\"npc\">Lachlann the Lost</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#32",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"item\">Ancient Ruins</span> (sarcophagus near checkpoint) <span class=\"reward-tag optional\">Iron or Lazuli Ring</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#33",
+     "html": "<span class=\"loc\">Mausoleum of the Praetor</span> → <span class=\"boss\">Draven</span> → <span class=\"item\">Draven's Memorial Key Piece</span>, TP back",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#34",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"loc\">Mausoleum of the Praetor</span> — <span class=\"item\">Forgotten Riches</span> hidden cache <span class=\"reward-tag gem\">Support Gem 1</span> <span class=\"reward-tag optional\">Loot</span> <span class=\"reward-tag craft\">Gold</span>",
+     "optional": true
+    },
+    {
+     "kind": "note",
+     "note": "cue",
+     "html": "<span class=\"label\">Visual cue</span><strong class=\"cue-title\">Lit pillar switch.</strong> The <span class=\"item\">Forgotten Riches</span> cache sits behind a large sarcophagus near a checkpoint. The <strong>hidden switch is on a nearby pillar and lights up as you approach it</strong> — that glow is the tell. Pure loot (gold + rare chests, no guaranteed item), and it is repeatable by resetting the zone from the waypoint."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#35",
+     "html": "<span class=\"loc\">Tomb of the Consort</span> → <span class=\"boss\">Asinia</span> → <span class=\"item\">Asinia's Memorial Key Piece</span>, TP back",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#67",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"item\">Haunted Treasure</span> secret <span class=\"reward-tag gem\">Support Gem Lv1</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#36",
+     "html": "Open <span class=\"item\">Memorial Gate</span> next to Lachlann",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#37",
+     "html": "Kill <span class=\"boss\">Lachlann</span>, loot Ring <span class=\"reward-tag gem\">Skill Gem Lv3</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#38",
+     "html": "Exit to <span class=\"loc\">Hunting Grounds</span> — take <span class=\"item\">Waypoint</span> <span class=\"reward-tag\">WP</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#39",
+     "html": "TP to town",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act1-v05/10-z10",
+   "act": 1,
+   "act_name": "Act I",
+   "title": "Clearfell Encampment",
+   "zone": "Clearfell Encampment",
+   "tags": [],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#40",
+     "html": "Talk to <span class=\"npc\">Finn</span>, <span class=\"npc\">Una</span>, <span class=\"npc\">The Hooded One</span>",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "<span class=\"label\">Revival</span> <span class=\"npc\">The Hooded One</span> revives upon return — <strong>Identify</strong> is now available"
+    }
+   ]
+  },
+  {
+   "id": "poe2-act1-v05/11-hunting",
+   "act": 1,
+   "act_name": "Act I",
+   "title": "Hunting Grounds",
+   "zone": "Hunting Grounds",
+   "tags": [
+    "WAYPOINT"
+   ],
+   "level_min": 10,
+   "level_max": 10,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "note",
+     "note": "cue",
+     "html": "<span class=\"label\">Visual cue</span><strong class=\"cue-title\">Locust trail.</strong> Completing this zone's small <strong>ritual encounter</strong> spawns a <strong>trail of locusts</strong> running straight to the <span class=\"loc\">Freythorn</span> entrance. Ritual chains always point to the next-closest one — the same trick carries into endgame rituals."
+    },
+    {
+     "kind": "note",
+     "note": "cue",
+     "html": "<span class=\"label\">Visual cue</span><strong class=\"cue-title\">Blood trails + signpost.</strong> <strong>Crowbells</strong> peck at dead livestock and leave <strong>blood trails</strong> leading directly to the boss — a \"farm-to-table\" path straight to <span class=\"boss\">The Crowbell</span>. A <strong>signpost on the road</strong> points the way onward to <span class=\"loc\">Ogham Farmlands</span> — the Farmlands come first, the Village is the zone after."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#42",
+     "html": "<span class=\"skip\">(Opt)</span> Talk to <span class=\"npc\">Delwyn</span> — starts the wisp mechanic only",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#43",
+     "html": "Kill <span class=\"boss\">The Crowbell</span> <span class=\"reward-tag\">+2 Skill Points</span>",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "warning",
+     "html": "Watch slam attacks — can one-shot. Boss flees at low HP, kite carefully"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#44",
+     "html": "Enter <span class=\"loc\">Freythorn</span> → take WP → return",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#45",
+     "html": "Enter <span class=\"loc\">Ogham Farmlands</span> → take WP → return",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#46",
+     "html": "Small ritual event (not near the start of the zone) — <strong>do this one</strong>, it spawns the locust trail <span class=\"reward-tag gem\">Support Gem Lv1</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#47",
+     "html": "TP to <span class=\"loc\">Freythorn</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act1-v05/12-freythorn",
+   "act": 1,
+   "act_name": "Act I",
+   "title": "Freythorn",
+   "zone": "Freythorn",
+   "tags": [
+    "WAYPOINT"
+   ],
+   "level_min": 11,
+   "level_max": 12,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#48",
+     "html": "Activate 3 small <span class=\"item\">Ritual Altars</span>",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "cue",
+     "html": "<span class=\"label\">Visual cue</span><strong class=\"cue-title\">Smoke tendrils.</strong> The big central altar trails <strong>smoke</strong> that reaches out toward each of the three small <span class=\"item\">Ritual Altars</span> — follow a tendril and it leads you straight to one. No need to sweep the zone."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#49",
+     "html": "Big Ritual Altar → kill <span class=\"boss\">The King in the Mists</span> <span class=\"reward-tag\">+30 Spirit</span> <span class=\"reward-tag gem\">Spirit Gem Lv4 (Persistent Buff)</span>",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "<span class=\"npc\">Aoife</span> spawns in this fight (Druid class only?) and drops a spirit gem"
+    },
+    {
+     "kind": "note",
+     "note": "warning",
+     "html": "Phase 2: dodge totem summons + curses (stand still vs keep moving differ)"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#50",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"item\">Ominous Altars</span> → cleanse, then claim a Charm from <span class=\"npc\">Finn</span> in town <span class=\"reward-tag optional\">Ruby/Sapphire/Topaz Charm</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#51",
+     "html": "TP to <span class=\"loc\">Ogham Farmlands</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act1-v05/13-oghamfarm",
+   "act": 1,
+   "act_name": "Act I",
+   "title": "Ogham Farmlands",
+   "zone": "Ogham Farmlands",
+   "tags": [
+    "WAYPOINT"
+   ],
+   "level_min": 12,
+   "level_max": 12,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#52",
+     "html": "<span class=\"item\">Una's Lute Box</span> in house near checkpoint → <span class=\"item\">Una's Lute</span> <span class=\"reward-tag\">+2 Skill Points</span>",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Deliver to Una in town for the reward"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#53",
+     "html": "<span class=\"skip\">(Opt)</span> Rare dogs in crop circle <span class=\"reward-tag gem\">Skill Gem Lv4</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#54",
+     "html": "Enter <span class=\"loc\">Ogham Village</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act1-v05/14-oghamvillage",
+   "act": 1,
+   "act_name": "Act I",
+   "title": "Ogham Village",
+   "zone": "Ogham Village",
+   "tags": [],
+   "level_min": 12,
+   "level_max": 13,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#55",
+     "html": "(1st char) <span class=\"item\">Smithing Tools</span> in house <span class=\"reward-tag craft\">Salvage Bench</span>",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "cue",
+     "html": "<span class=\"label\">Visual cue</span><strong class=\"cue-title\">Cobble road.</strong> Follow the paved <strong>cobble road</strong> through the village — it runs straight to the <strong>smithing house</strong>. Stay on the stone rather than cutting between buildings and you land on the Smithing Tools and the Blacksmith's Chest without searching."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#56",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"item\">Blacksmith's Chest</span> same house <span class=\"reward-tag optional\">Blank Rune + Artificer's Orb</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#57",
+     "html": "Kill <span class=\"boss\">The Executioner</span> <span class=\"reward-tag gem\">Support Gem Lv1</span>",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Fight is mostly in the north of the village"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#58",
+     "html": "Upstairs → Lever → talk to <span class=\"npc\">Leitis</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#59",
+     "html": "Enter <span class=\"loc\">The Manor Ramparts</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act1-v05/15-ramparts",
+   "act": 1,
+   "act_name": "Act I",
+   "title": "The Manor Ramparts",
+   "zone": "The Manor Ramparts",
+   "tags": [],
+   "level_min": 13,
+   "level_max": 13,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#60",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"item\">Gallows</span> secret (rope on hanging man, near checkpoint) <span class=\"reward-tag gem\">Support Gem Lv1</span>",
+     "optional": true
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Confirm Lvl 10 flask + Lvl 11 chest piece before entering Manor — much safer"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#61",
+     "html": "Enter <span class=\"loc\">Ogham Manor</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act1-v05/16-manor",
+   "act": 1,
+   "act_name": "Act I",
+   "title": "Ogham Manor",
+   "zone": "Ogham Manor",
+   "tags": [],
+   "level_min": 13,
+   "level_max": 14,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#62",
+     "html": "Kill <span class=\"boss\">Candlemass</span> (1st floor) <span class=\"reward-tag\">+20 Max Life</span>",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Usually after the first walkway (when you first see the Count), sometimes earlier — drops Essence + double-res belt"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#63",
+     "html": "Downstairs → kill <span class=\"boss\">Geonor</span> (Act Boss)",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Manor descent: take each floor heading the opposite direction from the floor above — retrace how you crossed the walkway"
+    },
+    {
+     "kind": "note",
+     "note": "warning",
+     "html": "Phase 2: dodge roll under his sword. Frost bomb at start of Phase 2 chills him"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#64",
+     "html": "TP back to town",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act1-v05/17-z17",
+   "act": 1,
+   "act_name": "Act I",
+   "title": "Clearfell Encampment (End of Act)",
+   "zone": "Clearfell Encampment",
+   "tags": [],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#65",
+     "html": "Talk to all NPCs",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act1-v05#66",
+     "html": "Talk to <span class=\"npc\">The Hooded One</span> → \"Follow the Beast's Trail\"",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Act I Complete — proceed to Act II"
+    }
+   ]
+  },
+  {
+   "id": "poe2-act2-v05/00-vastiri",
+   "act": 2,
+   "act_name": "Act II",
+   "title": "Vastiri Outskirts",
+   "zone": "Vastiri Outskirts",
+   "tags": [],
+   "level_min": 14,
+   "level_max": 15,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#1",
+     "html": "Talk to <span class=\"npc\">The Hooded One</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#2",
+     "html": "Kill <span class=\"boss\">Rathbreaker</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#3",
+     "html": "TP back to start of zone",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#4",
+     "html": "Talk to <span class=\"npc\">Zarka</span> <span class=\"reward-tag gem\">Uncut Skill Gem Lv5</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#5",
+     "html": "Enter <span class=\"loc\">The Ardura Caravan</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act2-v05/01-caravan",
+   "act": 2,
+   "act_name": "Act II",
+   "title": "The Ardura Caravan",
+   "zone": "The Ardura Caravan",
+   "tags": [
+    "TOWN"
+   ],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#6",
+     "html": "Talk to <span class=\"npc\">Hooded One</span> + <span class=\"npc\">Sekhema Asala</span> (×2)",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "league",
+     "html": "That league adds an <strong>Ezomyte Remnant</strong> in every zone (inscribe runes → fight waves → claim a reward), plus <strong>Runestones</strong> in the Bone Pits, Keth and Deshar that summon Farrow. Its Deshar chain (Runestone → caravan to the <strong>Skull of the Titan</strong> → cave mouth → <strong>Runic Vault</strong>) unlocks Runic Inscriptions. <strong>None of this appears in Forbidden Rites</strong> — there the Verisium Anvil is unlocked in Act 4 instead."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#7",
+     "html": "Use <span class=\"item\">Desert Map</span> → travel to <span class=\"loc\">Halani Gates</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#8",
+     "html": "Enter Halani Gates → talk to <span class=\"npc\">Sekhema Asala</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#9",
+     "html": "Back to Caravan → talk to <span class=\"npc\">Sekhema Asala</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#10",
+     "html": "Travel to <span class=\"loc\">Mawdun Quarry</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act2-v05/02-mawdun",
+   "act": 2,
+   "act_name": "Act II",
+   "title": "Mawdun Quarry",
+   "zone": "Mawdun Quarry",
+   "tags": [],
+   "level_min": 15,
+   "level_max": 15,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#11",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"item\">Faridun War Cache</span> near checkpoint <span class=\"reward-tag optional\">Artificer's Orb</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#12",
+     "html": "Enter <span class=\"loc\">Mawdun Mine</span> (follow checkpoints)",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act2-v05/03-z3",
+   "act": 2,
+   "act_name": "Act II",
+   "title": "Mawdun Mine",
+   "zone": "Mawdun Mine",
+   "tags": [],
+   "level_min": 16,
+   "level_max": 16,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "note",
+     "note": "cue",
+     "html": "<span class=\"label\">Visual cue</span><strong class=\"cue-title\">Railroad tracks.</strong> Follow the <strong>railroad tracks</strong> through the mine. At each intersection take the <strong>turnout that connects the tracks</strong> — staying on connected rail keeps you on the critical path and skips the dead ends."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#13",
+     "html": "Kill <span class=\"boss\">Rudja</span> <span class=\"reward-tag gem\">Uncut Skill Gem Lv6</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#14",
+     "html": "Talk to <span class=\"npc\">Risu</span> in cage",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#15",
+     "html": "TP back to town",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act2-v05/04-z4",
+   "act": 2,
+   "act_name": "Act II",
+   "title": "The Ardura Caravan",
+   "zone": "The Ardura Caravan",
+   "tags": [],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#16",
+     "html": "Talk to <span class=\"npc\">Risu</span> + <span class=\"npc\">Sekhema Asala</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#17",
+     "html": "Travel to <span class=\"loc\">Traitor's Passage</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act2-v05/05-traitor",
+   "act": 2,
+   "act_name": "Act II",
+   "title": "Traitor's Passage",
+   "zone": "Traitor's Passage",
+   "tags": [],
+   "level_min": 17,
+   "level_max": 17,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "note",
+     "note": "cue",
+     "html": "<span class=\"label\">Visual cue</span><strong class=\"cue-title\">Maraketh parchment.</strong> The passage now always generates with one <strong>guaranteed intersection</strong>. The branch strung with <strong>parchment</strong> — the paper the Maraketh use to bind djinns — leads to <span class=\"npc\">Balbala</span>. The other branch is the exit. You cannot miss the split."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#18",
+     "html": "Interact with <span class=\"item\">Ancient Seal</span> door + Runic Seals",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#19",
+     "html": "<span class=\"skip\">(Opt)</span> Kill <span class=\"boss\">Balbala, the Traitor</span> <span class=\"reward-tag asc\">Djinn Barya</span> <span class=\"reward-tag gem\">Uncut Skill Gem Lv6</span>",
+     "optional": true
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Most builds skip — get backup Barya from Deshar vultures (less mobile fight, better XP at Lvl 28)"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#20",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"item\">Bell Chest</span> in dead end <span class=\"reward-tag optional\">Random loot</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#21",
+     "html": "Enter <span class=\"loc\">The Halani Gates</span> (stairs up)",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act2-v05/06-halani",
+   "act": 2,
+   "act_name": "Act II",
+   "title": "The Halani Gates",
+   "zone": "The Halani Gates",
+   "tags": [],
+   "level_min": 18,
+   "level_max": 18,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#22",
+     "html": "Summon <span class=\"npc\">Asala</span> to open gates",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "If Asala lags behind on terra-cotta soldiers, reset checkpoint — she'll snap to you"
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Push <strong>forward to the command tents</strong> for loot before opening the gates"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#23",
+     "html": "Kill <span class=\"boss\">Jamanra</span> (first encounter)",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#24",
+     "html": "Stairs down, search checkpoint",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#25",
+     "html": "TP back to town",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act2-v05/07-z7",
+   "act": 2,
+   "act_name": "Act II",
+   "title": "The Ardura Caravan",
+   "zone": "The Ardura Caravan",
+   "tags": [],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#26",
+     "html": "Talk to <span class=\"npc\">Shambrin</span>, <span class=\"npc\">Zarka</span>, <span class=\"npc\">Sekhema Asala</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#27",
+     "html": "Travel to <span class=\"loc\">Trial of Sekhemas</span> → take WP <span class=\"reward-tag asc\">Run later at Lvl 28</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#28",
+     "html": "TP back → travel to <span class=\"loc\">Mastodon Badlands</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act2-v05/08-mastodon",
+   "act": 2,
+   "act_name": "Act II",
+   "title": "Mastodon Badlands",
+   "zone": "Mastodon Badlands",
+   "tags": [],
+   "level_min": 19,
+   "level_max": 20,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "note",
+     "note": "cue",
+     "html": "<span class=\"label\">Visual cue</span><strong class=\"cue-title\">Cracks in the ground.</strong> To find the <strong>Lightless Passage</strong> and track down the abyssal here, look for <strong>cracks in the ground</strong> — follow them and they lead straight to the lair, letting you find and unlock the <strong>Well of Souls</strong>."
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Run this BEFORE Keth — pushes Keth's level up so Kabala drops Lvl 7 gem"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#29",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"item\">Shrine of Bones</span> (Effigy) near checkpoint <span class=\"reward-tag gem\">Support Gem Lv2</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#30",
+     "html": "Enter <span class=\"loc\">The Bone Pits</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act2-v05/09-bonepits",
+   "act": 2,
+   "act_name": "Act II",
+   "title": "The Bone Pits",
+   "zone": "The Bone Pits",
+   "tags": [],
+   "level_min": 20,
+   "level_max": 21,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Loot the <strong>Effigy at the checkpoint</strong> on your way through"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#31",
+     "html": "Kill hyenas until <span class=\"item\">Sun Clan Relic</span> drops",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Tall hyenas (Goliaths) have higher drop chance. Save for Valley of the Titans altar"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#32",
+     "html": "Kill <span class=\"boss\">Iktab &amp; Ekbab</span> → loot <span class=\"item\">Mastodon Tusks</span>",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "<strong>Preserved Witness</strong> (Abyss objective): a target you survive/escort through a gauntlet for high-tier loot. Tends to spawn in the <strong>Lightless Passage</strong> / <strong>Well of Souls</strong> alongside mini-bosses like the <strong>Desiccated Lich</strong> — optional, build-dependent"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#33",
+     "html": "TP back to town",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act2-v05/10-z10",
+   "act": 2,
+   "act_name": "Act II",
+   "title": "The Ardura Caravan",
+   "zone": "The Ardura Caravan",
+   "tags": [],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#34",
+     "html": "Talk to <span class=\"npc\">Zarka</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#35",
+     "html": "Travel to <span class=\"loc\">Keth</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act2-v05/11-keth",
+   "act": 2,
+   "act_name": "Act II",
+   "title": "Keth",
+   "zone": "Keth",
+   "tags": [],
+   "level_min": 22,
+   "level_max": 22,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#36",
+     "html": "Kill snakes until <span class=\"item\">Kabala Clan Relic</span> drops",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#37",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"item\">Abandoned Prayer</span> (down the stairs) <span class=\"reward-tag optional\">Magic Amulet</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#38",
+     "html": "Kill <span class=\"boss\">Kabala, Constrictor Queen</span> (the <span class=\"loc\">Venom Pit</span>) <span class=\"reward-tag\">+2 Skill Points</span>",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Drops Lvl 7 skill gem because Mastodon was done first — useful for all classes"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#39",
+     "html": "Enter <span class=\"loc\">The Lost City</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act2-v05/12-lostcity",
+   "act": 2,
+   "act_name": "Act II",
+   "title": "The Lost City",
+   "zone": "The Lost City",
+   "tags": [],
+   "level_min": 23,
+   "level_max": 23,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#40",
+     "html": "<span class=\"skip\">(Opt)</span> Kill <span class=\"boss\">Ninth Treasure of Keth</span> (the <span class=\"loc\">Galleria</span>) <span class=\"reward-tag optional\">Jewel</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#41",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"item\">Golden Tomb</span> <span class=\"reward-tag gem\">Spirit Gem Lv7</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#42",
+     "html": "Enter <span class=\"loc\">Buried Shrines</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act2-v05/13-z13",
+   "act": 2,
+   "act_name": "Act II",
+   "title": "Buried Shrines",
+   "zone": "Buried Shrines",
+   "tags": [],
+   "level_min": 23,
+   "level_max": 23,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#43",
+     "html": "<span class=\"skip\">(Opt)</span> Guarded sarcophagus <span class=\"reward-tag gem\">Support Gem (Lesser Jeweller's Orb)</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#44",
+     "html": "<span class=\"skip\">(Opt)</span> Choose Offering (fire/water/lightning) <span class=\"reward-tag optional\">Resist Ring</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#45",
+     "html": "Enter <span class=\"loc\">The Heart of Keth</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act2-v05/14-z14",
+   "act": 2,
+   "act_name": "Act II",
+   "title": "The Heart of Keth",
+   "zone": "The Heart of Keth",
+   "tags": [],
+   "level_min": 24,
+   "level_max": 24,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Descend through the <strong>Vestibule</strong> (crumbling floors, acid-bursting hydrozoids) to the <strong>Halani Shrine</strong> at the bottom — that is where <span class=\"boss\">Azarian</span> waits"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#46",
+     "html": "Kill <span class=\"boss\">Azarian</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#47",
+     "html": "Talk <span class=\"npc\">Water Goddess (Halani)</span> → <span class=\"item\">Everburning Cinders</span> → ignite Goddess <span class=\"reward-tag\">Essence of Water</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#48",
+     "html": "TP back to town",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act2-v05/15-z15",
+   "act": 2,
+   "act_name": "Act II",
+   "title": "The Ardura Caravan",
+   "zone": "The Ardura Caravan",
+   "tags": [],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#49",
+     "html": "Talk to <span class=\"npc\">Zarka</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#50",
+     "html": "Travel to <span class=\"loc\">Valley of the Titans</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act2-v05/16-valley",
+   "act": 2,
+   "act_name": "Act II",
+   "title": "Valley of the Titans",
+   "zone": "Valley of the Titans",
+   "tags": [
+    "WAYPOINT"
+   ],
+   "level_min": 25,
+   "level_max": 25,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "note",
+     "note": "cue",
+     "html": "<span class=\"label\">Visual cue</span><strong class=\"cue-title\">Titan heads.</strong> The giant buried <strong>titan heads</strong> are visible from the moment you enter. Each has an entrance nearby leading to a short <strong>linear canyon</strong> with a seal at the end and a portal back — so the whole zone's layout reads at a glance instead of being explored blind."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#51",
+     "html": "Find 3 <span class=\"item\">Ancient Seals</span> (perimeter)",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#52",
+     "html": "Find <span class=\"item\">Medallion</span> (Relic Altar), place both relics <span class=\"reward-tag choice\">+1 Charm Slot + choose buff</span>",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "The Relic Altar sits on a <strong>side path off one of the routes to the Ancient Seals</strong>"
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Grants <strong>+1 Charm Slot</strong> plus your choice of <strong>30% increased Charm Charges gained</strong> OR <strong>30% increased Charm Effect Duration</strong> (changeable later)"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#53",
+     "html": "Enter <span class=\"loc\">The Titan Grotto</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act2-v05/17-z17",
+   "act": 2,
+   "act_name": "Act II",
+   "title": "The Titan Grotto",
+   "zone": "The Titan Grotto",
+   "tags": [],
+   "level_min": 25,
+   "level_max": 26,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#54",
+     "html": "Kill <span class=\"boss\">Zalmarath, the Colossus</span> → loot <span class=\"item\">Flame Ruby</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#55",
+     "html": "TP back to town",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act2-v05/18-z18",
+   "act": 2,
+   "act_name": "Act II",
+   "title": "The Ardura Caravan",
+   "zone": "The Ardura Caravan",
+   "tags": [],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#56",
+     "html": "Talk to <span class=\"npc\">Zarka</span> + <span class=\"npc\">Sekhema Asala</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#57",
+     "html": "Travel to <span class=\"loc\">Traitor's Passage</span> (don't enter)",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#58",
+     "html": "Sound <span class=\"item\">Horn</span> at top of caravan",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#59",
+     "html": "Talk to <span class=\"npc\">Sekhema Asala</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#60",
+     "html": "Travel to <span class=\"loc\">Deshar</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act2-v05/19-deshar",
+   "act": 2,
+   "act_name": "Act II",
+   "title": "Deshar",
+   "zone": "Deshar",
+   "tags": [],
+   "level_min": 26,
+   "level_max": 27,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#61",
+     "html": "Find/loot <span class=\"item\">Fallen Dekhara</span> near tower <span class=\"reward-tag\">+2 Skill Points</span>",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Letter from Lihl Lima → deliver to Shambrin in town"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#62",
+     "html": "Kill 2 <span class=\"boss\">Vultures</span> on side area <span class=\"reward-tag asc\">Backup Djinn Barya (Lvl 28)</span>",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "This is the easy ascend path — much simpler than Balbala for all classes"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#63",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"item\">The Unremembered</span> (skeleton) near checkpoint <span class=\"reward-tag optional\">Artificer's Orb</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#64",
+     "html": "Enter <span class=\"loc\">Path of Mourning</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act2-v05/20-z20",
+   "act": 2,
+   "act_name": "Act II",
+   "title": "Path of Mourning",
+   "zone": "Path of Mourning",
+   "tags": [],
+   "level_min": 27,
+   "level_max": 27,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Trust the overworld map for direction — exit is straightforward"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#65",
+     "html": "<span class=\"skip\">(Opt)</span> Shifting Vases / Hushed Urn encounter <span class=\"reward-tag optional\">4 rares + Support Gem Lv2</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#66",
+     "html": "Enter <span class=\"loc\">The Spires of Deshar</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act2-v05/21-spires",
+   "act": 2,
+   "act_name": "Act II",
+   "title": "The Spires of Deshar",
+   "zone": "The Spires of Deshar",
+   "tags": [],
+   "level_min": 27,
+   "level_max": 27,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#67",
+     "html": "Interact with <span class=\"item\">Sisters of Garukhan</span> shrine <span class=\"reward-tag\">+10% Lightning Res</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#68",
+     "html": "Kill <span class=\"boss\">Tor Gul</span>",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "warning",
+     "html": "One of the hardest fights in Act II — cap lightning res, watch defiler attacks"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#69",
+     "html": "TP back to town → speak with <span class=\"npc\">Sekhema Asala</span> (×2)",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act2-v05/22-trial",
+   "act": 2,
+   "act_name": "Act II",
+   "title": "Trial of the Sekhemas",
+   "zone": "Trial of the Sekhemas",
+   "tags": [
+    "WAYPOINT"
+   ],
+   "level_min": 28,
+   "level_max": 28,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "note",
+     "note": "change",
+     "html": "<span class=\"label\">0.5 QoL</span><strong>Reforging Bench</strong> now sits at the Trial entrance, and your <strong>max Runic Ward</strong> is added to your starting <strong>Honour</strong>. In <strong>Forbidden Rites</strong> the Verisium Anvil is an Act 4 unlock, so you will usually have no Runic Ward yet at this point."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#70",
+     "html": "On entry, manually pick the <span class=\"item\">Lvl 28 Djinn Barya</span> (Deshar vultures) — <strong>not</strong> the default Lvl 22 Balbala one",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#71",
+     "html": "Set relic affinity to keep your inventory clean",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#72",
+     "html": "Room priority: Ritual &gt; Chalice &gt; Hourglass &gt; Gauntlet",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Hourglass: kill rares to chunk the timer · Chalice: points to rare locations"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#73",
+     "html": "Complete the trial → <span class=\"reward-tag asc\">1st Ascendancy</span>",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Smith of Kitava (Warrior): stash a white chest piece first — ascending locks you out of magic/rare chests"
+    }
+   ]
+  },
+  {
+   "id": "poe2-act2-v05/23-dreadnought",
+   "act": 2,
+   "act_name": "Act II",
+   "title": "The Dreadnought",
+   "zone": "The Dreadnought",
+   "tags": [],
+   "level_min": 28,
+   "level_max": 29,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#74",
+     "html": "Travel to <span class=\"loc\">The Dreadnought</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#75",
+     "html": "Kill <span class=\"boss\">Jamanra, the Abomination</span> (Act Boss)",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Already starts armor-broken. ~55k phys damage = stuns him before lightning fence phase"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#76",
+     "html": "TP back to town",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act2-v05/24-z24",
+   "act": 2,
+   "act_name": "Act II",
+   "title": "The Ardura Caravan (End of Act)",
+   "zone": "The Ardura Caravan",
+   "tags": [],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#77",
+     "html": "Exit caravan (top left) → talk <span class=\"npc\">Hooded One</span> → wait animation",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act2-v05#78",
+     "html": "Back → talk <span class=\"npc\">Sekhema Asala</span> → \"Travel to the Sandswept Marsh\"",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Act II Complete — proceed to Act III"
+    }
+   ]
+  },
+  {
+   "id": "poe2-act3-v05/00-sandswept",
+   "act": 3,
+   "act_name": "Act III",
+   "title": "Sandswept Marsh",
+   "zone": "Sandswept Marsh",
+   "tags": [],
+   "level_min": 30,
+   "level_max": 30,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#1",
+     "html": "Talk to <span class=\"npc\">The Hooded One</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#2",
+     "html": "<span class=\"skip\">(Opt)</span> Kill <span class=\"boss\">Rootdredge</span> <span class=\"reward-tag gem\">Skill Gem Lv9</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#3",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"item\">Basket</span> at Orok Campsite <span class=\"reward-tag optional\">Lesser Jeweller's Orb</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#4",
+     "html": "<span class=\"skip\">(Opt)</span> Hanging tree corpse <span class=\"reward-tag optional\">Magic Ring</span> <span class=\"reward-tag gem\">Skill Gem Lv9</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#5",
+     "html": "Enter <span class=\"loc\">Ziggurat Encampment</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act3-v05/01-ziggurat",
+   "act": 3,
+   "act_name": "Act III",
+   "title": "Ziggurat Encampment",
+   "zone": "Ziggurat Encampment",
+   "tags": [
+    "TOWN"
+   ],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#6",
+     "html": "Talk <span class=\"npc\">Alva</span>, <span class=\"npc\">Oswald</span>, <span class=\"npc\">The Hooded One</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#7",
+     "html": "Lvl 30 flask upgrade from the town vendor (<span class=\"npc\">Servi</span>) — increased recovery + charges",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#8",
+     "html": "Enter <span class=\"loc\">Jungle Ruins</span> (top exit)",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act3-v05/02-jungle",
+   "act": 3,
+   "act_name": "Act III",
+   "title": "Jungle Ruins",
+   "zone": "Jungle Ruins",
+   "tags": [
+    "WAYPOINT"
+   ],
+   "level_min": 30,
+   "level_max": 31,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "note",
+     "note": "cue",
+     "html": "<span class=\"label\">Visual cue</span><strong class=\"cue-title\">Explorer camps.</strong> The jungle's <strong>explorer camps</strong> are no longer just vendors. <strong>Talk to the explorers</strong> — they point you toward the next area, and the destination is <strong>revealed on your minimap</strong>. Cuts most of the wandering out of the act."
+    },
+    {
+     "kind": "note",
+     "note": "league",
+     "html": "That league puts <span class=\"npc\">Farrow</span> at the start of any zone holding a Runestone — <strong>three in Act 3</strong> (Jungle Ruins, Venom Crypts, Azak Bog). Collecting all three opens the <strong>Mystic Refuge</strong> in the Infested Barrens → clear it → unlock <strong>Unique Verisium Runeforging</strong>. On Uniques <strong>level 55 and below</strong>, weapons gain increased base damage + defence and armour gains <strong>Runic Ward</strong> with no trade-off; best value is on Kalguuran uniques. <strong>Not present in Forbidden Rites</strong> — see Act 4 for the Verisium Anvil unlock."
+    },
+    {
+     "kind": "note",
+     "note": "change",
+     "html": "<span class=\"label\">0.5 Fate of the Vaal</span>A <strong>Vaal Beacon</strong> appears in the jungle — your first Fate-of-the-Vaal encounter (a red-stone ring that empowers the pack around it; that dense corrupted pack is the \"warning\"). Clear the pack to light a crystal — this is beacon <strong>1 of 6</strong>. <strong>Six beacons</strong> across Act 3 open a portal to the <strong>Vaal Ruins</strong>. See the endgame guide →"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#10",
+     "html": "Kill <span class=\"boss\">Mighty Silverfist</span> <span class=\"reward-tag\">+2 Skill Points</span>",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "warning",
+     "html": "Dodge slam SIDEWAYS (not backwards) — wave travels in attack direction"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#11",
+     "html": "Jungle Grave (ravaged corpse) → <span class=\"npc\">Servi</span> gives <span class=\"reward-tag\">Rare Belt (choice)</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#12",
+     "html": "<span class=\"skip\">(Opt)</span> Troubled Camp (<span class=\"npc\">Gwendolyn Albright</span>) <span class=\"reward-tag\">Guaranteed Rare Gloves</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#14",
+     "html": "Find WP near <span class=\"loc\">Venom Crypts</span> → Enter <span class=\"loc\">The Venom Crypts</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act3-v05/03-venom",
+   "act": 3,
+   "act_name": "Act III",
+   "title": "The Venom Crypts ⚠",
+   "zone": "The Venom Crypts",
+   "tags": [],
+   "level_min": 35,
+   "level_max": 35,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "note",
+     "note": "change",
+     "html": "<span class=\"label\">0.5 Fate of the Vaal</span>Another <strong>Vaal Beacon</strong> spawns here (<strong>2 of 6</strong>) — clear its pack to light another crystal toward the six needed for the Vaal Ruins."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#15",
+     "html": "<span class=\"skip\">(Opt)</span> Sarcophagus event <span class=\"reward-tag gem\">Guaranteed Lv3 Support</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#16",
+     "html": "Find corpse → loot <span class=\"item\">Orok Poison</span> → head to the safe zone <span class=\"loc\">A Reprieve</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#18",
+     "html": "TP back to town",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act3-v05/04-z4",
+   "act": 3,
+   "act_name": "Act III",
+   "title": "Ziggurat Encampment",
+   "zone": "Ziggurat Encampment",
+   "tags": [],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#19",
+     "html": "Hand <span class=\"item\">Orok Poison</span> to <span class=\"npc\">Servi</span> <span class=\"reward-tag perm\">PERMANENT CHOICE</span> <span class=\"reward-tag craft\">Artificer's Orb</span>",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "warning",
+     "html": "PERMANENT — cannot change later!• <strong>+25% Stun Threshold</strong> (popular — logout cures bleeds/freeze)• +30% Elemental Ailment Threshold (good if tree lacks it)• +25% Mana Regeneration (rarely picked)"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#20",
+     "html": "Head to the <span class=\"loc\">Infested Barrens</span> (via the Jungle Ruins for now)",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act3-v05/05-infested",
+   "act": 3,
+   "act_name": "Act III",
+   "title": "Infested Barrens",
+   "zone": "Infested Barrens",
+   "tags": [
+    "WAYPOINT"
+   ],
+   "level_min": 31,
+   "level_max": 32,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "note",
+     "note": "change",
+     "html": "<span class=\"label\">0.5 Routing</span>You reach the Infested Barrens <strong>from the Jungle Ruins</strong>."
+    },
+    {
+     "kind": "note",
+     "note": "change",
+     "html": "<span class=\"label\">0.5 Fate of the Vaal</span>A <strong>Vaal Beacon</strong> spawns here (<strong>3 of 6</strong>) — clear its pack toward the six needed for the Vaal Ruins."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#21",
+     "html": "Find/talk <span class=\"npc\">Alva</span>, take WP near her",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#22",
+     "html": "<span class=\"skip\">(Opt)</span> Troubled Camp (<span class=\"npc\">Sebastian Carroway</span>) <span class=\"reward-tag\">Guaranteed Rare Boots</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#23",
+     "html": "Enter <span class=\"loc\">Chimeral Wetlands</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act3-v05/06-chimeral",
+   "act": 3,
+   "act_name": "Act III",
+   "title": "Chimeral Wetlands",
+   "zone": "Chimeral Wetlands",
+   "tags": [
+    "WAYPOINT"
+   ],
+   "level_min": 32,
+   "level_max": 33,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "note",
+     "note": "change",
+     "html": "<span class=\"label\">0.5 Fate of the Vaal</span>A <strong>Vaal Beacon</strong> spawns here (<strong>4 of 6</strong>) — clear its pack toward the six needed for the Vaal Ruins."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#26",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"loc\">Ravaged Camp</span> → <span class=\"item\">Lost Temple Logbook</span> (reveals the Temple of Chaos) + gold chest <span class=\"reward-tag\">Guaranteed Rare Armour</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#27",
+     "html": "<span class=\"skip\">(Opt)</span> Toxic Bloom point of interest (<span class=\"boss\">Noxious Behemoth</span>) <span class=\"reward-tag optional\">Magic Amulet</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#28",
+     "html": "<span class=\"skip\">(Opt)</span> League mech <span class=\"reward-tag gem\">Skill Gem Lv9</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#29",
+     "html": "Enter <span class=\"loc\">Temple of Chaos</span> → take WP → return <span class=\"reward-tag asc\">2nd Ascendancy</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#30",
+     "html": "Kill <span class=\"boss\">Xyclucian, the Chimera</span> → loot <span class=\"item\">Inscribed Ultimatum</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#31",
+     "html": "Enter <span class=\"loc\">Jiquani's Machinarium</span> behind boss",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act3-v05/07-trial2",
+   "act": 3,
+   "act_name": "Act III",
+   "title": "Trial of Chaos",
+   "zone": "Trial of Chaos",
+   "tags": [],
+   "level_min": 33,
+   "level_max": 33,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#32",
+     "html": "Use <span class=\"item\">Inscribed Ultimatum</span> at trial entrance",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#33",
+     "html": "Pick favorable mods (avoid lightning runes if low Lightning Res)",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Soul Core skip: dodge roll between slam &amp; twist of placement animation — duplicates core into all sockets"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#34",
+     "html": "Complete trial → <span class=\"reward-tag asc\">2nd Ascendancy</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act3-v05/08-machinarium",
+   "act": 3,
+   "act_name": "Act III",
+   "title": "Jiquani's Machinarium",
+   "zone": "Jiquani's Machinarium",
+   "tags": [],
+   "level_min": 33,
+   "level_max": 33,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Layout = squared U-shape, generators at opposite tips"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#35",
+     "html": "Summon/talk <span class=\"npc\">Alva</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#36",
+     "html": "Loot <span class=\"item\">Small Soul Core</span> → use on Stone Altar next to Alva",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#37",
+     "html": "Loot the remaining <span class=\"item\">Small Soul Cores</span> (<strong>4 total</strong>) — 1 opens Jiquani's Sanctum, 2 for the optional Blackjaw door or a secret loot room",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#38",
+     "html": "Open the Blackjaw door → kill <span class=\"boss\">Blackjaw, the Remnant</span> → use <span class=\"item\">Flame Core</span> <span class=\"reward-tag\">+10% Fire Res</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#39",
+     "html": "Open another door → enter <span class=\"loc\">Jiquani's Sanctum</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act3-v05/09-sanctum",
+   "act": 3,
+   "act_name": "Act III",
+   "title": "Jiquani's Sanctum",
+   "zone": "Jiquani's Sanctum",
+   "tags": [],
+   "level_min": 33,
+   "level_max": 34,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#40",
+     "html": "Summon/talk <span class=\"npc\">Alva</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#41",
+     "html": "Loot 2 <span class=\"item\">Medium Soul Cores</span>, place in Generators",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#42",
+     "html": "Back to start → click <span class=\"item\">Large Soul Core</span> → kill <span class=\"boss\">Zicoatl, Warden of the Core</span> → loot core",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "change",
+     "html": "<span class=\"label\">0.5 Fate of the Vaal</span>A <strong>Vaal Beacon</strong> spawns in the Sanctum (<strong>5 of 6</strong>) — clear its pack toward the six needed for the Vaal Ruins."
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "<strong>Paquate's Mechanism</strong> (corruption altar) sits in the Sanctum — Vaal-orb-style item corruption while you clear."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#43",
+     "html": "TP to the <span class=\"loc\">Jungle Ruins</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act3-v05/10-z10",
+   "act": 3,
+   "act_name": "Act III",
+   "title": "Jungle Ruins (Return)",
+   "zone": "Jungle Ruins",
+   "tags": [],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "note",
+     "note": "change",
+     "html": "<span class=\"label\">0.5 Routing</span>After the Sanctum you return to the <strong>Jungle Ruins</strong> (not the Infested Barrens) and use the Large Soul Core on the Stone Altar there to resurface the Matlan Waterways entrance."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#44",
+     "html": "Use the <span class=\"item\">Large Soul Core</span> on the <span class=\"item\">Stone Altar</span> → resurfaces the <span class=\"loc\">Matlan Waterways</span> entrance",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#45",
+     "html": "Enter <span class=\"loc\">The Matlan Waterways</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act3-v05/11-matlan",
+   "act": 3,
+   "act_name": "Act III",
+   "title": "The Matlan Waterways",
+   "zone": "The Matlan Waterways",
+   "tags": [],
+   "level_min": 35,
+   "level_max": 35,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#46",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"loc\">Narag's Hut</span> → kill <span class=\"boss\">Narag of the Vile Word</span> <span class=\"reward-tag\">Rare Weapon</span> <span class=\"reward-tag craft\">Blacksmith's Whetstone</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#47",
+     "html": "Walk over <span class=\"item\">pressure pads</span> (6–8 per layout) — auto-activate on contact",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#48",
+     "html": "Proceed to end of zone — final section is now <strong>pre-drained</strong>",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "change",
+     "html": "<span class=\"label\">0.5 QoL</span>Levers became walk-over <strong>pressure pads</strong>, and the final canal section ships <strong>pre-drained</strong>. The old portal-skip is no longer needed — just walk straight through."
+    },
+    {
+     "kind": "note",
+     "note": "change",
+     "html": "<span class=\"label\">0.5 Fate of the Vaal</span>The <strong>6th and final Vaal Beacon</strong> spawns here — energising it completes the set and <strong>opens the portal to the Vaal Ruins</strong> (enter promptly; the entrance can disappear and stall the quest). The storyline continues in the Interludes (6 more beacons) and becomes a full endgame storyline. See the endgame guide's Fate of the Vaal section →"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#88",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"item\">Ravaged Corpse</span> at the Azak Bog entrance → summon <span class=\"npc\">Servi</span> <span class=\"reward-tag\">Unidentified Rare Belt</span>",
+     "optional": true
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Servi appears here at the entrance only — she is <strong>not</strong> inside Azak Bog."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#49",
+     "html": "Take the <span class=\"loc\">Azak Bog</span> side entrance (off the Waterways)",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act3-v05/12-azakbog",
+   "act": 3,
+   "act_name": "Act III",
+   "title": "Azak Bog",
+   "zone": "Azak Bog",
+   "tags": [
+    "WAYPOINT"
+   ],
+   "level_min": 33,
+   "level_max": 34,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "note",
+     "note": "change",
+     "html": "<span class=\"label\">0.5 Routing</span>Azak Bog is now a <strong>side zone off the Matlan Waterways</strong> (no longer reached from the Drowned City)."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#56",
+     "html": "<span class=\"skip\">(Opt)</span> Flameskin rituals <span class=\"reward-tag optional\">Ignagduk's Harvest (Fire Res + Rarity)</span>",
+     "optional": true
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Boss arena always top-right; rotation depends on entrance side. Reset farm magic packs around fire shrine for XP"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#57",
+     "html": "Kill <span class=\"boss\">Ignagduk, the Bog Witch</span> → use <span class=\"item\">Gemrot Skull</span> <span class=\"reward-tag\">+30 Spirit</span> <span class=\"reward-tag gem\">Uncut Spirit Gem Lv10</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#58",
+     "html": "Return <span class=\"item\">Ignagduk's Ghastly Spear</span> to <span class=\"npc\">Servi</span> in town <span class=\"reward-tag\">Charm (choice of 3)</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#59",
+     "html": "TP back to town",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act3-v05/13-z13",
+   "act": 3,
+   "act_name": "Act III",
+   "title": "Ziggurat Encampment",
+   "zone": "Ziggurat Encampment",
+   "tags": [],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#50",
+     "html": "Downstairs → talk <span class=\"npc\">Alva</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#51",
+     "html": "Enter <span class=\"loc\">The Drowned City</span> (bottom exit)",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act3-v05/14-drowned",
+   "act": 3,
+   "act_name": "Act III",
+   "title": "The Drowned City",
+   "zone": "The Drowned City",
+   "tags": [],
+   "level_min": 35,
+   "level_max": 36,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Layout is fixed and mirrors Utzaal — the post-bridge chokepoint here is where Viper later ambushes in Utzaal."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#52",
+     "html": "Find <span class=\"loc\">Apex of Filth</span> → take WP → return",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#53",
+     "html": "Find <span class=\"loc\">The Molten Vault</span> → take WP → return",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#90",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"loc\">Drowned Quarters</span> — hidden rooms/doors with rare monsters, gold &amp; chests <span class=\"reward-tag\">Rune drops</span>",
+     "optional": true
+    },
+    {
+     "kind": "note",
+     "note": "warning",
+     "html": "A Crawler swarm ambushes a chokepoint just after a bridge-with-checkpoint — has loot. Drowning orbs (teal) cut vision and kill if you linger; keep moving."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#54",
+     "html": "TP to <span class=\"loc\">The Molten Vault</span> (1st char) or town",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act3-v05/15-molten",
+   "act": 3,
+   "act_name": "Act III",
+   "title": "The Molten Vault",
+   "zone": "The Molten Vault",
+   "tags": [
+    "WAYPOINT"
+   ],
+   "level_min": 36,
+   "level_max": 36,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#60",
+     "html": "(1st char) Kill <span class=\"boss\">Mektul, the Forgemaster</span> <span class=\"reward-tag craft\">Reforging Bench</span> <span class=\"reward-tag gem\">Uncut Skill Gem Lv10</span> <span class=\"reward-tag craft\">Artificer's Orb</span>",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Return Hammer of Kamasa to Oswald in town to unlock the bench. Skip on alt characters"
+    },
+    {
+     "kind": "note",
+     "note": "warning",
+     "html": "Mektul has a ~4-minute molten-flood timer — overlevel and bring Fire Res."
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "<span class=\"skip\">(Opt)</span> Frost Cores → Stone Altars clear the Molten Flow blockages → Gold Chests."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#61",
+     "html": "TP back to town",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act3-v05/16-z16",
+   "act": 3,
+   "act_name": "Act III",
+   "title": "Ziggurat Encampment",
+   "zone": "Ziggurat Encampment",
+   "tags": [],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#62",
+     "html": "Talk to <span class=\"npc\">Oswald</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#63",
+     "html": "TP to <span class=\"loc\">Apex of Filth</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act3-v05/17-apex",
+   "act": 3,
+   "act_name": "Act III",
+   "title": "Apex of Filth",
+   "zone": "Apex of Filth",
+   "tags": [
+    "WAYPOINT"
+   ],
+   "level_min": 36,
+   "level_max": 37,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#64",
+     "html": "<span class=\"skip\">(Opt)</span> Find 3 Mushrooms → use the Cauldron (<span class=\"npc\">Cauldron Keeper</span>) <span class=\"reward-tag optional\">Quality Life/Mana Flasks</span>",
+     "optional": true
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Pass through bottleneck-with-checkpoint, then check the back corners. The <span class=\"npc\">Cauldron Keeper</span> is also a secret vendor — caster gear + jewellery."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#65",
+     "html": "Kill <span class=\"boss\">Queen of Filth</span> → loot <span class=\"item\">Temple Door Idol</span>",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "warning",
+     "html": "Stay close to her — moving away triggers ultimate rolling slam"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#66",
+     "html": "TP back to town",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act3-v05/18-z18",
+   "act": 3,
+   "act_name": "Act III",
+   "title": "Ziggurat Encampment",
+   "zone": "Ziggurat Encampment",
+   "tags": [],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#67",
+     "html": "Downstairs → talk <span class=\"npc\">Alva</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#68",
+     "html": "Door behind her → enter <span class=\"loc\">Temple of Kopec</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act3-v05/19-kopec",
+   "act": 3,
+   "act_name": "Act III",
+   "title": "Temple of Kopec",
+   "zone": "Temple of Kopec",
+   "tags": [],
+   "level_min": 37,
+   "level_max": 37,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Each floor is a triangle — far corner has 50% chance of being correct. Always check it first"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#69",
+     "html": "Kill <span class=\"boss\">Ketzuli, High Priest of the Sun</span> (upstairs)",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "warning",
+     "html": "Indoors the sunlight stacks a burning debuff — stay in the shade between packs."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#70",
+     "html": "Talk <span class=\"npc\">Alva</span>, wait for lore",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act3-v05/20-z20",
+   "act": 3,
+   "act_name": "Act III",
+   "title": "Ziggurat Encampment",
+   "zone": "Ziggurat Encampment",
+   "tags": [],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#71",
+     "html": "Take the Gateway",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#72",
+     "html": "Downstairs → enter <span class=\"loc\">Utzaal</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act3-v05/21-utzaal",
+   "act": 3,
+   "act_name": "Act III",
+   "title": "Utzaal",
+   "zone": "Utzaal",
+   "tags": [],
+   "level_min": 38,
+   "level_max": 39,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Same layout as Drowned City. Follow the paved road — it leads to Viper"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#73",
+     "html": "<span class=\"skip\">(Opt)</span> Farm <span class=\"item\">Sacrificial Heart</span> from <strong>Vaal Goliaths</strong> (canister on shoulder)",
+     "optional": true
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Can also drop in Aggorat — only specific monster type drops it"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#76",
+     "html": "<span class=\"skip\">(Opt)</span> Side doors for idols (sell to Oswald for gold)",
+     "optional": true
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "<span class=\"skip\">(Opt)</span> A <strong>Chaos Statue</strong> here grants an Inscribed Ultimatum usable in the Temple of Chaos."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#77",
+     "html": "Kill <span class=\"boss\">Viper Napuatzi</span>",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "warning",
+     "html": "Highly mobile + evasive — bait first attack cycle from consistent position to predict her"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#78",
+     "html": "Enter <span class=\"loc\">Aggorat</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act3-v05/22-aggorat",
+   "act": 3,
+   "act_name": "Act III",
+   "title": "Aggorat",
+   "zone": "Aggorat",
+   "tags": [],
+   "level_min": 39,
+   "level_max": 40,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Town crier chanting tells you the right direction. Edge of pyramid = boss"
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#79",
+     "html": "Find <span class=\"item\">Sacrificial Altar</span> (top right of map)",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#80",
+     "html": "Place <span class=\"item\">Sacrificial Heart</span> → stab with Dagger <span class=\"reward-tag\">+2 Skill Points</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#81",
+     "html": "<span class=\"skip\">(Opt)</span> League mech (Crag Tooth) <span class=\"reward-tag craft\">Vaal Orb</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#82",
+     "html": "Enter <span class=\"loc\">The Black Chambers</span> (top left of map)",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act3-v05/23-chambers",
+   "act": 3,
+   "act_name": "Act III",
+   "title": "The Black Chambers",
+   "zone": "The Black Chambers",
+   "tags": [],
+   "level_min": 40,
+   "level_max": 42,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#83",
+     "html": "Kill <span class=\"boss\">Doryani, Royal Thaumaturge</span> (Act Boss)",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "warning",
+     "html": "Three phases: caster → <strong>Doryani's Triumph</strong> mech below 50% (rage → fortifying buff before engaging) → airborne phase."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#84",
+     "html": "Wait for loot (~30s)",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#85",
+     "html": "TP back to town",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act3-v05/24-z24",
+   "act": 3,
+   "act_name": "Act III",
+   "title": "Ziggurat Encampment (End of Act)",
+   "zone": "Ziggurat Encampment",
+   "tags": [],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#86",
+     "html": "Talk to <span class=\"npc\">Doryani</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act3-v05#87",
+     "html": "Talk <span class=\"npc\">Doryani</span> again → <span class=\"npc\">Alva</span> → <span class=\"npc\">Hooded One</span> → <span class=\"npc\">Alva</span>",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "Act III Complete — proceed to Act IV (Kingsmarch)"
+    }
+   ]
+  },
+  {
+   "id": "poe2-act4-v05/00-kingsmarch",
+   "act": 4,
+   "act_name": "Act IV",
+   "title": "Kingsmarch",
+   "zone": "Kingsmarch",
+   "tags": [
+    "HUB",
+    "TOWN"
+   ],
+   "level_min": 42,
+   "level_max": 42,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#1",
+     "html": "Talk to <span class=\"npc\">Doryani</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#2",
+     "html": "Continue to town, talk to <span class=\"npc\">Alva</span> (with Rog)",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#3",
+     "html": "Talk to <span class=\"npc\">Tujen</span> → accept quest",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "<span class=\"label\">0.5</span><span class=\"npc\">Rog</span> does nothing this patch — the boat charter is handled by <span class=\"npc\">Makoru</span> (step below)."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#4",
+     "html": "Talk to <span class=\"npc\">Farrow</span> → accept the <span class=\"item\">Runeseeker</span> quest <span class=\"reward-tag craft\">Unlocks Verisium Anvil</span>",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "change",
+     "html": "<span class=\"label\">0.5.5 Verisium Anvil</span>Outside Runes of Aldur — i.e. in <strong>Forbidden Rites</strong> and Standard — this Act 4 chain is the <strong>only</strong> way to unlock the <span class=\"npc\">Verisium Anvil</span>. Once unlocked, <span class=\"npc\">Farrow</span> can be placed in your <strong>Hideout in all leagues</strong>, and Farrow / Dannig / Expedition become <strong>core Atlas content</strong>, Standard included."
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "<span class=\"label\">Unverified</span>The 0.5.5 notes name this quest <strong>\"The Runeseeker\"</strong> and confirm only the <strong>Verisium Anvil</strong> unlock; the step list below still uses the 0.5 name <strong>\"Runekeeper\"</strong>. Whether the <strong>13 Ancient Runes</strong> still come with it outside Runes of Aldur is not stated — verify in game."
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "<span class=\"label\">Heads-up</span><span class=\"npc\">Farrow</span> does nothing further here — the quest only completes later at the Plunder's Point <strong>Deserted Post</strong>."
+    },
+    {
+     "kind": "note",
+     "note": "league",
+     "html": "The per-act Runeforging ladder — Armour Runeforging → Runic Inscriptions → Unique Runeforging → <strong>Ancient Runes</strong> — is league-only. Act 4 has no Runestones; the gate here is the <strong>Torn Map Pieces (4 in total)</strong>."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#5",
+     "html": "Talk to <span class=\"npc\">Makoru</span> on ship, choose destination",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act4-v05/01-whakapanu",
+   "act": 4,
+   "act_name": "Act IV",
+   "title": "Whakapanu Island",
+   "zone": "Whakapanu Island",
+   "tags": [
+    "FRAG/MATIKI?",
+    "MAP"
+   ],
+   "level_min": 42,
+   "level_max": 43,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#6",
+     "html": "<span class=\"item\">Petrified Pirate</span> on coast <span class=\"reward-tag\">Torn Map (4 in total)</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#7",
+     "html": "<span class=\"skip\">(Opt)</span> Shark Pit: <span class=\"boss\">Great White One</span> <span class=\"reward-tag optional\">Shark Fin</span>",
+     "optional": true
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "<span class=\"label\">Shark Fin</span>Hand the <strong>Shark Fin</strong> to <span class=\"npc\">Kaimana</span> to complete <em>Tribal Medicine</em> — at <span class=\"loc\">Ngakanu</span> early, or on the docks <strong>after defeating Tavakai</strong> if the islands are already corrupted. Reward: choice of <strong>Uncut Gem Lv11</strong> (Skill / Spirit / Support) + a permanent Tukuama stat blessing."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#8",
+     "html": "<span class=\"skip\">(Opt)</span> Crabshell Cavern: <span class=\"boss\">Clawcrunch</span> <span class=\"reward-tag gem\">Support Gem 4</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#9",
+     "html": "Enter <span class=\"loc\">Singing Caverns</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act4-v05/02-z2",
+   "act": 4,
+   "act_name": "Act IV",
+   "title": "Singing Caverns",
+   "zone": "Singing Caverns",
+   "tags": [
+    "WAYPOINT"
+   ],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#10",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"item\">Beckoning Clam</span> → <span class=\"item\">Humming Pearl</span> (give to Rog)",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#11",
+     "html": "Kill <span class=\"boss\">Diamora, Song of Death</span> <span class=\"reward-tag\">Fragment?</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#12",
+     "html": "Talk to <span class=\"npc\">Hooded One</span>, TP to town",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act4-v05/03-z3",
+   "act": 4,
+   "act_name": "Act IV",
+   "title": "Kingsmarch — Hideout",
+   "zone": "Kingsmarch",
+   "tags": [],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#13",
+     "html": "Talk to <span class=\"npc\">Ange</span> → <span class=\"loc\">Shoreline Hideout</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#14",
+     "html": "Clear hideout, talk to <span class=\"npc\">Ange</span> <span class=\"reward-tag perm\">Hideout + Trading</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act4-v05/04-shrike",
+   "act": 4,
+   "act_name": "Act IV",
+   "title": "Shrike Island",
+   "zone": "Shrike Island",
+   "tags": [
+    "FRAG/MATIKI?",
+    "MAP"
+   ],
+   "level_min": 43,
+   "level_max": 44,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#15",
+     "html": "<span class=\"item\">Corpse Nest</span> (Impaled Karui) <span class=\"reward-tag\">Torn Map (4 in total)</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#16",
+     "html": "Kill <span class=\"boss\">Scourge of the Skies</span> <span class=\"reward-tag\">Fragment?</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#17",
+     "html": "Talk to <span class=\"npc\">Hooded One</span>, TP, sail next",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act4-v05/05-prison",
+   "act": 4,
+   "act_name": "Act IV",
+   "title": "Abandoned Prison",
+   "zone": "Abandoned Prison",
+   "tags": [
+    "FRAG/MATIKI?",
+    "WAYPOINT"
+   ],
+   "level_min": 44,
+   "level_max": 44,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#18",
+     "html": "Kill mobs until <span class=\"item\">Chapel Key</span> drops",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#19",
+     "html": "<span class=\"skip\">(Opt)</span> Side areas: <span class=\"loc\">Armoury</span> (kill the elite for a Jewel + Blackstone) &amp; <span class=\"loc\">Forgotten Cells</span> (loot)",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#20",
+     "html": "Open Chapel, kill <span class=\"boss\">Forael</span>, use <span class=\"item\">Goddess of Justice</span> <span class=\"reward-tag choice\">Flask choice</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#21",
+     "html": "Enter <span class=\"loc\">Solitary Confinement</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act4-v05/06-z6",
+   "act": 4,
+   "act_name": "Act IV",
+   "title": "Solitary Confinement",
+   "zone": "Solitary Confinement",
+   "tags": [],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#22",
+     "html": "Kill <span class=\"boss\">The Prisoner</span> <span class=\"reward-tag\">Fragment?</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#23",
+     "html": "Talk to <span class=\"npc\">Hooded One</span>, sail to <span class=\"loc\">Isle of Kin</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act4-v05/07-isleofkin",
+   "act": 4,
+   "act_name": "Act IV",
+   "title": "Isle of Kin",
+   "zone": "Isle of Kin",
+   "tags": [
+    "MATIKI?",
+    "MAP"
+   ],
+   "level_min": 45,
+   "level_max": 45,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#24",
+     "html": "<span class=\"item\">Flayed Sailor</span> near shore <span class=\"reward-tag\">Torn Map (4 in total)</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#25",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"loc\">Doomed Mine</span> — abandoned delving site (Fossilised Formation) <span class=\"reward-tag optional\">Lesser Jeweller's Orb</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#26",
+     "html": "<span class=\"skip\">(Opt)</span> Beast Pen <span class=\"reward-tag gem\">Skill + Support Gem</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#27",
+     "html": "<strong>Kill <span class=\"boss\">Mimok the Enslaved</span></strong> (Beast Pen boss) <span class=\"reward-tag gem\">Tier 4 Support Gem</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#28",
+     "html": "<span class=\"skip\">(Opt)</span> Primal Arena: <span class=\"boss\">Blind Beast</span> <span class=\"reward-tag optional\">Greater Blank Rune</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#29",
+     "html": "Enter <span class=\"loc\">Volcanic Warrens</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act4-v05/08-volcanic",
+   "act": 4,
+   "act_name": "Act IV",
+   "title": "Volcanic Warrens",
+   "zone": "Volcanic Warrens",
+   "tags": [
+    "WAYPOINT"
+   ],
+   "level_min": 45,
+   "level_max": 46,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#30",
+     "html": "<span class=\"skip\">(Opt)</span> Volcanic Nest: <span class=\"boss\">Magma Twins</span> — <strong>kill order matters</strong>: Lightning first → Ruby Ring · Fire first → Topaz Ring <span class=\"reward-tag optional\">Ruby / Topaz Ring</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#31",
+     "html": "Kill <span class=\"boss\">Krutog, Lord of Kin</span> (<span class=\"loc\">The Tyrant Throne</span>)",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#32",
+     "html": "TP to <span class=\"loc\">Kingsmarch</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act4-v05/09-hinekora",
+   "act": 4,
+   "act_name": "Act IV",
+   "title": "Eye of Hinekora",
+   "zone": "Eye of Hinekora",
+   "tags": [
+    "WAYPOINT"
+   ],
+   "level_min": 46,
+   "level_max": 47,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#33",
+     "html": "Talk to <span class=\"npc\">Matiki</span> at the well (he's at the well, not in town), click well",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#34",
+     "html": "<span class=\"skip\">(Opt)</span> Chest behind waterfall <span class=\"reward-tag gem\">Spirit Gem 12</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#35",
+     "html": "Complete 3 Tests: <span class=\"item\">Fire</span>, <span class=\"item\">Nature</span>, <span class=\"item\">Cold</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#36",
+     "html": "<span class=\"loc\">Silent Hall</span> altar (Pay Respects), talk to <span class=\"npc\">Navali</span> <span class=\"reward-tag perm\">+5% Max Mana</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#37",
+     "html": "Enter <span class=\"loc\">Halls of the Dead</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act4-v05/10-halls",
+   "act": 4,
+   "act_name": "Act IV",
+   "title": "Halls of the Dead",
+   "zone": "Halls of the Dead",
+   "tags": [],
+   "level_min": 47,
+   "level_max": 47,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#38",
+     "html": "Trial of Ngakanu (3 tests in clover-leaf), loot <span class=\"item\">Tattoos</span> — choose <span class=\"reward-tag perm\">+5% Fire/Cold/Lightning Res (recommended)</span> or +5 Str/Dex/Int",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#39",
+     "html": "Fight <span class=\"boss\">Yama the White</span> (low life pool — easy stun)",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#40",
+     "html": "Enter <span class=\"loc\">Trial of Ancestors</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act4-v05/11-z11",
+   "act": 4,
+   "act_name": "Act IV",
+   "title": "Trial of the Ancestors",
+   "zone": "Trial of the Ancestors",
+   "tags": [],
+   "level_min": 47,
+   "level_max": 48,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#41",
+     "html": "Talk to <span class=\"npc\">Navali</span> &amp; <span class=\"npc\">Hinekora</span> <span class=\"reward-tag perm\">+2 Skill Points</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#42",
+     "html": "TP, sail to <span class=\"loc\">Kedge Bay</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act4-v05/12-kedge",
+   "act": 4,
+   "act_name": "Act IV",
+   "title": "Kedge Bay",
+   "zone": "Kedge Bay",
+   "tags": [
+    "MAP",
+    "WAYPOINT"
+   ],
+   "level_min": 47,
+   "level_max": 48,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#43",
+     "html": "<span class=\"item\">Dead Man's Chest</span> / <span class=\"item\">Smuggler's Stash</span> <span class=\"reward-tag\">Torn Map (4 in total)</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#44",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"loc\">Abandoned Ship</span> (loot)",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#45",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"loc\">Tidal Cay</span> with <span class=\"boss\">Tombgrowl</span> (loot)",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#47",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"boss\">Doran, the Deft</span> — challenging, highly mobile Rogue Exile near the entrance (loot)",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#46",
+     "html": "Enter <span class=\"loc\">Journey's End</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act4-v05/13-journey",
+   "act": 4,
+   "act_name": "Act IV",
+   "title": "Journey's End",
+   "zone": "Journey's End",
+   "tags": [
+    "WAYPOINT"
+   ],
+   "level_min": 48,
+   "level_max": 49,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#48",
+     "html": "Talk to <span class=\"npc\">Tujen</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#49",
+     "html": "Kill <span class=\"boss\">Captain Harlin</span>, loot <span class=\"item\">Verisium</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#50",
+     "html": "Talk to <span class=\"npc\">Freya Hartlin</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#51",
+     "html": "Town → <span class=\"npc\">Dannig</span> → <span class=\"item\">Verisium Spikes</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#52",
+     "html": "Back to Journey's End → <span class=\"npc\">Freya</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#53",
+     "html": "<strong>Totem → kill <span class=\"boss\">Omniphobia</span></strong>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#54",
+     "html": "Talk to <span class=\"npc\">Tujen</span> in town for reward <span class=\"reward-tag perm\">+2 Skill Points</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act4-v05/14-z14",
+   "act": 4,
+   "act_name": "Act IV",
+   "title": "Plunder's Point",
+   "zone": "Plunder's Point",
+   "tags": [],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "note",
+     "note": "change",
+     "html": "<span class=\"label\">0.5 Gating</span>Plunder's Point can only be entered once you have turned in <strong>all 4 Map Pieces</strong> at Kingsmarch (Torn Maps from Whakapanu, Shrike, Isle of Kin, Kedge Bay)."
+    },
+    {
+     "kind": "note",
+     "note": "warning",
+     "html": "<span class=\"label\">Required — don't skip</span>This is the <strong>Runekeeper / Runeseeker</strong> quest and the most-skipped leg of the chain. The Plunder's Point expedition opens the <strong>Deserted Post</strong> → <strong>summon <span class=\"npc\">Farrow</span></strong> → <strong>Runesmithing of Knowledge</strong>. In Forbidden Rites and Standard this is what unlocks the <strong>Verisium Anvil</strong> — skip it and you lose access to Runeforging entirely."
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#55",
+     "html": "Give 4 maps to <span class=\"npc\">Makoru</span> → sail → <span class=\"npc\">Dannig</span> → Expedition → <span class=\"loc\">Deserted Post</span> → summon <span class=\"npc\">Farrow</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act4-v05/15-arastas",
+   "act": 4,
+   "act_name": "Act IV",
+   "title": "Arastas",
+   "zone": "Arastas",
+   "tags": [
+    "WAYPOINT"
+   ],
+   "level_min": 49,
+   "level_max": 50,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#56",
+     "html": "<span class=\"npc\">Missionari Lorandis</span> → follow → destroy shield",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#57",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"item\">Evening / Morning Bells</span> <span class=\"reward-tag optional\">Evening → 3 Exalted · Morning → 3 Regal</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#58",
+     "html": "Kill <span class=\"boss\">Torvian</span> → enter <span class=\"loc\">Excavation</span>",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "tip",
+     "html": "<span class=\"label\">Tactic</span>Let <span class=\"boss\">Torvian</span> throw stones at the 2 priests above to break the fight open."
+    }
+   ]
+  },
+  {
+   "id": "poe2-act4-v05/16-excavation",
+   "act": 4,
+   "act_name": "Act IV",
+   "title": "The Excavation",
+   "zone": "The Excavation",
+   "tags": [],
+   "level_min": 50,
+   "level_max": 51,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#59",
+     "html": "Kill <span class=\"boss\">Benedictus</span> (<span class=\"loc\">Precursor Forge</span>), talk to <span class=\"npc\">Hooded One</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#60",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"loc\">Excavated Cache</span> at the checkpoint (loot)",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#61",
+     "html": "TP to <span class=\"loc\">Kingsmarch</span> → sail to <span class=\"loc\">Ngakanu</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act4-v05/17-ngakanu",
+   "act": 4,
+   "act_name": "Act IV",
+   "title": "Ngakanu",
+   "zone": "Ngakanu",
+   "tags": [],
+   "level_min": 51,
+   "level_max": 51,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#63",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"loc\">Abyss</span> → <span class=\"loc\">Abyssal Depths</span> (loot)",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#64",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"boss\">Mad Butcher</span> in the large hut (loot)",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#62",
+     "html": "Enter <span class=\"loc\">Heart of the Tribe</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-act4-v05/18-finale",
+   "act": 4,
+   "act_name": "Act IV",
+   "title": "Heart of the Tribe",
+   "zone": "Heart of the Tribe",
+   "tags": [],
+   "level_min": 52,
+   "level_max": 52,
+   "aliases": [],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#65",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"loc\">Meeting House</span> in the Heart of the Tribe has chests (loot)",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#66",
+     "html": "<strong>Kill <span class=\"boss\">Tavakai</span></strong> (Final Act 4 Boss), talk to him",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-act4-v05#67",
+     "html": "Return, talk to <span class=\"npc\">Hooded One</span> → unlocks Interludes",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-interludes-v06/00-interlude51",
+   "act": 5,
+   "act_name": "Interludes",
+   "title": "Interlude 5.1 — Ogham, The Refuge",
+   "zone": "Interlude 5.1 — Ogham, The Refuge",
+   "tags": [],
+   "level_min": 52,
+   "level_max": 53,
+   "aliases": [
+    "The Refuge",
+    "Scorched Farmlands",
+    "Blackwood",
+    "Stones of Serle",
+    "Holten",
+    "Wolvenhold",
+    "Holten Estate",
+    "Ogham"
+   ],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#1",
+     "html": "Arrive at <span class=\"loc\">The Refuge</span> (Ogham) via <span class=\"npc\">The Hooded One</span> — talk to <span class=\"npc\">The Hooded One</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#2",
+     "html": "Enter <span class=\"loc\">Scorched Farmlands</span> (WP). The <span class=\"loc\">Blackwood</span> entrance (N) is sealed by <strong>Darkness</strong> — clear it via Stones of Serle first",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#37",
+     "html": "<span class=\"skip\">(Opt)</span> boss duo <span class=\"boss\">Isolde &amp; Heldra</span> (E)",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#3",
+     "html": "<span class=\"loc\">Stones of Serle</span> (S) — activate the <span class=\"item\">6 Runed Megaliths</span> to lift the Darkness curse",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#4",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"npc\">Soul of the Ferryman</span> (docks, inside Holten) <span class=\"reward-tag optional\">Greater Runes ~2000g (cheap)</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#5",
+     "html": "Through <span class=\"loc\">Blackwood</span> → reach <span class=\"loc\">Holten</span>. Altars of Omen here drop <span class=\"item\">Omens / Dark Omens</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#6",
+     "html": "In <span class=\"loc\">Holten</span>: boss duo <span class=\"boss\">Godwin &amp; Sigbert</span> (drops a <span class=\"item\">Blacksmith's Whetstone</span> — currency). Two routes branch here — clear both: <span class=\"loc\">Wolvenhold</span> (Oswin) and <span class=\"loc\">Holten Estate</span> (story)",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#7",
+     "html": "<strong><span class=\"loc\">Wolvenhold</span> → slay <span class=\"boss\">Oswin, the Dread Warden</span></strong> → <span class=\"item\">Warden's Ledger</span> (use for <strong>+2 Skill Points</strong>); also drops a unique + Vaal Orb <span class=\"reward-tag perm\">+2 Skill Points</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#8",
+     "html": "<strong><span class=\"loc\">Holten Estate</span> → up two staircases (maze → upper floor) → slay <span class=\"boss\">Thane Wulfric &amp; Lady Elswyth</span></strong> (manor courtyard) — 5.1 story bosses",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#9",
+     "html": "Complete interlude 5.1, return to town",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-interludes-v06/01-interlude52",
+   "act": 5,
+   "act_name": "Interludes",
+   "title": "Interlude 5.2 — Khari Bazaar",
+   "zone": "Interlude 5.2 — Khari Bazaar",
+   "tags": [],
+   "level_min": 54,
+   "level_max": 55,
+   "aliases": [
+    "Khari Crossing",
+    "Pools of Kathal",
+    "Sel Khari Sanctuary",
+    "Skullmaw Stairway",
+    "Molten Shrine",
+    "Qimah",
+    "Qimah Reservoir",
+    "Khari Bazaar"
+   ],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#10",
+     "html": "Travel to <span class=\"loc\">Khari Crossing</span> via Hooded One",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#11",
+     "html": "<strong>Slay <span class=\"boss\">Akthi &amp; Anundr</span></strong> (Worm + Scorpion, SE) → talk to <span class=\"npc\">Risu</span>. <em>Nav:</em> beetle chests / rune drop up the stairs (E); Wayfinder's Seals point W to Pools of Kathal <span class=\"reward-tag perm\">+2 Skill Points</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#12",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"npc\">Torbek</span> (Khari Crossing) <span class=\"reward-tag optional\">Discount rare caster weapons</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#13",
+     "html": "Travel to <span class=\"loc\">Pools of Kathal</span> (WP) — guaranteed <span class=\"item\">Expedition</span> spawn; entrance to <span class=\"loc\">Sel Khari Sanctuary</span> here (needed to progress)",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#14",
+     "html": "Enter <span class=\"loc\">Sel Khari Sanctuary</span> → take the <span class=\"loc\">waypoint</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#38",
+     "html": "<span class=\"skip\">(Opt)</span> <strong>Two Wishes</strong> — place <span class=\"item\">Yoon's Barya</span> &amp; <span class=\"item\">Rangeen's Barya</span> on their pedestals for <strong>2 rare jewelry picks</strong> (each: ring/amulet/jewel; 2nd wish excludes the 1st category) <span class=\"reward-tag optional\">2× Rare Ring/Amulet/Jewel</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#15",
+     "html": "End of <span class=\"loc\">Sel Khari Sanctuary</span> → <strong>slay <span class=\"boss\">Elzarah, the Cobra Lord</span></strong> → <span class=\"npc\">Asala</span> &amp; <span class=\"npc\">Jado</span> appear; then back to Khari Bazaar / further into Khari Crossing",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#16",
+     "html": "<strong>Activate <span class=\"item\">Molten One's Gift</span></strong> — enter the <span class=\"loc\">Skullmaw Stairway</span> in the <span class=\"loc\">Molten Shrine</span> (NE; Galai Gate is the northern landmark); find seals, reset instance if bugged <span class=\"reward-tag perm\">+5% Maximum Life</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#17",
+     "html": "Enter <span class=\"loc\">Qimah</span> → <strong>use <span class=\"item\">Orbala's Pillar</span></strong> — pick 1 of 7 Boons (swap anytime) <span class=\"reward-tag choice\">Permanent Boon</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#18",
+     "html": "<strong>Summon <span class=\"npc\">Jado</span></strong> to open the entrance to <span class=\"loc\">Qimah Reservoir</span> (if Jado is absent, finish the Sel Khari Sanctuary quest first)",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#19",
+     "html": "<span class=\"skip\">(Opt)</span> <span class=\"loc\">Qimah Reservoir</span> — 2× <span class=\"item\">Sacred Wells</span> (loot Vials of Sacred Water, use in wells) <span class=\"reward-tag optional\">Currency (Regal/Exalt/Alchemy)</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#20",
+     "html": "<span class=\"skip\">(Opt)</span> rare <span class=\"boss\">Bloodbilge</span> (Qimah Reservoir) — click the giant vase to spawn it; safe to skip <span class=\"reward-tag optional\">Exalt + Vaal Orb + Skill Gem</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#21",
+     "html": "<strong>Slay final boss <span class=\"boss\">Azmadi, the Faridun Prince</span></strong> (≈70% HP: <span class=\"boss\">Zarokh</span> appears and stops time) → interact with the <span class=\"item\">Grand Barya</span> → Jado / Asala",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#22",
+     "html": "Complete interlude 5.2, return to town",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-interludes-v06/02-interlude53",
+   "act": 5,
+   "act_name": "Interludes",
+   "title": "Interlude 5.3 — Mount Kriar, The Glade",
+   "zone": "Interlude 5.3 — Mount Kriar, The Glade",
+   "tags": [],
+   "level_min": 55,
+   "level_max": 58,
+   "aliases": [
+    "Mount Kriar",
+    "Ashen Forest",
+    "Kriar Village",
+    "Glacial Tarn",
+    "Howling Caves",
+    "Kriar Peaks",
+    "Etched Ravine",
+    "The Cuachic Vault",
+    "The Glade"
+   ],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#23",
+     "html": "Travel to <span class=\"loc\">Mount Kriar</span> via Hooded One → enter <span class=\"loc\">Ashen Forest</span> through The Glade (<strong>no waypoint</strong> in Ashen Forest)",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#24",
+     "html": "Find the <span class=\"item\">Ancient Monument</span> in Ashen Forest (a <span class=\"item\">Vaal Beacon</span> is also here — skippable: Vaal Chest or quadrilla encounter) <span class=\"reward-tag gem\">Skill Gem (level scales with interlude order)</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#25",
+     "html": "Travel to <span class=\"loc\">Kriar Village</span> (<strong>roving wisps</strong> — 2 to follow — show the way; <span class=\"item\">Abyss</span> + <span class=\"item\">Vaal Beacon</span> present) → <strong>slay <span class=\"boss\">Lythara, the Wayward Spear</span></strong> <span class=\"reward-tag perm\">+40 Spirit</span> <span class=\"reward-tag gem\">Spirit Gem (order-dependent) + Gemcrust Skull</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#26",
+     "html": "Travel to <span class=\"loc\">Glacial Tarn</span> (guaranteed <span class=\"item\">Expedition</span> + <span class=\"item\">Vaal Beacon</span>) → enter <span class=\"loc\">Howling Caves</span> (Vaal Beacon) → <strong>slay <span class=\"boss\">The Abominable Yeti</span></strong> → loot <span class=\"item\">Icy Tusks</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#27",
+     "html": "Return <span class=\"item\">Icy Tusks</span> to <span class=\"npc\">Hilda</span> → <span class=\"item\">Book of Specialization</span> <span class=\"reward-tag perm\">+2 Skill Points</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#28",
+     "html": "Back to <span class=\"loc\">Glacial Tarn</span> → <strong>slay <span class=\"boss\">Rakkar, the Frozen Talon</span></strong> (NW) to reveal the passage to <span class=\"loc\">Kriar Peaks</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#29",
+     "html": "<span class=\"loc\">Kriar Peaks</span> (Vaal Beacon) → find <span class=\"npc\">Elder Maddox</span> (10–11 o'clock; watch for blue spirit owls) <span class=\"reward-tag perm\">Free Unique Item</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#30",
+     "html": "Travel to <span class=\"loc\">Etched Ravine</span> (far end; Vaal Beacon) → <strong>slay <span class=\"boss\">Stormgore, the Guardian</span></strong> (lightning + reanimating robots) → unlocks <span class=\"loc\">The Cuachic Vault</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#31",
+     "html": "Enter <span class=\"loc\">The Cuachic Vault</span> — maze halls",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#39",
+     "html": "<span class=\"skip\">(Opt)</span> <strong>Ancient Treasures:</strong> open <span class=\"item\">Sealed Vaults</span> at Stone Altars using <span class=\"item\">Small Soul Cores</span> found in the area <span class=\"reward-tag optional\">Currency / loot</span>",
+     "optional": true
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#32",
+     "html": "<strong>Reach the final boss <span class=\"boss\">Zolin &amp; Zelina</span></strong> (\"Blood Priest\" duo) → defeat to advance the <strong>Fate of the Vaal</strong> storyline",
+     "optional": false
+    },
+    {
+     "kind": "note",
+     "note": "change",
+     "html": "<span class=\"label\">0.5 Core — Fate of the Vaal</span>The six <strong>Vaal Beacons</strong> are spread across the Mount Kriar zones (one per area); finishing their encounters powers the Temple. <span class=\"loc\">Stormgore</span> at the Etched Ravine opens <strong>The Cuachic Vault</strong>, where Doryani sealed several Vaal as a contingency — clear it and defeat <strong>Zolin &amp; Zelina</strong> to advance Fate of the Vaal. Full storyline in the endgame guide →"
+    }
+   ]
+  },
+  {
+   "id": "poe2-interludes-v06/03-completion",
+   "act": 5,
+   "act_name": "Interludes",
+   "title": "Completion",
+   "zone": "Completion",
+   "tags": [
+    "+2",
+    "SP"
+   ],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [
+    "Kingsmarch"
+   ],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#33",
+     "html": "<strong>After all 3 interludes, talk to <span class=\"npc\">The Hooded One</span> in <span class=\"loc\">Kingsmarch</span></strong> <span class=\"reward-tag perm\">+2 Skill Points</span>",
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "poe2-interludes-v06/04-maps",
+   "act": 5,
+   "act_name": "Interludes",
+   "title": "Maps / Endgame",
+   "zone": "Maps / Endgame",
+   "tags": [],
+   "level_min": null,
+   "level_max": null,
+   "aliases": [
+    "Oriath"
+   ],
+   "items": [
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#34",
+     "html": "Travel to <span class=\"loc\">Oriath</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#35",
+     "html": "Speak to <span class=\"npc\">Farrow</span>, then <span class=\"npc\">The Hooded One</span> (found lying down), then <span class=\"npc\">Doryani</span>",
+     "optional": false
+    },
+    {
+     "kind": "step",
+     "id": "poe2-interludes-v06#36",
+     "html": "Endgame Atlas / Maps unlock — start your <strong>first map</strong> (Lvl 58–60) <span class=\"reward-tag\">Endgame begins</span>",
+     "optional": false
+    }
+   ]
+  }
+ ]
+}

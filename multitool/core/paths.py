@@ -1,0 +1,52 @@
+"""Filesystem locations: app data dir and default game log paths."""
+from __future__ import annotations
+
+import os
+import re
+from pathlib import Path
+
+GAMES = {"poe1": "Path of Exile", "poe2": "Path of Exile 2"}
+
+
+def app_data_dir() -> Path:
+    base = os.environ.get("MULTITOOL_HOME") or os.path.join(
+        os.environ.get("APPDATA", str(Path.home())), "MultiTool")
+    p = Path(base)
+    p.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+def _steam_libraries() -> list[Path]:
+    roots = [Path(r"C:\Program Files (x86)\Steam"), Path(r"C:\Program Files\Steam")]
+    libs: list[Path] = []
+    for root in roots:
+        if not root.exists():
+            continue
+        libs.append(root)
+        vdf = root / "steamapps" / "libraryfolders.vdf"
+        try:
+            for m in re.finditer(r'"path"\s+"([^"]+)"', vdf.read_text(encoding="utf-8", errors="ignore")):
+                libs.append(Path(m.group(1).replace("\\\\", "\\")))
+        except OSError:
+            pass
+    return libs
+
+
+def candidate_log_paths(game: str) -> list[Path]:
+    folder = GAMES[game]
+    cands = [lib / "steamapps" / "common" / folder / "logs" / "Client.txt" for lib in _steam_libraries()]
+    for pf in (r"C:\Program Files (x86)", r"C:\Program Files"):
+        cands.append(Path(pf) / "Grinding Gear Games" / folder / "logs" / "Client.txt")
+    cands.append(Path(r"C:\Games") / folder / "logs" / "Client.txt")
+    seen: set[str] = set()
+    out = []
+    for c in cands:
+        k = str(c).lower()
+        if k not in seen:
+            seen.add(k)
+            out.append(c)
+    return out
+
+
+def detect_log_path(game: str) -> Path | None:
+    return next((p for p in candidate_log_paths(game) if p.exists()), None)

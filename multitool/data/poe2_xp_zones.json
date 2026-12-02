@@ -1,0 +1,76 @@
+{
+ "source": "https://mobalytics.gg/poe-2/profile/guythatdies/guides/how-to-campaign-exp",
+ "summary": "Don't be more than 1 level below the XP penalty threshold (3 + 1 per 16 character levels).",
+ "acts": {
+  "1": {
+   "great": {
+    "The Red Vale": "",
+    "Cemetery of the Eternals": "",
+    "Tomb of the Consort": "",
+    "Hunting Grounds": "",
+    "The Manor Ramparts": "Guaranteed magic pack next to the guaranteed support gem."
+   },
+   "low": {
+    "Riverbank": "Low XP: skip monsters and head to The Red Vale.",
+    "Clearfell": "Low XP: skip monsters and head to The Red Vale.",
+    "The Grelwood": "Low XP: skip monsters and head to The Red Vale."
+   },
+   "enter_level": {
+    "The Grelwood": 2, "The Red Vale": 2, "Grim Tangle": 4, "Cemetery of the Eternals": 5,
+    "Tomb of the Consort": 6, "Mausoleum of the Praetor": 7, "Hunting Grounds": 7,
+    "Freythorn": 8, "Ogham Farmlands": 9, "Ogham Village": 10, "The Manor Ramparts": 11,
+    "Ogham Manor": 12
+   },
+   "end_level": 13,
+   "end_note": "Level 13 at end of Act 1 (14 if you want level 5 skill gems)."
+  },
+  "2": {
+   "great": {
+    "Buried Shrines": "Guaranteed magic packs on the bridges.",
+    "Deshar": "Don't over-farm: about level 25 entering Deshar means you're killing too much.",
+    "The Spires of Deshar": "",
+    "The Dreadnought": "",
+    "Dreadnought Vanguard": ""
+   },
+   "low": {},
+   "enter_level": {
+    "Vastiri Outskirts": 13, "Mawdun Quarry": 14, "Mawdun Mine": 15, "Traitor's Passage": 16,
+    "The Halani Gates": 17, "Mastodon Badlands": 18, "The Bone Pits": 19, "Keth": 19,
+    "The Lost City": 20, "Buried Shrines": 21, "Valley of the Titans": 22, "The Titan Grotto": 23,
+    "Deshar": 24, "Path of Mourning": 25, "The Spires of Deshar": 25, "The Dreadnought": 26
+   },
+   "end_level": 28,
+   "end_note": "Second half of Act 2 is where you fall behind: watch your level from Buried Shrines on. Aim for 28–29 at end of act."
+  },
+  "3": {
+   "great": {
+    "Azak Bog": "Big open area with a fire-res + rarity buff: clear, reset at checkpoint, repeat. One of the fastest XP spots in the campaign."
+   },
+   "low": {},
+   "enter_level": {},
+   "milestones": {
+    "Sandswept Marsh": "Reach level 29 here (enter Act 3 at 28.5+).",
+    "Jungle Ruins": "Be at least level 30 after Jungle Ruins + The Venom Crypts.",
+    "The Venom Crypts": "Be at least level 30 after Jungle Ruins + The Venom Crypts.",
+    "Infested Barrens": "Reach level 31 by finishing Infested Barrens."
+   },
+   "end_level": 41,
+   "end_note": "Level 41 at end of Act 3. At level 32 the threshold grows to 5 levels. Behind? Farm Azak Bog."
+  },
+  "4": {
+   "great": {
+    "Isle of Kin": "",
+    "The Excavation": ""
+   },
+   "low": {},
+   "enter_level": {
+    "Kedge Bay": 40, "Isle of Kin": 41, "Volcanic Warrens": 41, "Whakapanu Island": 42,
+    "Singing Caverns": 42, "Abandoned Prison": 42, "Solitary Confinement": 42, "Shrike Island": 43,
+    "Eye of Hinekora": 44, "Halls of the Dead": 44, "Arastas": 46, "The Excavation": 46,
+    "Ngakanu": 47, "Heart of the Tribe": 47
+   },
+   "end_level": 48,
+   "end_note": "Level 48 at end of Act 4."
+  }
+ }
+}
