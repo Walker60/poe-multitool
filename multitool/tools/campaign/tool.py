@@ -12,6 +12,7 @@ from multitool.tools.base import HotkeyAction, Tool
 
 from . import guide as guide_mod
 from . import scraper
+from .layout import LayoutOverlay
 from .overlay import CampaignOverlay
 from .progress import Progress
 from .tracker import Tracker
@@ -40,8 +41,8 @@ class _Relay(QObject):
 class CampaignTool(Tool):
     id = "campaign"
     name = "Campaign Overlay"
-    description = ("Shows the leveling-guide steps for the zone you are in, with checkboxes, "
-                   "plus the minimum character level that avoids an XP penalty.")
+    description = ("Two overlay windows: a checklist of leveling-guide steps (with the minimum level "
+                   "that avoids an XP penalty) and a layout guide with zone maps and navigation tips.")
 
     def __init__(self, ctx):
         super().__init__(ctx)
@@ -55,6 +56,7 @@ class CampaignTool(Tool):
         self.live_area_level = 0
         self.live_section: int | None = None
         self.overlay = CampaignOverlay(self)
+        self.layout = LayoutOverlay(self)
         self._page: QWidget | None = None
         self._update_thread: QThread | None = None
         self._relay = _Relay()
@@ -70,6 +72,7 @@ class CampaignTool(Tool):
     # ----- Tool interface -----
     def hotkey_actions(self):
         return [HotkeyAction("campaign_toggle", "Show / hide campaign overlay", self.overlay.toggle_visible),
+                HotkeyAction("layout_toggle", "Show / hide campaign layout guide", self.layout.toggle_visible),
                 HotkeyAction("campaign_lock", "Lock / unlock campaign overlay", self.overlay.toggle_lock)]
 
     def on_game_changed(self, game: str):
@@ -190,6 +193,7 @@ class CampaignTool(Tool):
         # Sub-areas not in the step guide (e.g. Tomb of the Consort) still get XP info.
         xp_zone = self.tracker.off_guide_zone or sec.zone
         zone_xp = self.xp_zones.lookup(xp_zone, sec.act)
+        self.layout.show_zone(xp_zone, sec.act)
         is_act_end = nxt is None or nxt.act != sec.act
         ov.render(sec, area_level=area, area_from_log=on_live, xp_zone=xp_zone, zone_xp=zone_xp,
                   act_end_note=self.xp_zones.end_note(sec.act) if is_act_end else "",
@@ -204,6 +208,7 @@ class CampaignTool(Tool):
     def _on_setting(self, key: str):
         if key == "campaign.opacity":
             self.overlay.set_opacity(float(self.settings.get(key)))
+            self.layout.set_opacity(float(self.settings.get(key)))
 
     # ----- main-window page -----
     def page(self) -> QWidget:
@@ -221,6 +226,9 @@ class CampaignTool(Tool):
             b = QPushButton("Show / hide overlay")
             b.clicked.connect(self.overlay.toggle_visible)
             row.addWidget(b)
+            b2 = QPushButton("Show / hide layout guide")
+            b2.clicked.connect(self.layout.toggle_visible)
+            row.addWidget(b2)
             row.addStretch(1)
             lay.addLayout(row)
             tip = QLabel("<p style='color:gray'>Tip: run the game in <b>Windowed</b> or "
@@ -236,10 +244,11 @@ class CampaignTool(Tool):
         if self._page is None:
             return
         hk = self.settings.get("hotkeys.campaign_toggle") or "(not set)"
+        hk2 = self.settings.get("hotkeys.layout_toggle") or "(not set)"
         sec = self.tracker.current.title if self.tracker else "—"
         char = f"{self.char_name} (level {self.char_level})" if self.char_name else "not seen yet"
         self._status.setText(
-            f"<b>Hotkey:</b> {hk}<br><b>Game log:</b> {self.ctx.log.status}<br>"
+            f"<b>Hotkeys:</b> checklist {hk}, layout guide {hk2}<br><b>Game log:</b> {self.ctx.log.status}<br>"
             f"<b>Current zone:</b> {self.live_zone or 'unknown'}<br>"
             f"<b>Guide section:</b> {sec}<br><b>Character:</b> {char}<br>"
             f"<b>Progress profile:</b> {self.progress.profile if self.progress else '—'}")

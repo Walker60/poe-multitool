@@ -1,0 +1,306 @@
+{
+ "_general": {
+  "1": [
+   "Layouts are seeded: a zone is usually rotated, mirrored or has entrance/exit swapped, but the route logic stays the same.",
+   "Directions are N/E/S/W = top/right/bottom/left of the screen; 'hug the right wall' means keep your right hand on it.",
+   "Images are generalised patterns, not exact maps. Patch 0.5 is expected to rework some Act 1 areas."
+  ],
+  "2": [
+   "Layout seeds differ between Softcore, Hardcore and SSF; the route logic usually stays the same.",
+   "Directions are N/E/S/W = top/right/bottom/left of the screen. Patch 0.5 is expected to rework some Act 2 areas."
+  ],
+  "3": [
+   "Seeds mostly rotate the layout, swap entrances/exits or mirror a point of interest.",
+   "Directions are N/E/S/W = top/right/bottom/left of the screen. Patch 0.5 may rework or remove some Act 3 areas."
+  ],
+  "4": [
+   "Act 4 zones can be done in any order.",
+   "Suggested 100% order: Kedge Bay + Journey's End, Eye of Hinekora, Whakapanu/Singing Caverns/Shrike Island/Abandoned Prison/Solitary Confinement, Arastas, Ngakanu.",
+   "Completing Journey's End (Dark Mists) now grants +2 Weapon Set Skill Points, so doing it early can help."
+  ]
+ },
+ "Clearfell": [
+  "Boss is always in the north (+10% Cold Resistance).",
+  "Mysterious Campsite (Lv1 Uncut Skill Gem chest) and the Mud Burrow entrance (waypoint) are left/right of the start; sides swap by seed.",
+  "Mud Burrow is usually worth skipping."
+ ],
+ "The Grelwood": [
+  "Four points of interest, usually in a diamond: Tree of Souls (waypoint), Brambleghast boss, Grim Tangle entrance, Areagne's Hut (flasks + gem).",
+  "Head straight to find the first, then go diagonally up or down to the next.",
+  "Red Vale entrance is in the same quadrant as the Brambleghast arena ~87% of the time.",
+  "River leads to The Red Vale; glowing roots lead to the Tree of Souls; orange mushrooms lead to the Grim Tangle.",
+  "If you find the Grim Tangle first, enter, take the waypoint and leave."
+ ],
+ "The Red Vale": [
+  "Shaped like a loop. Find three Rust Altars to finish the quest.",
+  "Altars are spread out, sometimes in a loose line or triangle; one may be mid-zone beside the blood river.",
+  "About 8 layouts, low confidence."
+ ],
+ "Grim Tangle": [
+  "Spawn is at one end and exit at the other: head away from the entrance toward where the area opens up.",
+  "Boss: The Rotten Druid (Lv1 Uncut Support Gem).",
+  "Speedrun: after Una spawns, click her to start the song, then Esc and respawn at checkpoint to skip it."
+ ],
+ "Cemetery of the Eternals": [
+  "Find the Tomb of the Consort and the Mausoleum of the Praetor (low confidence).",
+  "~57% of the time one tomb is on the same wall as the Lachlann boss arena: hug a wall that way, then check the other side.",
+  "Tombs tend to sit on the side walls; the Ancient Ruin Sarcophagus (Normal ring) tends to be on the far opposite wall.",
+  "Speedrun: after Draven and Asinia, open the gates by the waypoint, trigger the checkpoint, Esc and respawn to skip the long dialogue."
+ ],
+ "Mausoleum of the Praetor": [
+  "Roughly a 6x7 grid; you enter near a corner.",
+  "Find the Wheel Tile near the middle and draw a straight line from your entrance through it: Draven is at the far end ~75% of the time.",
+  "If not, check the long wall in line with your entrance.",
+  "The boss arena has a distinctive ribbed edge visible before the checkpoint."
+ ],
+ "Tomb of the Consort": [
+  "Defeat Asinia. No clear pattern yet.",
+  "The boss area is usually along the top: follow corridors through the centre toward the top (disproven once, arena was in the centre).",
+  "Haunted Treasure is a rare Eternal Knight dropping a Lv1 Uncut Support Gem."
+ ],
+ "Hunting Grounds": [
+  "Points of interest sit roughly in each corner: follow the edges, avoid the middle.",
+  "Take the waypoint in Ogham Farmlands and Freythorn when you find them, then return.",
+  "Crowbell's arena is preceded by a narrow funnel; follow the bloody tracks. Drops a Book of Specialisation.",
+  "Middle Ritual gives a Lv4 Uncut Skill Gem but is often not worth the detour.",
+  "A signpost leads to Ogham Farmlands; completing the Ritual spawns locusts pointing to Freythorn."
+ ],
+ "Freythorn": [
+  "Find three Rituals, then fight The King of the Mist (+30 max Spirit, first Uncut Spirit Gem).",
+  "No obvious pattern: make a loop and search. Boss arena is often (not always) opposite the entrance.",
+  "After each Ritual, locusts point to the next closest one."
+ ],
+ "Ogham Farmlands": [
+  "Exit is always on the opposite wall from the entrance.",
+  "Head away from the entrance to find Una's Hut behind a long hut and cart combo (Lute box = Book of Specialisation reward).",
+  "If no exit when you reach the wall, follow the wall down to Ogham Village.",
+  "NE entrance heads SW; SE entrance heads NW."
+ ],
+ "Ogham Village": [
+  "The Executioner's arena is always in the northern part.",
+  "From the entrance hug the right-hand wall and head North.",
+  "Renly's Tools (Smithing Bench) are in a room beside a checkpoint, usually found hugging the north wall.",
+  "If missed: take the waypoint, follow the left wall south to the checkpoint; the room is close."
+ ],
+ "The Manor Ramparts": [
+  "U-shaped: follow the U from the start.",
+  "Downward U: exit on the NE wall. Upward U: exit on the NW wall. If you head SW and hit a dead end quickly, the pattern is flipped.",
+  "The Gallows (click the hanging body) gives a Lv1 Uncut Support Gem: NW wall in seed 1, SW wall in seed 2."
+ ],
+ "Ogham Manor": [
+  "Floor 1: head NE, cross the bridge, keep north and kill Candlemass (+10% Fire Res), then head SE to the Level 2 entrance. Candlemass spawns along the NE or NW wall.",
+  "Floor 2: head opposite to your entry direction, cross the bridge, then NE to the Level 3 entrance. Path may loop with a small detour.",
+  "Floor 3: head away from the entrance, find the bridge with the shouting Count of Ogham and take the elevator down to fight him. Completes Act 1."
+ ],
+ "Vastiri Outskirts": [
+  "Desert entrance leans diagonally. If it leads up-right, hug the right wall and follow the Z pattern to a narrow canyon and the boss arena (Rathbreaker). If it leans left, hug the left wall and reverse.",
+  "Hardcore seed can put the boss in a different corner; not guaranteed."
+ ],
+ "Mawdun Quarry": [
+  "Simple S, Z or loop from top to bottom; bridges can be dead-end traps.",
+  "Two big open sections split by a bridge; one more bridge and a checkpoint precede the Mawdun Mine entrance.",
+  "When in doubt, hug a wall and follow the bridges."
+ ],
+ "Mawdun Mine": [
+  "Diamond-shaped: spawn near the bottom corner, boss at the top corner. Keep moving north.",
+  "The boss hits hard with bombs: max Fire Resistance and watch the swings."
+ ],
+ "Traitor's Passage": [
+  "Two parts: an opening area, then the C-shaped Six Sisters bridge.",
+  "Halfway, a pillar (Decree of Imprisonment, lore book) at an intersection: one way to Balbala, the other to the Halani Gates.",
+  "Follow yellow paper seals on the walls to the Prison of the Disgraced and Balbala (Djinn Barya, first Ascendancy).",
+  "Route: from the entrance go the opposite way toward Halani Gates, optionally detour along the seals to Balbala, then continue to the Gates."
+ ],
+ "The Halani Gates": [
+  "Narrow fixed layout that funnels to the end: head opposite the entrance and follow the bridges.",
+  "Softcore usually starts at the top moving down, Hardcore bottom moving up, SSF roughly left to right.",
+  "Boss hits hard with lightning: aim for over 50% Lightning Resistance (a Topaz Charm helps)."
+ ],
+ "Keth": [
+  "Kabala, Constrictor Queen, is in The Venom Pit (+2 Weapon Specialisation points); spawn points sit on the corners of a central square and the exit is usually the opposite corner.",
+  "Run one outer edge looking for the Venom Pit; if not found, tag the exit checkpoint, return and run the other edge.",
+  "Tell: a head-shaped tile in the top third means Kabala is to its left or right; her checkpoint is by a large buried rounded building (angry-face on the minimap).",
+  "XP here is good, so searching is fine."
+ ],
+ "The Lost City": [
+  "Two rectangles joined by a V-shaped bridge at the far left or right of the first one.",
+  "After the V-bridge head the opposite way from entry to the Buried Shrines entrance, often in a corner of the second rectangle; its tile has a wing-shaped pattern.",
+  "Sarcophagus gives a Lv6/7 Uncut Spirit Gem. The Ninth Treasure of Keth hits hard and is often not worth it."
+ ],
+ "Buried Shrines": [
+  "Two rectangles separated by a pair of bridges.",
+  "Crossing south to north and moving up: boss tile at the northernmost point. Crossing north to south moving down: boss tile faces east.",
+  "Boss tile looks like a crown, often after a V-shape or long bridge; usually faces NE.",
+  "Elemental Offering room: one of three chests gives a Fire, Cold or Lightning resistance ring."
+ ],
+ "Mastodon Badlands": [
+  "No discernible pattern: hug a wall and follow it to the exit (the wall opposite the waypoint often reaches The Bone Pits faster).",
+  "Effigy beside a checkpoint gives a guaranteed Uncut Support Gem Lv1 (Normal) or Lv13 Uncut Skill Gem (Cruel)."
+ ],
+ "The Bone Pits": [
+  "After the bone arch at the start, continue in the same direction to the opposite wall.",
+  "The boss room opening is roughly in line with the entrance, along that wall."
+ ],
+ "Valley of the Titans": [
+  "Find three Ancient Seals to open the Titan Grotto; they're near the map edges, one may be on the inner edge of an inaccessible canyon.",
+  "Sealed Grotto entrance is usually straight ahead after entering (checkpoint with a Red Hand icon).",
+  "Run the outside edge tagging seals beside checkpoints; otherwise run the middle gorge's outside edge for the last seal.",
+  "Also find the Waypoint and Medallion for the Offering to Amrit quest."
+ ],
+ "The Titan Grotto": [
+  "Square area of tight winding corridors with two long straight passages at opposite ends: one is your start, the other leads to the boss.",
+  "Go to the far wall where the long staircase bridge to Zalmarath spawns.",
+  "Zalmarath: stay near 12 o'clock for phase one and 3 o'clock for phase two to avoid slams."
+ ],
+ "Deshar": [
+  "Two square sections: a deserted first one and a second with large buildings.",
+  "Find the fallen Dekhara Warrior at the base of one building (+2 Weapon Specialisation points).",
+  "Exit to Path of Mourning: head opposite the entrance to the far edge of the building section."
+ ],
+ "Path of Mourning": [
+  "Circular buildings joined by narrow bridges; exit is usually on the opposite side from the entrance.",
+  "Softcore 3-3-3 pattern: cross the bridge right to the first building then two more; from the third take the bridge up-right and repeat; at the third take the bridge down-right; straight through three more, then up-right."
+ ],
+ "The Spires of Deshar": [
+  "Boss Tor Gul spawns straight opposite the entrance: tag his checkpoint first.",
+  "Sisters of Garukhan (+10% Lightning Res): G-shaped tile; clicking spawns lightning enemies on all platforms. Tag the Tor Gul checkpoint first, return after killing him if you passed it.",
+  "If Tor Gul is done and the Sisters weren't found, search back the other way."
+ ],
+ "The Dreadnought": [
+  "Linear caravan layout with a weaving pattern: head opposite the entrance until the other end.",
+  "Patience is usually faster in this dangerous area."
+ ],
+ "Sandswept Marsh": [
+  "Leave the start, run to the far wall, then follow it to the Ziggurat Encampment entrance. Grab the Checkpoint but don't enter yet.",
+  "From the entrance follow its wall on both sides to the Azak Campfire (chest guarded by two Rares, guaranteed Lesser Jeweller's Orb).",
+  "Rootdredge (unique miniboss, ~1/3 in) drops a Lv9 Uncut Skill Gem. A hanging corpse in a large tree gives a Magic Ring."
+ ],
+ "Jungle Ruins": [
+  "Don't run through the middle: follow a wall from the entrance to the far side looking for the Venom Crypts or Mighty Silverfist.",
+  "Infested Barrens entrance is on the far wall from where you entered, near the top.",
+  "Silverfist's arena is usually in the top third (sometimes middle); drops a Book of Specialisation (+2 Weapon Set Skill Points).",
+  "Take the Crypts waypoint, do Infested Barrens first, return, then enter the Crypts after Silverfist.",
+  "Gwendolyn Albright points to Infested Barrens; she and the Jungle Grave quest are optional."
+ ],
+ "Infested Barrens": [
+  "Points of interest sit along the outer edges: run the side walls and tag each Checkpoint before entering a sub-area.",
+  "Azak Bog is at the end of a long bridge after a Checkpoint; Chimeral Wetlands is on the outer edge with no clues; Matlan Waterways is beside the Waypoint, Summon Alva and a Checkpoint.",
+  "Order: tag edge Checkpoints, do Azak Bog and return by Waypoint, then Chimeral Wetlands. If the instance may time out, tag Chimeral Wetlands first."
+ ],
+ "Azak Bog": [
+  "Ignagduk, the Bog Witch, usually spawns in the top-right quadrant: imagine four blocks and check that one first.",
+  "Permanent buff: +30 max Spirit (Normal), +40 (Cruel)."
+ ],
+ "Chimeral Wetlands": [
+  "Xyclucean's arena (to Jiquani's Machinarium) always faces West; position varies. Don't assume which wall to hug.",
+  "The Temple of Chaos is usually at the top of the zone, facing North.",
+  "Hug the outside wall until you find a target. If you find Xyclucean first, tag Machinarium's waypoint and come back for the Temple."
+ ],
+ "Jiquani's Machinarium": [
+  "Section 1: central room with Alva and two side rooms; the first Small Soul Core (opens the door beside Alva) is in one side room.",
+  "Section 2: large central corridor with side rooms holding more Small Soul Cores for other doors.",
+  "Sanctum entrance: draw a line from the start of section 2 in your entry direction.",
+  "Blackjaw (optional, +10% Fire Res) spawns far left or right."
+ ],
+ "Jiquani's Sanctum": [
+  "Two near-mirrored halves: in each find the Generator toward the back and a Medium Soul Core. Activating both powers the boss and gives a Large Soul Core (opens Matlan Waterways).",
+  "Speedrun: if you can't find the second core, tag the Checkpoint by the Generator, Esc, Respawn at Checkpoint; a core may spawn nearby (green exclamation mark). Respawning removes a core in your inventory."
+ ],
+ "The Matlan Waterways": [
+  "Stand on the correct Pressure Plate to lower the water to the next platform.",
+  "Bring Fire Resistance and take your time."
+ ],
+ "The Drowned City": [
+  "Two large blocks joined by a small ambush area. Apex of Filth entrance is left or right after the ambush.",
+  "The Molten Vault (Reforging Bench) is in the far bottom corner of block one or the right side of block two."
+ ],
+ "Apex of Filth": [
+  "From the entrance take the Waypoint, go to the central platform with a Lore Book, continue under an archway to a Checkpoint.",
+  "From there turn left and cross a small bridge up into the main area.",
+  "Boss is on the top wall, far left or far right."
+ ],
+ "Temple of Kopec": [
+  "Triangle layout: the next-floor entrance is in one of three corners; check each corner on floor 1.",
+  "Floor 2: if an impassable rift splits the triangle and you cross it, the boss is in the direction you crossed; otherwise check the last two corners."
+ ],
+ "Utzaal": [
+  "Same place as The Drowned City in the past, usually easier without the Vault.",
+  "Defeat Viper Napuatzi at the old ambush spot (distinctive flat stone blocks).",
+  "After her arena turn left or right for the Aggorat entrance; if not, go back past the Checkpoint and try the other side."
+ ],
+ "Aggorat": [
+  "Head up to the large Atziri worship platform (you'll hear 'Atziri, Atziri') and keep going to an arch with a Checkpoint.",
+  "From the Checkpoint the path opens left or right; one way is a dead end. Take the other, then turn up and continue.",
+  "A flat path with a Checkpoint leads to a long staircase to The Black Chambers.",
+  "Sacrificial Heart + Sacrificial Dagger gives +2 Weapon Set Skill Points."
+ ],
+ "The Black Chambers": [
+  "Three sections separated by bridges; Doryani's arena is on the far side from the entrance.",
+  "Go left or right then up to the first bridge, weave through rooms to the Checkpoint by the second bridge.",
+  "Stay near the middle using the entrance as the centre line and keep going up to the Checkpoint leading to Doryani."
+ ],
+ "Isle of Kin": [
+  "Leave the dock and head away from its exit direction; if you hit a wall follow it opposite the exit.",
+  "Volcanic Warrens entrance is at the far end, along the wall furthest from the start.",
+  "Optional: Beast Pen (Uncut Skill and Support Gem); Wrecked Boat (Torn Map Piece)."
+ ],
+ "Volcanic Warrens": [
+  "Long winding zone; the boss spawns opposite the entrance.",
+  "Optional: Volcanic Nest (two rares, Rare Ruby Ring) after a Checkpoint near the entrance; Shrine Room swarm is not worth much."
+ ],
+ "Eye of Hinekora": [
+  "Snake-like funnel, hard to get lost in. Clear three challenge rooms; after the third the zone splits.",
+  "One branch leads to the Silent Hall (Navali's Gift: permanent +5% max Mana); the other to the Halls of the Dead entrance."
+ ],
+ "Halls of the Dead": [
+  "Picture a vertical 9:16 rectangle with the three Hinekora Totems at its corners.",
+  "Hug the left wall; after the first Totem keep hugging it to the next. Totem fights grant permanent Tattoos.",
+  "Yama the White is at the end of the imagined rectangle; defeating him opens the Trial of the Ancestors (Book of Specialisation)."
+ ],
+ "Shrike Island": [
+  "Very linear; the boss, Scourge of the Skies, is at the end of the long winding road.",
+  "Corpse Nest (optional) beside a Checkpoint has a Torn Map Piece."
+ ],
+ "Whakapanu Island": [
+  "Complex; exit direction depends on several layout tells. Goal: find the Singing Caverns entrance.",
+  "Expect to wander; good for catching up on XP.",
+  "Optional: petrified pirate (Torn Map Piece); Crabshell Cavern (Clawcrunch drops an Uncut Support Gem)."
+ ],
+ "Singing Caverns": [
+  "Four layouts, generally circular or diamond-shaped; the boss (Diamora) is on the opposite side to the left or right, or directly across.",
+  "Find the Beckoning Clam for the Humming Pearl and return it to Rog (Rare Amulet).",
+  "The Egg Cave, usually opposite the Clam, has a rare dropping an Uncut Support Gem."
+ ],
+ "Abandoned Prison": [
+  "Four layout variants, no simple shortcut. Goal: find the Solitary Confinement entrance.",
+  "Goddess of Justice needs a Chapel Key from random monsters; gives 30% increased Mana or Life Recovery from Flasks."
+ ],
+ "Solitary Confinement": [
+  "Very linear: hug the wall the waves crash into. Goal: defeat The Prisoner."
+ ],
+ "Kedge Bay": [
+  "Very easy: follow the path to the far side.",
+  "Abandoned Ship has a Rare Chest; Smuggler's Stash has a Torn Map Piece and gold cave (skip if rushing)."
+ ],
+ "Journey's End": [
+  "Goal is the side furthest from the entrance; the map pushes you the right way with small optional offshoots.",
+  "Completing Dark Mists (Omniphobia) grants +2 Weapon Set Skill Points."
+ ],
+ "Arastas": [
+  "Two sections: Main Town (start) and Downtown, joined by a Coastal Ridge.",
+  "Leave town, hug the top wall to a Checkpoint and a Bell (3 Exalted Orbs).",
+  "In line with that Bell across the Ridge is another Bell (3 Regal Orbs).",
+  "Return to the central path and follow it down to the arena with Torvian."
+ ],
+ "The Excavation": [
+  "Hug a wall until the boss. Think of two large blocks joined by a small central square (usually with a Checkpoint).",
+  "Exit block one, cross the square, check the far edges of block two for the arena."
+ ],
+ "Ngakanu": [
+  "Leave the boat into a large building, exit it, and pass through the doorway in the fence.",
+  "Find the zone boundary and follow it around; it leads directly to Heart of the Tribe."
+ ],
+ "Heart of the Tribe": [
+  "Generally head north. If you see a Checkpoint, walk the opposite way until you find the final Act 4 boss."
+ ]
+}

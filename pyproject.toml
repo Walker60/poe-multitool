@@ -15,7 +15,7 @@ poe-multitool = "multitool.app:main"
 include = ["multitool*"]
 
 [tool.setuptools.package-data]
-multitool = ["data/*.json"]
+multitool = ["data/*.json", "data/zones/*/*.webp"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

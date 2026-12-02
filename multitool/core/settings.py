@@ -15,6 +15,7 @@ DEFAULTS: dict[str, Any] = {
     "hotkeys": {
         "campaign_toggle": "Ctrl+Alt+G",
         "campaign_lock": "",
+        "layout_toggle": "Ctrl+Alt+L",
     },
     "campaign": {
         "geometry": None,           # [x, y, w, h]
@@ -25,6 +26,13 @@ DEFAULTS: dict[str, Any] = {
         "show_cues": True,
         "show_notes": True,
         "profile": "",              # "" = follow character from log
+    },
+    "layout": {
+        "geometry": None,
+        "opacity": 0.92,
+        "locked": False,
+        "show_images": True,
+        "show_tips": True,
     },
 }
 
