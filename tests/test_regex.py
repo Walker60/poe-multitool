@@ -1,4 +1,5 @@
 import json
+import re
 
 import pytest
 
@@ -30,6 +31,23 @@ def test_mod_value_regex():
     assert gen.mod_value_regex("5", "9", False) == "[5-9]\\("
     # value above max falls back to "at least"
     assert gen.mod_value_regex("40", "30", False) == "([4-9]\\d|\\d\\d\\d)\\("
+    # round10 rounds the minimum down and the maximum up, so no roll up to the max is lost
+    assert gen.mod_value_regex("25", "35", True) == "[2-3]\\d\\("
+    assert gen.mod_value_regex("85", "99", True) == "[8-9]\\d\\("
+
+
+@pytest.mark.parametrize("lo,hi,expected", [
+    (3, 5, '"er [3-5]\\)"'),
+    (12, 16, '"er 1[23456]\\)"'),
+    (3, 12, '"er ([3-9]|1[012])\\)"'),
+    (1, 16, None),
+])
+def test_waystone_tier(lo, hi, expected):
+    assert gen._tier(lo, hi) == expected
+    if expected:
+        rx = re.compile(expected.strip('"'))
+        for t in range(1, 17):
+            assert bool(rx.search(f"Waystone (Tier {t})")) == (lo <= t <= hi), t
 
 
 def test_value_position_and_mod_regex():
@@ -95,7 +113,7 @@ def test_waystone_tier_revives_state():
     cfg = gen.default_config("waystone")
     assert gen.waystone(cfg, {}) == ""
     cfg.update(tier=[5, 12], revives=[0, 2], corrupted=True)
-    assert gen.waystone(cfg, {}) == '"er r [5-9]\\)|1[012]\\)" "le: [0-2]" corr'
+    assert gen.waystone(cfg, {}) == '"er ([5-9]|1[012])\\)" "le: [0-2]" corr'
     cfg.update(tier=[14, 16], revives=[0, 6], corrupted=False, uncorrupted=True, delirious=True)
     assert gen.waystone(cfg, {}) == '"er 1[456]\\)" delir !corr'
 

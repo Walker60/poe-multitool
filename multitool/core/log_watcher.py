@@ -53,12 +53,15 @@ class LogWatcher(QObject):
         start = max(0, size - BACKFILL_BYTES)
         with open(self.path, "rb") as f:
             f.seek(start)
-            data = f.read()
+            data = f.read(size - start)   # poll() picks up anything written after `size`
         if start > 0:
             data = data.split(b"\n", 1)[-1]  # drop partial first line
         last_zone = None
         last_level = None
-        for raw in data.splitlines():
+        # A trailing line without "\n" may still be being written: leave it for poll().
+        complete, _, partial = data.rpartition(b"\n")
+        size -= len(partial)
+        for raw in complete.splitlines():
             ev = parse_line(raw.decode("utf-8", errors="replace"))
             if isinstance(ev, AreaEvent):
                 self._area = ev
@@ -83,7 +86,15 @@ class LogWatcher(QObject):
             self._set_status(f"Log file not found: {self.path}")
             return
         if self.status.startswith("Log file not found"):
-            self._pos = 0 if self._pos > size else self._pos
+            if self._pos == 0 or self._pos > size:
+                # First sight of the file (or it was replaced): replay its end as backfill
+                # instead of streaming the whole, possibly huge, log as live events.
+                self._buf, self._area = b"", None
+                try:
+                    self._backfill()
+                except OSError:
+                    pass
+                return
             self._set_status(f"Watching {self.path}")
         if size < self._pos:  # truncated / replaced
             self._pos, self._buf = 0, b""

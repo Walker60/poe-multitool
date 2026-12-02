@@ -61,7 +61,8 @@ def _bounded(value: str, maximum: str, round10: bool) -> str:
         return ""
     a, o = int("".join(vd)), int("".join(md))
     if round10:
-        a, o = a // 10 * 10, o // 10 * 10
+        # Round the minimum down and the maximum up, so no roll in value..maximum is excluded.
+        a, o = a // 10 * 10, min(99, o // 10 * 10 + 9)
     if a < 0 or o > 99 or o < a:
         return ""
     parts = []
@@ -309,8 +310,11 @@ def _tier(lo: int, hi: int) -> str | None:
     high = list(range(max(10, lo), t + 1))
     a = _digit_set(low)
     o = "".join(map(str, high)) if len(high) <= 1 else "1[" + "".join(str(x)[1] for x in high) + "]"
-    s = "|".join(x for x in (f"r {a}\\)" if a else "", f"{o}\\)" if o else "") if x)
-    return f'"er {s}"' if s else None
+    alts = [x for x in (a, o) if x]
+    if not alts:
+        return None
+    s = alts[0] if len(alts) == 1 else f"({'|'.join(alts)})"
+    return f'"er {s}\\)"'   # matches "Waystone (Tier 12)"
 
 
 def _revives(lo: int, hi: int) -> str | None:

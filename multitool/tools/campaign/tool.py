@@ -1,7 +1,9 @@
 """Campaign overlay tool: wires log events, guide, progress and the overlay."""
 from __future__ import annotations
 
-from PySide6.QtCore import QObject, QThread, QTimer, Signal, Slot
+import threading
+
+from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtWidgets import (QFormLayout, QGroupBox, QHBoxLayout, QLabel, QMessageBox,
                                QPushButton, QSlider, QVBoxLayout, QWidget)
 from PySide6.QtCore import Qt
@@ -19,23 +21,17 @@ from .tracker import Tracker
 from .xp_zones import XpZones
 
 
-class _UpdateWorker(QObject):
-    finished = Signal(object, str)  # guide dict or None, error message
-
-    def run(self):
-        try:
-            self.finished.emit(scraper.build_guide(), "")
-        except Exception as e:  # network errors, layout changes, validation
-            self.finished.emit(None, str(e))
-
-
 class _Relay(QObject):
-    """Lives on the UI thread so worker results are delivered there (queued)."""
-    done = Signal(object, str)
+    """Lives on the UI thread; emitting from the worker thread delivers results there (queued)."""
+    done = Signal(object, str)  # guide dict or None, error message
 
-    @Slot(object, str)
-    def relay(self, data, error):
-        self.done.emit(data, error)
+
+def _run_update(relay: _Relay):
+    try:
+        data, error = scraper.build_guide(), ""
+    except Exception as e:  # network errors, layout changes, validation
+        data, error = None, str(e)
+    relay.done.emit(data, error)
 
 
 class CampaignTool(Tool):
@@ -58,7 +54,7 @@ class CampaignTool(Tool):
         self.overlay = CampaignOverlay(self)
         self.layout = LayoutOverlay(self)
         self._page: QWidget | None = None
-        self._update_thread: QThread | None = None
+        self._update_thread: threading.Thread | None = None
         self._relay = _Relay()
         self._relay.done.connect(self._on_update_done)
         self._rendered_index: int | None = None
@@ -161,6 +157,8 @@ class CampaignTool(Tool):
         self.refresh()
 
     def confirm_reset(self):
+        if not self.tracker:
+            return
         r = QMessageBox.question(None, "Reset progress",
                                  f"Clear all checked steps for profile “{self.progress.profile}”?")
         if r == QMessageBox.Yes:
@@ -282,18 +280,11 @@ class CampaignTool(Tool):
             return
         self._update_btn.setEnabled(False)
         self._update_status.setText("Downloading…")
-        thread = QThread()
-        worker = _UpdateWorker()
-        worker.moveToThread(thread)
-        thread.started.connect(worker.run)
-        worker.finished.connect(self._relay.relay)
-        worker.finished.connect(thread.quit)
-        thread.finished.connect(worker.deleteLater)
-        self._update_thread, self._update_worker = thread, worker
-        thread.start()
+        # A daemon thread: quitting mid-download just drops it (a running QThread would abort Qt).
+        self._update_thread = threading.Thread(target=_run_update, args=(self._relay,), daemon=True)
+        self._update_thread.start()
 
     def _on_update_done(self, data, error: str):
-        self._update_thread.wait()
         self._update_thread = None
         self._update_btn.setEnabled(True)
         if data is None:
@@ -305,5 +296,5 @@ class CampaignTool(Tool):
         if self.game == "poe2":
             cursor = self.tracker.cursor if self.tracker else 0
             self.guide = guide_mod.load("poe2")
-            self.tracker = Tracker(self.guide, self.progress.is_done, cursor)
+            self.tracker = Tracker(self.guide, self.progress.is_done, cursor) if self.guide else None
             self.refresh()

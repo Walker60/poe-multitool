@@ -1,7 +1,9 @@
 """Regex Builder tool: four builders, preset groups, and an in-game overlay per character."""
 from __future__ import annotations
 
-from PySide6.QtCore import QObject, Qt, QThread, QTimer, Signal, Slot
+import threading
+
+from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel,
                                QPushButton, QSlider, QTabWidget, QVBoxLayout, QWidget)
@@ -19,22 +21,17 @@ from .presets_page import PresetsPage
 SLOT_MODIFIERS = ["Shift", "Ctrl", "Alt", "Ctrl+Shift", "Ctrl+Alt"]
 
 
-class _UpdateWorker(QObject):
-    finished = Signal(object, str)
-
-    def run(self):
-        try:
-            self.finished.emit(moddata.download(), "")
-        except Exception as e:  # network errors, changed data format
-            self.finished.emit(None, str(e))
-
-
 class _Relay(QObject):
+    """Lives on the UI thread; emitting from the worker thread delivers results there (queued)."""
     done = Signal(object, str)
 
-    @Slot(object, str)
-    def relay(self, data, error):
-        self.done.emit(data, error)
+
+def _run_update(relay: _Relay):
+    try:
+        data, error = moddata.download(), ""
+    except Exception as e:  # network errors, changed data format
+        data, error = None, str(e)
+    relay.done.emit(data, error)
 
 
 class RegexTool(Tool):
@@ -62,7 +59,7 @@ class RegexTool(Tool):
         self._slot_timer = QTimer(interval=250)
         self._slot_timer.timeout.connect(self._update_slots)
         self._slot_timer.start()
-        self._update_thread: QThread | None = None
+        self._update_thread: threading.Thread | None = None
         self._relay = _Relay()
         self._relay.done.connect(self._on_update_done)
 
@@ -275,18 +272,11 @@ class RegexTool(Tool):
             return
         self._update_btn.setEnabled(False)
         self._update_status.setText("Downloading…")
-        thread = QThread()
-        worker = _UpdateWorker()
-        worker.moveToThread(thread)
-        thread.started.connect(worker.run)
-        worker.finished.connect(self._relay.relay)
-        worker.finished.connect(thread.quit)
-        thread.finished.connect(worker.deleteLater)
-        self._update_thread, self._update_worker = thread, worker
-        thread.start()
+        # A daemon thread: quitting mid-download just drops it (a running QThread would abort Qt).
+        self._update_thread = threading.Thread(target=_run_update, args=(self._relay,), daemon=True)
+        self._update_thread.start()
 
     def _on_update_done(self, data, error: str):
-        self._update_thread.wait()
         self._update_thread = None
         self._update_btn.setEnabled(True)
         if data is None:

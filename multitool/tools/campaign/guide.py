@@ -98,9 +98,11 @@ def load(game: str) -> Guide | None:
     for p in (user_guide_path(game), bundled_guide_path(game)):
         if p.exists():
             try:
-                return from_dict(json.loads(p.read_text(encoding="utf-8")))
+                g = from_dict(json.loads(p.read_text(encoding="utf-8")))
             except (OSError, ValueError, KeyError):
                 continue
+            if g.sections:                # an empty guide is unusable: fall back to the next copy
+                return g
     return None
 
 

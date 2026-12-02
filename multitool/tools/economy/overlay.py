@@ -499,6 +499,11 @@ class EconomyOverlay(QWidget):
         self.search = None
         self._gen += 1                     # drop any trade results still in flight
         self._debounce.stop()
+        self._current_item = None
+        self._mode(False)                  # drop the previous item's view while we look it up
+        self._clear_mods()
+        self.count_lbl.setText("")
+        self.clear_results()
         self.title.setText(title)
         self.sub.setText(self.tool.league())
         self.show_message("Looking up price…")
@@ -522,10 +527,7 @@ class EconomyOverlay(QWidget):
         self.title.setText(search.item.title)
         self._update_sub()
         self._loading = True
-        for r in self.rows:
-            r.setParent(None)
-            r.deleteLater()
-        self.rows = []
+        self._clear_mods()
         for f in search.filters:
             row = _FilterRow(f)
             row.changed.connect(self._filters_changed)
@@ -553,6 +555,12 @@ class EconomyOverlay(QWidget):
         self.clear_results()
         self.present()
         self.run_search()
+
+    def _clear_mods(self):
+        for r in self.rows:
+            r.setParent(None)
+            r.deleteLater()
+        self.rows = []
 
     def _update_sub(self):
         if not self.search:
@@ -623,6 +631,7 @@ class EconomyOverlay(QWidget):
         if gen != self._gen:
             return
         if error:
+            self.clear_results()           # don't leave the previous search's listings beside it
             self.show_message(error, error=True)
             return
         self.footer.setText("")

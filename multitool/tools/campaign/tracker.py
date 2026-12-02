@@ -13,6 +13,8 @@ from .guide import Guide, Section, normalize
 
 class Tracker:
     def __init__(self, guide: Guide, is_done: Callable[[str], bool], cursor: int = 0):
+        if not guide.sections:
+            raise ValueError("guide has no sections")   # guide.load() never returns one
         self.guide = guide
         self.is_done = is_done
         self.cursor = max(0, min(cursor, len(guide.sections) - 1))

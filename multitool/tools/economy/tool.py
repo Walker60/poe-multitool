@@ -27,17 +27,21 @@ class _Signals(QObject):
 
 
 class _Job(QRunnable):
+    closing = False           # set at shutdown: late results are dropped, not emitted
+
     def __init__(self, fn, on_done):
         super().__init__()
         self.fn, self.on_done = fn, on_done
 
     def run(self):
         try:
-            self.on_done(self.fn(), "")
+            result, error = self.fn(), ""
         except tradeapi.TradeError as e:
-            self.on_done(None, str(e))
+            result, error = None, str(e)
         except Exception as e:  # unexpected shape of a response
-            self.on_done(None, f"Unexpected trade site response: {e}")
+            result, error = None, f"Unexpected trade site response: {e}"
+        if not _Job.closing:
+            self.on_done(result, error)
 
 
 EXCHANGE_CLASS_WORDS = ("currency", "socket", "rune", "core", "omen", "essence", "fragment", "bone", "gem",
@@ -76,6 +80,7 @@ class EconomyTool(Tool):
         self._seq = 0
         self._polls = 0
         self._page: QWidget | None = None
+        self._shut_down = False
         self.settings.changed.connect(self._on_setting)
         if not self.data.ready or self.data.stale:
             QTimer.singleShot(1500, self.refresh_data)
@@ -93,6 +98,10 @@ class EconomyTool(Tool):
         win.activateWindow()
 
     def shutdown(self):
+        if self._shut_down:
+            return
+        self._shut_down = True
+        _Job.closing = True       # a request still running drops its result instead of emitting
         self.pool.clear()
         self.pool.waitForDone(2000)
 
@@ -220,6 +229,7 @@ class EconomyTool(Tool):
 
     def _on_data_done(self, payload, error: str):
         self._downloading = False
+        old_league = self.league()
         if payload is not None:
             self.data.apply_download(payload)
         if self._page is not None:
@@ -230,10 +240,13 @@ class EconomyTool(Tool):
         if self._pending_text:
             text, self._pending_text = self._pending_text, ""
             if payload is not None:
-                self.handle_text(text)
+                self.handle_text(text)        # searches in the (possibly new) league already
             else:
                 self.overlay.show_message(error, error=True)
-        self.overlay.league_changed()
+        elif self.league() != old_league:
+            # Only re-run the shown search when the default league actually changed: every
+            # extra request counts against the trade site's rate limit.
+            self.overlay.league_changed()
 
     # ----- main window page -----
     def page(self) -> QWidget:

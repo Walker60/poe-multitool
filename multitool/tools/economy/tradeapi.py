@@ -36,7 +36,8 @@ def _request(url: str, body: dict | None = None, timeout: int = 20):
         except Exception:
             pass
         if e.code == 429:
-            wait = int(e.headers.get("Retry-After", "10") or 10)
+            raw = (e.headers.get("Retry-After") or "").strip()
+            wait = int(raw) if raw.isdigit() else 10   # may also be an HTTP date
             raise TradeError(f"Rate limited by the trade site: retry in {wait}s", wait)
         raise TradeError(f"Trade site error {e.code}: {detail}" if detail else f"Trade site error {e.code}")
     except (urllib.error.URLError, TimeoutError, OSError) as e:

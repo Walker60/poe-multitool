@@ -106,8 +106,6 @@ def _parse_mod_section(sec: list[str], item: ParsedItem) -> None:
             ln = ln[:suffix.start()]
         if not braced and not suffix and (PROPERTY_RE.match(ln) or not re.search(r"\d", ln)):
             continue
-        if not braced and not suffix and not re.search(r"\d", ln):
-            continue
         ranges = [(float(a), float(b)) for _, a, b in RANGE_RE.findall(ln)]
         ln = RANGE_RE.sub(lambda m: m.group(1), ln)
         template, values = normalise(ln)

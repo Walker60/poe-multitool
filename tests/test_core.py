@@ -151,3 +151,53 @@ def test_penalty_estimate_bands():
     assert xp.penalty_estimate(3) == "~20–50%"
     assert xp.penalty_estimate(4) == "60%+" and xp.penalty_estimate(9) == "60%+"
     assert xp.penalty_estimate(0) == ""
+
+
+# ---------- log watcher ----------
+SCENE = "2026/01/01 10:00:00 123 abc [INFO Client 1] [SCENE] Set Source [{}]\n"
+
+
+@pytest.fixture
+def watcher():
+    # A full QApplication: later widget tests can't run once a bare QCoreApplication exists.
+    from PySide6.QtWidgets import QApplication
+    from multitool.core.log_watcher import LogWatcher
+    _app = QApplication.instance() or QApplication([])
+    w = LogWatcher()
+    events = []
+    w.zone_entered.connect(lambda name, code, lvl, backfill: events.append((name, backfill)))
+    yield w, events
+    w.stop()
+
+
+def test_log_appearing_later_is_backfilled_not_streamed(tmp_path, watcher):
+    w, events = watcher
+    log = tmp_path / "Client.txt"
+    w.start(str(log))                      # file doesn't exist yet
+    log.write_text("".join(SCENE.format(z) for z in ("Clearfell", "Grelwood", "Red Vale")))
+    w.poll()
+    assert events == [("Red Vale", True)]  # only the current zone, flagged as backfill
+    with log.open("a") as f:
+        f.write(SCENE.format("Grim Tangle"))
+    w.poll()
+    assert events[-1] == ("Grim Tangle", False)
+
+
+def test_backfill_leaves_partial_last_line_for_poll(tmp_path, watcher):
+    w, events = watcher
+    log = tmp_path / "Client.txt"
+    full = SCENE.format("Grelwood")
+    log.write_text(SCENE.format("Clearfell") + full[:20])   # second line still being written
+    w.start(str(log))
+    assert events == [("Clearfell", True)]
+    with log.open("a") as f:
+        f.write(full[20:])
+    w.poll()
+    assert events[-1] == ("Grelwood", False)
+
+
+def test_empty_guide_is_not_loaded(tmp_path, monkeypatch):
+    monkeypatch.setenv("MULTITOOL_HOME", str(tmp_path))
+    guide_mod.save_user_guide("poe2", {"game": "poe2", "sections": []})
+    g = guide_mod.load("poe2")              # falls back to the bundled copy
+    assert g is not None and g.sections

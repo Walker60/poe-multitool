@@ -37,6 +37,7 @@ class AppContext:
         self.tools = []
         self.window = None
         self.quitting = False
+        self._tools_shut_down = False
         self.tray_available = QSystemTrayIcon.isSystemTrayAvailable()
         self._tray_notified = False
         self.icon = _make_icon()
@@ -77,10 +78,17 @@ class AppContext:
                                   self.icon, 3000)
             self._tray_notified = True
 
-    def quit(self):
-        self.quitting = True
+    def shutdown_tools(self):
+        """Run every tool's shutdown once, whichever of quit() / aboutToQuit gets here first."""
+        if self._tools_shut_down:
+            return
+        self._tools_shut_down = True
         for t in self.tools:
             t.shutdown()
+
+    def quit(self):
+        self.quitting = True
+        self.shutdown_tools()
         self.hotkeys.unregister_all()
         if self.tray:
             self.tray.hide()
@@ -133,7 +141,7 @@ def main() -> int:
     ctx.restart_log()
     if not ctx.tray_available:
         app.setQuitOnLastWindowClosed(True)
-    app.aboutToQuit.connect(lambda: [t.shutdown() for t in ctx.tools])
+    app.aboutToQuit.connect(ctx.shutdown_tools)
     ctx.window.show()
 
     # Ctrl+C in the launching terminal: Qt's loop starves Python signal handlers, so tick it.
