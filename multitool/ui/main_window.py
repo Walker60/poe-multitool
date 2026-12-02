@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import QHBoxLayout, QListWidget, QMainWindow, QStackedWidget, QWidget
 
 from .settings_page import SettingsPage
@@ -34,6 +35,12 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(self.settings_page)
         self.nav.currentRowChanged.connect(self.stack.setCurrentIndex)
         self.nav.setCurrentRow(0)
+
+        file_menu = self.menuBar().addMenu("&File")
+        quit_a = QAction("&Quit MultiTool", self)
+        quit_a.setShortcut(QKeySequence("Ctrl+Q"))
+        quit_a.triggered.connect(ctx.quit)
+        file_menu.addAction(quit_a)
 
     def show_settings(self):
         self.nav.setCurrentRow(self.nav.count() - 1)

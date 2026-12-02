@@ -1,9 +1,10 @@
 """Application bootstrap: settings, log watcher, hotkeys, tools, tray."""
 from __future__ import annotations
 
+import signal
 import sys
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QTimer, Qt
 from PySide6.QtGui import QAction, QColor, QFont, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
@@ -81,6 +82,10 @@ class AppContext:
         for t in self.tools:
             t.shutdown()
         self.hotkeys.unregister_all()
+        if self.tray:
+            self.tray.hide()
+        for w in self.app.topLevelWidgets():
+            w.close()
         self.app.quit()
 
     def build_tray(self):
@@ -129,4 +134,13 @@ def main() -> int:
         app.setQuitOnLastWindowClosed(True)
     app.aboutToQuit.connect(lambda: [t.shutdown() for t in ctx.tools])
     ctx.window.show()
-    return app.exec()
+
+    # Ctrl+C in the launching terminal: Qt's loop starves Python signal handlers, so tick it.
+    signal.signal(signal.SIGINT, lambda *_: ctx.quit())
+    tick = QTimer()
+    tick.start(250)
+    tick.timeout.connect(lambda: None)
+
+    code = app.exec()
+    ctx.tray and ctx.tray.hide()
+    return code
