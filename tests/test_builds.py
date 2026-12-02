@@ -1,0 +1,102 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from multitool.tools.builds import mobalytics
+from multitool.tools.builds.store import BuildStore
+
+FIXTURE = Path(__file__).parent / "fixtures" / "mobalytics_build.html"
+SLUG = "naviras-fracturing-varashta-league-starter"
+
+
+@pytest.fixture(scope="module")
+def build():
+    doc = mobalytics.find_document(mobalytics.extract_state(FIXTURE.read_text(encoding="utf-8")))
+    return mobalytics.parse_document(doc, SLUG, mobalytics.build_url(SLUG))
+
+
+def test_build_slug_accepts_links_and_bare_slugs():
+    url = f"https://mobalytics.gg/poe-2/builds/{SLUG}"
+    assert mobalytics.build_slug(url) == SLUG
+    assert mobalytics.build_slug(f"  {url}/?utm_source=x#top ") == SLUG
+    assert mobalytics.build_slug(f"mobalytics.gg/poe-2/builds/{SLUG}") == SLUG
+    assert mobalytics.build_slug(SLUG) == SLUG
+
+
+@pytest.mark.parametrize("text", ["", "   ", "https://example.com/poe-2/builds/x",
+                                  "https://mobalytics.gg/poe-2/profile/x/guides/y", "two words"])
+def test_build_slug_rejects_other_text(text):
+    assert mobalytics.build_slug(text) is None
+
+
+def test_header(build):
+    assert build["name"].endswith("Varashta League Starter Guide w/Acts Walkthrough")
+    assert build["class"] == "Sorceress" and build["ascendancy"] == "Disciple of Varashta"
+    assert build["author"] == "MisoxShiru"
+    assert build["url"] == f"https://mobalytics.gg/poe-2/builds/{SLUG}"
+
+
+def test_variants_follow_the_guide_stages(build):
+    titles = [v["title"] for v in build["variants"]]
+    assert titles[0].startswith("Act 1") and titles[-1] == "Act 4 to Endgame" and len(titles) == 4
+
+
+def test_gear_and_weapon_sets(build):
+    gear = {i["label"]: i for i in build["variants"][3]["gear"]}
+    assert gear["Helmet"]["name"] == "Iron Crown"
+    assert "+1 to Level of all Minion Skills" in gear["Helmet"]["mods"]
+    assert "Weapon (set 1)" in gear and "Weapon (set 2)" in gear
+    assert all("Quality" not in s for i in gear.values() for s in i["stats"])
+
+
+def test_gems_resolve_support_names(build):
+    gems = {g["name"]: g for g in build["variants"][3]["gems"]}
+    navira = gems["Navira, the Last Mirage"]
+    assert [s["name"] for s in navira["supports"]] == ["Bidding II", "Muster", "Frost Nexus"]
+
+
+def test_passives(build):
+    p = build["variants"][3]["passives"]
+    assert p["points"] == 78
+    assert "Archon of Undeath" in [n["name"] for n in p["notables"]]
+    assert "Barya of Navira" in [n["name"] for n in p["ascendancy"]]
+
+
+def test_notes_and_overview(build):
+    assert any(b["t"] == "title" and b["text"] == "Build Overview" for b in build["overview"])
+    assert any("Extremely cheap to build" in b["text"] for b in build["overview"])
+    assert build["variants"][3]["notes"]["equipment"]
+
+
+def test_build_is_json_serialisable(build):
+    assert json.loads(json.dumps(build)) == build
+
+
+def test_not_a_build_page_raises():
+    with pytest.raises(mobalytics.BuildError):
+        mobalytics.extract_state("<html>nothing here</html>")
+    with pytest.raises(mobalytics.BuildError):
+        mobalytics.find_document({"poe2State": {"apollo": {"graphqlV2": {"queries": []}}}})
+
+
+def test_pretty_slug():
+    assert mobalytics._pretty("swift-affliction-ii") == "Swift Affliction II"
+    assert mobalytics._pretty("unleash-2") == "Unleash"
+
+
+@pytest.fixture(scope="module")
+def qapp():
+    from PySide6.QtWidgets import QApplication
+    return QApplication.instance() or QApplication([])
+
+
+def test_store_roundtrip(build, tmp_path, qapp):
+    path = tmp_path / "builds.json"
+    s = BuildStore(path)
+    s.add(build)
+    s.set_variant(build, 2)
+    again = BuildStore(path)
+    assert again.active()["slug"] == SLUG and again.variant_index(again.active()) == 2
+    again.remove(SLUG)
+    assert BuildStore(path).builds == [] and BuildStore(path).active_slug == ""
