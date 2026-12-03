@@ -19,7 +19,9 @@ import urllib.request
 SITE = "https://mobalytics.gg"
 # A plain browser-like agent: the site serves the full server-rendered page to it.
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) MultiTool/0.1"
-_URL_RE = re.compile(r"^(?:https?://)?(?:www\.)?mobalytics\.gg/poe-2/builds/([A-Za-z0-9._~%-]+)", re.I)
+# Featured guides live at /poe-2/builds/<slug>, community builds at /poe-2/profile/<user>/builds/<slug>.
+_URL_RE = re.compile(r"^(?:https?://)?(?:www\.)?mobalytics\.gg/poe-2/"
+                     r"(?:profile/([A-Za-z0-9._~%-]+)/)?builds/([A-Za-z0-9._~%-]+)", re.I)
 _SLUG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._~%-]*$")
 
 # Display order + labels for the gear slots (keys are Mobalytics' own).
@@ -35,19 +37,27 @@ class BuildError(Exception):
     pass
 
 
-def build_slug(text: str) -> str | None:
-    """'https://mobalytics.gg/poe-2/builds/<slug>?x=1' or just '<slug>' -> '<slug>'."""
+def parse_link(text: str, allow_bare: bool = True) -> tuple[str, str] | None:
+    """A build link -> (key, canonical url), or None.
+
+    The key names the build in the saved list: '<slug>' for a featured guide, '<user>/<slug>'
+    for a community build. With allow_bare, a lone '<slug>' counts as a featured guide."""
     text = (text or "").strip().split("#")[0].split("?")[0].rstrip("/")
     m = _URL_RE.match(text)
     if m:
-        return urllib.parse.unquote(m.group(1))
-    if _SLUG_RE.match(text) and "." not in text:
-        return text
+        user, slug = (urllib.parse.unquote(g) if g else g for g in m.groups())
+        return (f"{user}/{slug}", profile_url(user, slug)) if user else (slug, build_url(slug))
+    if allow_bare and _SLUG_RE.match(text) and "." not in text:
+        return text, build_url(text)
     return None
 
 
 def build_url(slug: str) -> str:
     return f"{SITE}/poe-2/builds/{urllib.parse.quote(slug)}"
+
+
+def profile_url(user: str, slug: str) -> str:
+    return f"{SITE}/poe-2/profile/{urllib.parse.quote(user)}/builds/{urllib.parse.quote(slug)}"
 
 
 # ----- fetching -----
@@ -59,6 +69,9 @@ def fetch_page(url: str, timeout: int = 25) -> str:
     except urllib.error.HTTPError as e:
         if e.code == 404:
             raise BuildError("Mobalytics has no build at that address.")
+        if e.code in (403, 429):
+            raise BuildError(f"Mobalytics refused the download ({e.code}). Open the guide in your browser, "
+                             "save the page (Ctrl+S) and use “Load saved page…”.")
         raise BuildError(f"Mobalytics returned an error ({e.code}).")
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         raise BuildError(f"Can't reach Mobalytics ({getattr(e, 'reason', e)}).")
@@ -85,21 +98,34 @@ def find_document(state: dict) -> dict:
         data = ((q or {}).get("state") or {}).get("data")
         for entry in data if isinstance(data, list) else [data]:
             try:
-                doc = entry["game"]["documents"]["userGeneratedDocumentBySlug"]["data"]
+                docs = entry["game"]["documents"]
             except (KeyError, TypeError):
                 continue
-            if isinstance(doc, dict) and doc.get("content"):
-                return doc
+            # featured guides: ...BySlug; community (profile) builds: ...BySlugifiedName
+            for key in ("userGeneratedDocumentBySlug", "userGeneratedDocumentBySlugifiedName"):
+                doc = ((docs or {}).get(key) or {}).get("data")
+                if isinstance(doc, dict) and doc.get("content"):
+                    return doc
     raise BuildError("That page isn't a build guide.")
 
 
 def parse_html(html: str) -> dict:
     """Parse a build page that was saved from a browser (or its copied page source)."""
     doc = find_document(extract_state(html))
-    slug = ((doc.get("featured") or {}).get("slug") or doc.get("slugifiedName") or "").strip()
-    m = re.search(r'rel="canonical"[^>]*href="[^"]*/poe-2/builds/([^"/?#]+)', html)
-    slug = (m.group(1) if m else slug) or "build"
-    return parse_document(doc, slug, build_url(slug))
+    m = re.search(r'<link[^>]*rel="canonical"[^>]*>', html)
+    href = re.search(r'href="([^"]+)"', m.group(0)) if m else None
+    ref = parse_link(href.group(1), allow_bare=False) if href else None
+    if ref is None:
+        featured = ((doc.get("featured") or {}).get("slug") or "").strip()
+        user = (((doc.get("author") or {}).get("user") or {}).get("username") or "").strip()
+        named = (doc.get("slugifiedName") or "").strip()
+        if featured:
+            ref = (featured, build_url(featured))
+        elif user and named:
+            ref = (f"{user}/{named}", profile_url(user, named))
+        else:
+            raise BuildError("Couldn't tell which build that saved page is.")
+    return parse_document(doc, *ref)
 
 
 def looks_like_page(text: str) -> bool:
@@ -108,12 +134,12 @@ def looks_like_page(text: str) -> bool:
 
 def load(text: str) -> dict:
     """Fetch and parse the build named by a Mobalytics URL (or slug)."""
-    slug = build_slug(text)
-    if not slug:
+    ref = parse_link(text)
+    if not ref:
         raise BuildError("That doesn't look like a Mobalytics PoE2 build link "
                          "(mobalytics.gg/poe-2/builds/…).")
-    url = build_url(slug)
-    return parse_document(find_document(extract_state(fetch_page(url))), slug, url)
+    key, url = ref
+    return parse_document(find_document(extract_state(fetch_page(url))), key, url)
 
 
 # ----- parsing -----
@@ -287,7 +313,8 @@ def parse_document(doc: dict, slug: str, url: str) -> dict:
         raise BuildError("This guide has no build variants to show.")
 
     author = doc.get("author") or {}
-    return {"slug": slug, "url": url, "name": data.get("name") or slug.replace("-", " ").title(),
+    return {"slug": slug, "url": url,
+            "name": data.get("name") or slug.rsplit("/", 1)[-1].replace("-", " ").title(),
             "author": author.get("name") or "", "class": (tags.get("class") or [""])[0],
             "ascendancy": (tags.get("ascendancy") or [""])[0],
             "tags": [n for g in ("build-type", "patch") for n in tags.get(g, [])],

@@ -91,8 +91,7 @@ class BuildsTool(Tool):
     # ----- loading builds -----
     def load_build(self, text: str):
         """Download and save the build behind a Mobalytics link (or slug), then show it."""
-        slug = mobalytics.build_slug(text)
-        if not slug:
+        if not mobalytics.parse_link(text):
             self._status("That doesn't look like a Mobalytics PoE2 build link "
                          "(mobalytics.gg/poe-2/builds/…).", error=True)
             return
@@ -122,13 +121,15 @@ class BuildsTool(Tool):
                 self._status(f"Couldn't read that file ({e.strerror}).", error=True)
 
     def reload_build(self, slug: str):
-        self.load_build(mobalytics.build_url(slug))
+        b = self.store.get(slug)
+        if b:
+            self.load_build(b["url"])
 
     def add_from_clipboard(self):
         text = QGuiApplication.clipboard().text()
         if mobalytics.looks_like_page(text):
             self.load_page(text)
-        elif mobalytics.build_slug(text):
+        elif mobalytics.parse_link(text, allow_bare=False):   # a stray word isn't a build
             self.load_build(text)
         else:
             self.overlay.flash("The clipboard doesn't hold a Mobalytics PoE2 build link.")

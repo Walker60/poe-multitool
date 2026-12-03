@@ -7,6 +7,8 @@ from multitool.tools.builds import mobalytics
 from multitool.tools.builds.store import BuildStore
 
 FIXTURE = Path(__file__).parent / "fixtures" / "mobalytics_build.html"
+PROFILE_FIXTURE = Path(__file__).parent / "fixtures" / "mobalytics_profile_build.html"
+PROFILE_URL = "https://mobalytics.gg/poe-2/profile/misoxshiru/builds/infinite-hammer-of-the-gods-spam-titan"
 SLUG = "naviras-fracturing-varashta-league-starter"
 
 
@@ -16,18 +18,24 @@ def build():
     return mobalytics.parse_document(doc, SLUG, mobalytics.build_url(SLUG))
 
 
-def test_build_slug_accepts_links_and_bare_slugs():
+def test_parse_link_accepts_links_and_bare_slugs():
     url = f"https://mobalytics.gg/poe-2/builds/{SLUG}"
-    assert mobalytics.build_slug(url) == SLUG
-    assert mobalytics.build_slug(f"  {url}/?utm_source=x#top ") == SLUG
-    assert mobalytics.build_slug(f"mobalytics.gg/poe-2/builds/{SLUG}") == SLUG
-    assert mobalytics.build_slug(SLUG) == SLUG
+    assert mobalytics.parse_link(url) == (SLUG, url)
+    assert mobalytics.parse_link(f"  {url}/?utm_source=x#top ") == (SLUG, url)
+    assert mobalytics.parse_link(f"mobalytics.gg/poe-2/builds/{SLUG}") == (SLUG, url)
+    assert mobalytics.parse_link(SLUG) == (SLUG, url)
+    assert mobalytics.parse_link(SLUG, allow_bare=False) is None
+
+
+def test_parse_link_accepts_community_builds():
+    assert mobalytics.parse_link(PROFILE_URL + "?ref=x") == (
+        "misoxshiru/infinite-hammer-of-the-gods-spam-titan", PROFILE_URL)
 
 
 @pytest.mark.parametrize("text", ["", "   ", "https://example.com/poe-2/builds/x",
                                   "https://mobalytics.gg/poe-2/profile/x/guides/y", "two words"])
-def test_build_slug_rejects_other_text(text):
-    assert mobalytics.build_slug(text) is None
+def test_parse_link_rejects_other_text(text):
+    assert mobalytics.parse_link(text) is None
 
 
 def test_header(build):
@@ -85,6 +93,25 @@ def test_parse_saved_page():
     assert b["slug"] == SLUG and b["url"].endswith(SLUG) and len(b["variants"]) == 4
     assert mobalytics.looks_like_page(FIXTURE.read_text(encoding="utf-8"))
     assert not mobalytics.looks_like_page("https://mobalytics.gg/poe-2/builds/x")
+
+
+def test_parse_saved_community_build():
+    b = mobalytics.parse_html(PROFILE_FIXTURE.read_text(encoding="utf-8"))
+    assert b["slug"] == "misoxshiru/infinite-hammer-of-the-gods-spam-titan" and b["url"] == PROFILE_URL
+    assert b["author"] == "MisoxShiru" and len(b["variants"]) == 1
+    v = b["variants"][0]
+    assert v["gear"] and v["gems"] and v["passives"]["points"] > 0
+
+
+def test_403_points_to_the_saved_page_fallback(monkeypatch):
+    import urllib.error
+
+    def refuse(*_a, **_k):
+        raise urllib.error.HTTPError("u", 403, "Forbidden", {}, None)
+
+    monkeypatch.setattr(mobalytics.urllib.request, "urlopen", refuse)
+    with pytest.raises(mobalytics.BuildError, match="Load saved page"):
+        mobalytics.fetch_page("https://mobalytics.gg/poe-2/builds/x")
 
 
 def test_pretty_slug():
