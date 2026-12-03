@@ -9,6 +9,8 @@ Everything here blocks on the network, so callers run `load` on a worker thread.
 """
 from __future__ import annotations
 
+import email
+import email.policy
 import json
 import re
 import time
@@ -71,7 +73,7 @@ def fetch_page(url: str, timeout: int = 25) -> str:
             raise BuildError("Mobalytics has no build at that address.")
         if e.code in (403, 429):
             raise BuildError(f"Mobalytics refused the download ({e.code}). Open the guide in your browser, "
-                             "save the page (Ctrl+S) and use “Load saved page…”.")
+                             "save the page (Ctrl+S) as “Webpage, HTML only” and use “Load saved page…”.")
         raise BuildError(f"Mobalytics returned an error ({e.code}).")
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         raise BuildError(f"Can't reach Mobalytics ({getattr(e, 'reason', e)}).")
@@ -84,6 +86,8 @@ def extract_state(html: str) -> dict:
     try:
         state, _ = json.JSONDecoder().raw_decode(html[m.end():])
     except ValueError:
+        state = None
+    if not isinstance(state, dict):
         raise BuildError("Couldn't read the build data on that page.")
     return state
 
@@ -126,6 +130,39 @@ def parse_html(html: str) -> dict:
         else:
             raise BuildError("Couldn't tell which build that saved page is.")
     return parse_document(doc, *ref)
+
+
+MHTML_HINT = ("That page was saved as a single file (.mhtml), which leaves out the build data. Save it "
+              "again and pick “Webpage, HTML only” as the file type.")
+NO_DATA_HINT = ("That saved page has no build data. Save the guide again with “Webpage, HTML only” as the "
+                "file type, or copy its page source (Ctrl+U, select all, copy) and load it from the clipboard.")
+
+
+def is_mhtml(data: bytes) -> bool:
+    """A MIME document (headers first, in any order) of type multipart/related."""
+    head = data[:4096].lstrip().lower()
+    return re.match(rb"[a-z][a-z0-9-]*:", head) is not None and b"multipart/related" in head
+
+
+def read_saved(data: bytes) -> tuple[str, str]:
+    """Bytes of a page saved from a browser -> (html, error hint if it can't hold a build).
+
+    Handles plain .html saves (any of the encodings browsers write) and single-file .mhtml/.mht
+    saves, whose HTML part is decoded from its MIME transfer encoding."""
+    if is_mhtml(data):
+        msg = email.message_from_bytes(data, policy=email.policy.default)
+        for part in msg.walk():
+            if part.get_content_type() == "text/html":
+                raw = part.get_payload(decode=True) or b""
+                html = raw.decode(part.get_content_charset() or "utf-8", errors="replace")
+                if looks_like_page(html):
+                    return html, ""
+        return "", MHTML_HINT
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):     # UTF-16 byte-order marks
+        html = data.decode("utf-16", errors="replace")
+    else:
+        html = data.decode("utf-8-sig", errors="replace")
+    return html, "" if looks_like_page(html) else NO_DATA_HINT
 
 
 def looks_like_page(text: str) -> bool:

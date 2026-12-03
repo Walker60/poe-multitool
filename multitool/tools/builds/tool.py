@@ -100,11 +100,12 @@ class BuildsTool(Tool):
         self.overlay.flash("Downloading build…")
         self.pool.start(_Job(text, self.signals))
 
-    def load_page(self, html: str):
+    def load_page(self, html: str, problem: str = ""):
         """Load a build from a saved Mobalytics page (for when the site refuses direct downloads)."""
-        if not mobalytics.looks_like_page(html):
-            self._status("That isn't a saved Mobalytics build page.", error=True)
-            self.overlay.flash("That isn't a saved Mobalytics build page.")
+        if problem or not mobalytics.looks_like_page(html):
+            msg = problem or "That isn't a Mobalytics build page's source."
+            self._status(msg, error=True)
+            self.overlay.flash(msg)
             return
         self._busy += 1
         self._status("Reading saved page…")
@@ -112,13 +113,15 @@ class BuildsTool(Tool):
 
     def load_file(self):
         path, _ = QFileDialog.getOpenFileName(None, "Saved Mobalytics build page", "",
-                                              "Web pages (*.html *.htm);;All files (*)")
+                                              "Web pages (*.html *.htm *.mhtml *.mht);;All files (*)")
         if path:
             try:
-                with open(path, encoding="utf-8", errors="replace") as f:
-                    self.load_page(f.read())
+                with open(path, "rb") as f:
+                    data = f.read()
             except OSError as e:
                 self._status(f"Couldn't read that file ({e.strerror}).", error=True)
+                return
+            self.load_page(*mobalytics.read_saved(data))
 
     def reload_build(self, slug: str):
         b = self.store.get(slug)
@@ -176,11 +179,11 @@ class BuildsTool(Tool):
         v.addLayout(row)
         alt = QHBoxLayout()
         file_btn = QPushButton("Load saved page…")
-        file_btn.setToolTip("If Mobalytics refuses the download: open the guide in your browser, "
-                            "save it (Ctrl+S), then pick the file here.")
+        file_btn.setToolTip("If Mobalytics refuses the download: open the guide in your browser, save it "
+                            "(Ctrl+S) as “Webpage, HTML only”, then pick the file here.")
         file_btn.clicked.connect(self.load_file)
         clip_btn = QPushButton("Load page source from clipboard")
-        clip_btn.setToolTip("Browser: view-source, select all, copy; then press this.")
+        clip_btn.setToolTip("In the browser press Ctrl+U on the guide, then Ctrl+A and Ctrl+C; then press this.")
         clip_btn.clicked.connect(self.add_from_clipboard)
         alt.addWidget(file_btn)
         alt.addWidget(clip_btn)
@@ -274,7 +277,9 @@ class BuildsTool(Tool):
             "passives and notes. The ☰ menu switches builds, or adds one from a link on your clipboard. "
             "Builds are saved, so they work offline. Use <b>Update</b> after the author changes the guide.<br>"
             "<b>If loading fails with an error 403</b> (the site refused the download): open the guide in your "
-            "browser, save the page (Ctrl+S) and use <b>Load saved page…</b>.")
+            "browser, save the page (Ctrl+S) with the file type <b>Webpage, HTML only</b>, and use "
+            "<b>Load saved page…</b>. Or press Ctrl+U on the guide, copy all of the source, and use "
+            "<b>Load page source from clipboard</b>.")
 
     def settings_widget(self) -> QWidget | None:
         box = QGroupBox("Builds")
