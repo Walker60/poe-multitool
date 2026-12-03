@@ -294,8 +294,9 @@ class BuildsOverlay(QWidget):
 
     @staticmethod
     def _build_label(b: dict) -> str:
-        who = " ".join(x for x in (b.get("ascendancy") or b.get("class"),) if x)
-        return f"{b['name']}  ({who})" if who else b["name"]
+        who = b.get("ascendancy") or b.get("class")
+        label = f"{b['name']}  ({who})" if who else b["name"]
+        return label.replace("&", "&&")        # a lone & would be eaten as a menu mnemonic
 
     def _copy_pob(self):
         build = self.tool.store.active()
