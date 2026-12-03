@@ -20,6 +20,9 @@ DEFAULTS: dict[str, Any] = {
         "economy_check": "Ctrl+Alt+D",
         "economy_toggle": "",
         "builds_toggle": "Ctrl+Alt+B",
+        "compare_check": "Ctrl+Alt+E",
+        "compare_equip": "Ctrl+Alt+W",
+        "compare_toggle": "",
     },
     "campaign": {
         "geometry": None,           # [x, y, w, h]
@@ -62,6 +65,12 @@ DEFAULTS: dict[str, Any] = {
         "opacity": 0.95,
         "locked": False,
         "tab": "gear",
+    },
+    "compare": {
+        "geometry": None,
+        "opacity": 0.95,
+        "locked": False,
+        "character": "",            # "" = follow character from log
     },
 }
 

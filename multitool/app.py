@@ -131,12 +131,14 @@ def main() -> int:
 
     from multitool.tools.builds.tool import BuildsTool
     from multitool.tools.campaign.tool import CampaignTool
+    from multitool.tools.compare.tool import CompareTool
     from multitool.tools.economy.tool import EconomyTool
     from multitool.tools.regex.tool import RegexTool
     from multitool.ui.main_window import MainWindow
 
     ctx = AppContext(app)
-    ctx.tools = [CampaignTool(ctx), RegexTool(ctx), EconomyTool(ctx), BuildsTool(ctx)]   # future tools get appended here
+    ctx.tools = [CampaignTool(ctx), RegexTool(ctx), EconomyTool(ctx), CompareTool(ctx),
+                 BuildsTool(ctx)]   # future tools get appended here
     ctx.window = MainWindow(ctx)
     ctx.build_tray()
     ctx.settings.changed.connect(ctx.on_setting_changed)

@@ -26,6 +26,12 @@ A Windows companion app for Path of Exile with several tools behind one main win
 - Pick the league you play in on the tool's page (list comes from the trade site; press refresh for new leagues). **Trade ↗** opens the same search in your browser.
 - Needs an internet connection. Trade data is cached in the app data folder and refreshed every few days.
 
+### Item Compare (PoE2)
+- **Save what you wear first:** open the character panel, hover each equipped item and press **Ctrl+Alt+W**. The game never tells other programs what you have equipped, so MultiTool keeps its own copy per character (the character comes from the game log; **☰ → Character** picks one). Two rings and three charms are kept; saving another replaces the oldest.
+- **Compare:** hover any item and press **Ctrl+Alt+E**. The overlay shows what changes if you swap it in for the equipped item in that slot: gains in green and losses in red, for modifiers and base properties (armour, evasion, energy shield, block, spirit, crit chance, attack speed). For rings you pick which of the two to compare against.
+- **Weapons:** the overlay shows total, physical, elemental and chaos DPS, and how they change. DPS is average hit × attacks per second, taken from the weapon's own damage lines, so local mods and quality are included (crit isn't). Local mods such as "Adds # to # Fire Damage" or "% increased Armour" are already counted in those lines, so they aren't listed again as modifiers.
+- After you put the item on, click **Set as equipped** so later comparisons use it. The tool's page lists and removes saved gear.
+
 ### Builds (PoE2)
 - Paste a [Mobalytics](https://mobalytics.gg/poe-2) build guide link (a featured guide such as `https://mobalytics.gg/poe-2/builds/naviras-fracturing-varashta-league-starter`, or a community build at `https://mobalytics.gg/poe-2/profile/<user>/builds/<build>`) on the tool's page and press **Load build**. The guide is read from the page itself and saved, so it works offline afterwards. **Update** re-downloads it after the author changes the guide.
 - Press the hotkey (default **Ctrl+Alt+B**) to show or hide the overlay. Pick a stage of the guide at the top (for example "Act 3" or "Mid-Endgame"), then switch between **Gear** (items, mods, base stats), **Skills** (gems with their supports), **Passives** (ascendancy and key nodes, point count) and **Notes** (the author's overview, strengths and weaknesses, and per-stage notes). Icons come from Mobalytics' CDN and are cached.
