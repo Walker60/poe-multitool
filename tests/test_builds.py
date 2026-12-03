@@ -114,6 +114,33 @@ def test_403_points_to_the_saved_page_fallback(monkeypatch):
         mobalytics.fetch_page("https://mobalytics.gg/poe-2/builds/x")
 
 
+def _mhtml(html: str) -> bytes:
+    """A single-file save the way Chrome/Edge write one: the HTML part quoted-printable encoded."""
+    from email import charset
+    from email.mime.multipart import MIMEMultipart
+    from email.mime.text import MIMEText
+    cs = charset.Charset("utf-8")
+    cs.body_encoding = charset.QP
+    msg = MIMEMultipart("related", type="text/html")
+    msg["From"] = "<Saved by Blink>"
+    msg.attach(MIMEText(html, "html", _charset=cs))
+    return msg.as_bytes().replace(b"\n", b"\r\n")
+
+
+@pytest.mark.parametrize("encode", [lambda h: h.encode("utf-8"), lambda h: h.encode("utf-8-sig"),
+                                    lambda h: h.encode("utf-16"), _mhtml])
+def test_read_saved_page_formats(encode):
+    html, problem = mobalytics.read_saved(encode(FIXTURE.read_text(encoding="utf-8")))
+    assert problem == ""
+    assert mobalytics.parse_html(html)["slug"] == SLUG
+
+
+def test_read_saved_page_without_build_data_explains_why():
+    stripped = "<html><head><title>Plant Oracle</title></head><body><div id=root>gear…</div></body></html>"
+    assert mobalytics.read_saved(_mhtml(stripped)) == ("", mobalytics.MHTML_HINT)
+    assert mobalytics.read_saved(stripped.encode()) == (stripped, mobalytics.NO_DATA_HINT)
+
+
 def test_pretty_slug():
     assert mobalytics._pretty("swift-affliction-ii") == "Swift Affliction II"
     assert mobalytics._pretty("unleash-2") == "Unleash"
