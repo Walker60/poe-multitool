@@ -80,6 +80,13 @@ def test_not_a_build_page_raises():
         mobalytics.find_document({"poe2State": {"apollo": {"graphqlV2": {"queries": []}}}})
 
 
+def test_parse_saved_page():
+    b = mobalytics.parse_html(FIXTURE.read_text(encoding="utf-8"))
+    assert b["slug"] == SLUG and b["url"].endswith(SLUG) and len(b["variants"]) == 4
+    assert mobalytics.looks_like_page(FIXTURE.read_text(encoding="utf-8"))
+    assert not mobalytics.looks_like_page("https://mobalytics.gg/poe-2/builds/x")
+
+
 def test_pretty_slug():
     assert mobalytics._pretty("swift-affliction-ii") == "Swift Affliction II"
     assert mobalytics._pretty("unleash-2") == "Unleash"

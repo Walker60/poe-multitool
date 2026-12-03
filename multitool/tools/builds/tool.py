@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QGuiApplication
-from PySide6.QtWidgets import (QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+from PySide6.QtWidgets import (QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget,
                                QListWidgetItem, QPushButton, QSlider, QVBoxLayout, QWidget)
 
 from multitool.tools.base import HotkeyAction, Tool
@@ -21,19 +21,20 @@ class _Signals(QObject):
 class _Job(QRunnable):
     closing = False           # set at shutdown: a late result is dropped, not emitted
 
-    def __init__(self, text: str, signals: _Signals):
+    def __init__(self, text: str, signals: _Signals, from_page: bool = False):
         super().__init__()
-        self.text, self.signals = text, signals
+        self.text, self.signals, self.from_page = text, signals, from_page
 
     def run(self):
         try:
-            build, error = mobalytics.load(self.text), ""
+            build = mobalytics.parse_html(self.text) if self.from_page else mobalytics.load(self.text)
+            error = ""
         except mobalytics.BuildError as e:
             build, error = None, str(e)
         except Exception as e:      # the page's data had a shape we don't know
             build, error = None, f"Couldn't read that build ({type(e).__name__}: {e})."
         if not _Job.closing:
-            self.signals.done.emit(self.text, build, error)
+            self.signals.done.emit("", build, error)
 
 
 class BuildsTool(Tool):
@@ -100,12 +101,34 @@ class BuildsTool(Tool):
         self.overlay.flash("Downloading build…")
         self.pool.start(_Job(text, self.signals))
 
+    def load_page(self, html: str):
+        """Load a build from a saved Mobalytics page (for when the site refuses direct downloads)."""
+        if not mobalytics.looks_like_page(html):
+            self._status("That isn't a saved Mobalytics build page.", error=True)
+            self.overlay.flash("That isn't a saved Mobalytics build page.")
+            return
+        self._busy += 1
+        self._status("Reading saved page…")
+        self.pool.start(_Job(html, self.signals, from_page=True))
+
+    def load_file(self):
+        path, _ = QFileDialog.getOpenFileName(None, "Saved Mobalytics build page", "",
+                                              "Web pages (*.html *.htm);;All files (*)")
+        if path:
+            try:
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    self.load_page(f.read())
+            except OSError as e:
+                self._status(f"Couldn't read that file ({e.strerror}).", error=True)
+
     def reload_build(self, slug: str):
         self.load_build(mobalytics.build_url(slug))
 
     def add_from_clipboard(self):
         text = QGuiApplication.clipboard().text()
-        if mobalytics.build_slug(text):
+        if mobalytics.looks_like_page(text):
+            self.load_page(text)
+        elif mobalytics.build_slug(text):
             self.load_build(text)
         else:
             self.overlay.flash("The clipboard doesn't hold a Mobalytics PoE2 build link.")
@@ -150,6 +173,18 @@ class BuildsTool(Tool):
         row.addWidget(self.url_edit, 1)
         row.addWidget(self.load_btn)
         v.addLayout(row)
+        alt = QHBoxLayout()
+        file_btn = QPushButton("Load saved page…")
+        file_btn.setToolTip("If Mobalytics refuses the download: open the guide in your browser, "
+                            "save it (Ctrl+S), then pick the file here.")
+        file_btn.clicked.connect(self.load_file)
+        clip_btn = QPushButton("Load page source from clipboard")
+        clip_btn.setToolTip("Browser: view-source, select all, copy; then press this.")
+        clip_btn.clicked.connect(self.add_from_clipboard)
+        alt.addWidget(file_btn)
+        alt.addWidget(clip_btn)
+        alt.addStretch(1)
+        v.addLayout(alt)
         self.status = QLabel()
         self.status.setWordWrap(True)
         v.addWidget(self.status)
@@ -236,7 +271,9 @@ class BuildsTool(Tool):
             f"<b>How to use:</b> press <b>{hk}</b> in game to show or hide the overlay. Pick a stage of the "
             "guide (for example “Act 3” or “Mid-Endgame”) at the top, and switch between its gear, skills, "
             "passives and notes. The ☰ menu switches builds, or adds one from a link on your clipboard. "
-            "Builds are saved, so they work offline. Use <b>Update</b> after the author changes the guide.")
+            "Builds are saved, so they work offline. Use <b>Update</b> after the author changes the guide.<br>"
+            "<b>If loading fails with an error 403</b> (the site refused the download): open the guide in your "
+            "browser, save the page (Ctrl+S) and use <b>Load saved page…</b>.")
 
     def settings_widget(self) -> QWidget | None:
         box = QGroupBox("Builds")
