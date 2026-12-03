@@ -141,6 +141,16 @@ def test_read_saved_page_without_build_data_explains_why():
     assert mobalytics.read_saved(stripped.encode()) == (stripped, mobalytics.NO_DATA_HINT)
 
 
+def test_page_source_with_raw_line_breaks_in_strings_still_loads():
+    html = FIXTURE.read_text(encoding="utf-8").replace("Iron Crown", "Iron\nCrown")
+    assert mobalytics.parse_html(html)["slug"] == SLUG
+
+
+def test_damaged_build_data_says_where():
+    with pytest.raises(mobalytics.BuildError, match="damaged near character"):
+        mobalytics.extract_state('<script>window.__PRELOADED_STATE__={"a":[1,2</script>')
+
+
 def test_pretty_slug():
     assert mobalytics._pretty("swift-affliction-ii") == "Swift Affliction II"
     assert mobalytics._pretty("unleash-2") == "Unleash"

@@ -83,12 +83,20 @@ def extract_state(html: str) -> dict:
     m = re.search(r"__PRELOADED_STATE__\s*=\s*", html)
     if not m:
         raise BuildError("That page doesn't contain build data (did the site layout change?).")
-    try:
-        state, _ = json.JSONDecoder().raw_decode(html[m.end():])
-    except ValueError:
-        state = None
+    text = html[m.end():]
+    state, problem = None, ""
+    # strict=False also accepts raw line breaks/tabs inside strings, which copying a page's
+    # source out of a browser (or re-saving it in an editor) can introduce
+    for strict in (True, False):
+        try:
+            state, _ = json.JSONDecoder(strict=strict).raw_decode(text)
+            break
+        except ValueError as e:
+            problem = f" (the data is damaged near character {m.end() + getattr(e, 'pos', 0):,}: {e.msg})" \
+                if hasattr(e, "msg") else ""
     if not isinstance(state, dict):
-        raise BuildError("Couldn't read the build data on that page.")
+        raise BuildError("Couldn't read the build data on that page" + problem +
+                         ". Copy the whole page source again, or save the page as “Webpage, HTML only”.")
     return state
 
 
