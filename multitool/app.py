@@ -123,6 +123,8 @@ class AppContext:
 
 
 def main() -> int:
+    # Qt WebEngine (the Builds tool's browser window, loaded on demand) needs this set first.
+    QApplication.setAttribute(Qt.AA_ShareOpenGLContexts)
     app = QApplication(sys.argv)
     app.setApplicationName("PoE MultiTool")
     app.setQuitOnLastWindowClosed(False)

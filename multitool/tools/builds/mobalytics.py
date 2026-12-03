@@ -39,6 +39,10 @@ class BuildError(Exception):
     pass
 
 
+class Refused(BuildError):
+    """The site declined a direct download (403/429); the page has to be opened in a browser."""
+
+
 def parse_link(text: str, allow_bare: bool = True) -> tuple[str, str] | None:
     """A build link -> (key, canonical url), or None.
 
@@ -72,7 +76,7 @@ def fetch_page(url: str, timeout: int = 25) -> str:
         if e.code == 404:
             raise BuildError("Mobalytics has no build at that address.")
         if e.code in (403, 429):
-            raise BuildError(f"Mobalytics refused the download ({e.code}). Open the guide in your browser, "
+            raise Refused(f"Mobalytics refused the download ({e.code}). Open the guide in your browser, "
                              "save the page (Ctrl+S) as “Webpage, HTML only” and use “Load saved page…”.")
         raise BuildError(f"Mobalytics returned an error ({e.code}).")
     except (urllib.error.URLError, TimeoutError, OSError) as e:
@@ -126,7 +130,24 @@ def parse_html(html: str) -> dict:
     doc = find_document(extract_state(html))
     m = re.search(r'<link[^>]*rel="canonical"[^>]*>', html)
     href = re.search(r'href="([^"]+)"', m.group(0)) if m else None
-    ref = parse_link(href.group(1), allow_bare=False) if href else None
+    return parse_document(doc, *_identify(doc, href.group(1) if href else ""))
+
+
+def parse_state(state_json: str, url: str) -> dict:
+    """Parse the page state captured from a page opened in the built-in browser window.
+
+    `url` is the address the page was opened at (or its canonical link)."""
+    try:
+        state = json.loads(state_json)
+    except ValueError:
+        raise BuildError("Couldn't read the build data on that page.")
+    doc = find_document(state if isinstance(state, dict) else {})
+    return parse_document(doc, *_identify(doc, url))
+
+
+def _identify(doc: dict, url: str) -> tuple[str, str]:
+    """(key, url) of a document: from the page's link if it names a build, else from the document."""
+    ref = parse_link(url, allow_bare=False) if url else None
     if ref is None:
         featured = ((doc.get("featured") or {}).get("slug") or "").strip()
         user = (((doc.get("author") or {}).get("user") or {}).get("username") or "").strip()
@@ -136,8 +157,8 @@ def parse_html(html: str) -> dict:
         elif user and named:
             ref = (f"{user}/{named}", profile_url(user, named))
         else:
-            raise BuildError("Couldn't tell which build that saved page is.")
-    return parse_document(doc, *ref)
+            raise BuildError("Couldn't tell which build that page is.")
+    return ref
 
 
 MHTML_HINT = ("That page was saved as a single file (.mhtml), which leaves out the build data. Save it "

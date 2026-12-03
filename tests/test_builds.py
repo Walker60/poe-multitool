@@ -151,6 +151,38 @@ def test_damaged_build_data_says_where():
         mobalytics.extract_state('<script>window.__PRELOADED_STATE__={"a":[1,2</script>')
 
 
+def test_parse_state_captured_in_the_browser_window():
+    state = mobalytics.extract_state(FIXTURE.read_text(encoding="utf-8"))
+    b = mobalytics.parse_state(json.dumps(state), f"https://mobalytics.gg/poe-2/builds/{SLUG}")
+    assert b["slug"] == SLUG and len(b["variants"]) == 4
+    # an address that isn't a build link (a redirect, say) falls back to the document's own name
+    assert mobalytics.parse_state(json.dumps(state), "https://mobalytics.gg/poe-2")["slug"] == SLUG
+    with pytest.raises(mobalytics.BuildError):
+        mobalytics.parse_state("not json", "")
+
+
+def test_refusal_is_its_own_error(monkeypatch):
+    import urllib.error
+
+    def refuse(*_a, **_k):
+        raise urllib.error.HTTPError("u", 429, "Too Many", {}, None)
+
+    monkeypatch.setattr(mobalytics.urllib.request, "urlopen", refuse)
+    with pytest.raises(mobalytics.Refused):
+        mobalytics.load("https://mobalytics.gg/poe-2/builds/x")
+
+
+def test_browser_window_only_loads_the_guides_site():
+    browser = pytest.importorskip("multitool.tools.builds.browser")
+    assert browser.allowed("https", "mobalytics.gg")
+    assert browser.allowed("https", "cdn.mobalytics.gg")
+    assert browser.allowed("https", "challenges.cloudflare.com")
+    assert browser.allowed("data", "")
+    assert not browser.allowed("https", "securepubads.g.doubleclick.net")
+    assert not browser.allowed("https", "notmobalytics.gg")
+    assert not browser.allowed("https", "mobalytics.gg.evil.example")
+
+
 def test_pretty_slug():
     assert mobalytics._pretty("swift-affliction-ii") == "Swift Affliction II"
     assert mobalytics._pretty("unleash-2") == "Unleash"

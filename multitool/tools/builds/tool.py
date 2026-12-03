@@ -15,26 +15,28 @@ from .store import BuildStore
 
 
 class _Signals(QObject):
-    done = Signal(str, object, str)       # request text, build, error
+    done = Signal(str, object, str, bool)       # build link (downloads only), build, error, refused
 
 
 class _Job(QRunnable):
     closing = False           # set at shutdown: a late result is dropped, not emitted
 
-    def __init__(self, text: str, signals: _Signals, from_page: bool = False):
+    def __init__(self, work, signals: _Signals, link: str = ""):
         super().__init__()
-        self.text, self.signals, self.from_page = text, signals, from_page
+        self.work, self.signals, self.link = work, signals, link
 
     def run(self):
+        refused = False
         try:
-            build = mobalytics.parse_html(self.text) if self.from_page else mobalytics.load(self.text)
-            error = ""
+            build, error = self.work(), ""
+        except mobalytics.Refused as e:
+            build, error, refused = None, str(e), True
         except mobalytics.BuildError as e:
             build, error = None, str(e)
         except Exception as e:      # the page's data had a shape we don't know
             build, error = None, f"Couldn't read that build ({type(e).__name__}: {e})."
         if not _Job.closing:
-            self.signals.done.emit("", build, error)
+            self.signals.done.emit(self.link, build, error, refused)
 
 
 class BuildsTool(Tool):
@@ -53,6 +55,7 @@ class BuildsTool(Tool):
         self.signals.done.connect(self._on_done)
         self.overlay = BuildsOverlay(self)
         self._page: QWidget | None = None
+        self._browser = None        # browser.PageWindow, made the first time it's needed
         self._busy = 0
         self._shut_down = False
         self.store.changed.connect(self._store_changed)
@@ -77,6 +80,9 @@ class BuildsTool(Tool):
         self.pool.clear()
         self.pool.waitForDone(2000)
         self.icons.shutdown()
+        if self._browser is not None:
+            self._browser.stop()
+            self._browser.deleteLater()
 
     def _on_setting(self, key: str):
         if key == "builds.opacity":
@@ -98,7 +104,7 @@ class BuildsTool(Tool):
         self._busy += 1
         self._status("Downloading build…")
         self.overlay.flash("Downloading build…")
-        self.pool.start(_Job(text, self.signals))
+        self.pool.start(_Job(lambda: mobalytics.load(text), self.signals, link=text))
 
     def load_page(self, html: str, problem: str = ""):
         """Load a build from a saved Mobalytics page (for when the site refuses direct downloads)."""
@@ -109,7 +115,36 @@ class BuildsTool(Tool):
             return
         self._busy += 1
         self._status("Reading saved page…")
-        self.pool.start(_Job(html, self.signals, from_page=True))
+        self.pool.start(_Job(lambda: mobalytics.parse_html(html), self.signals))
+
+    def _open_in_browser(self, link: str, refused_msg: str):
+        """The site refused the download: open the guide in the built-in browser window instead."""
+        ref = mobalytics.parse_link(link)
+        try:
+            if self._browser is None:
+                from .browser import PageWindow
+                self._browser = PageWindow()
+                self._browser.captured.connect(self._on_captured)
+                self._browser.cancelled.connect(self._on_browser_cancelled)
+        except ImportError:         # no Qt WebEngine: fall back to the saved-page instructions
+            self._status(refused_msg, error=True)
+            self.overlay.flash(refused_msg)
+            return
+        msg = ("Mobalytics refused the direct download, so the guide is opening in a browser window. "
+               "If it asks you to confirm you're human, do that there; the build loads by itself.")
+        self._status(msg)
+        self.overlay.flash("Opening the guide in a browser window…")
+        self._browser.open(ref[1] if ref else link)
+
+    def _on_captured(self, state: str, url: str):
+        self._busy += 1
+        self._status("Reading build…")
+        self.pool.start(_Job(lambda: mobalytics.parse_state(state, url), self.signals))
+
+    def _on_browser_cancelled(self):
+        msg = "The browser window was closed before the build loaded."
+        self._status(msg, error=True)
+        self.overlay.flash(msg)
 
     def load_file(self):
         path, _ = QFileDialog.getOpenFileName(None, "Saved Mobalytics build page", "",
@@ -140,8 +175,11 @@ class BuildsTool(Tool):
     def select_build(self, slug: str):
         self.store.set_active(slug)
 
-    def _on_done(self, _text: str, build, error: str):
+    def _on_done(self, link: str, build, error: str, refused: bool = False):
         self._busy = max(0, self._busy - 1)
+        if build is None and refused and link and not self._shut_down:
+            self._open_in_browser(link, error)
+            return
         if build is None:
             self._status(error, error=True)
             self.overlay.flash(error)
@@ -276,9 +314,10 @@ class BuildsTool(Tool):
             "guide (for example “Act 3” or “Mid-Endgame”) at the top, and switch between its gear, skills, "
             "passives and notes. The ☰ menu switches builds, or adds one from a link on your clipboard. "
             "Builds are saved, so they work offline. Use <b>Update</b> after the author changes the guide.<br>"
-            "<b>If loading fails with an error 403</b> (the site refused the download): open the guide in your "
-            "browser, save the page (Ctrl+S) with the file type <b>Webpage, HTML only</b>, and use "
-            "<b>Load saved page…</b>. Or press Ctrl+U on the guide, copy all of the source, and use "
+            "<b>If the site refuses the download</b>, the guide opens in a small browser window instead and "
+            "the build is read from it once it has loaded (confirm you're human there if the site asks). "
+            "You can also save the guide from your own browser (Ctrl+S, file type <b>Webpage, HTML only</b>) "
+            "and use <b>Load saved page…</b>, or copy its page source (Ctrl+U) and use "
             "<b>Load page source from clipboard</b>.")
 
     def settings_widget(self) -> QWidget | None:
