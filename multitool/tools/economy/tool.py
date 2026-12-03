@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QTimer, Signal
-from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (QComboBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QPushButton,
                                QSlider, QVBoxLayout, QWidget)
 
 from multitool.core import sendkeys
+from multitool.core.itemcopy import ItemCopier
 from multitool.tools.base import HotkeyAction, Tool
 
 from . import tradeapi
@@ -77,8 +77,7 @@ class EconomyTool(Tool):
         self.overlay = EconomyOverlay(self)
         self._pending_text = ""
         self._downloading = False
-        self._seq = 0
-        self._polls = 0
+        self.copier = ItemCopier()
         self._page: QWidget | None = None
         self._shut_down = False
         self.settings.changed.connect(self._on_setting)
@@ -136,24 +135,11 @@ class EconomyTool(Tool):
         if not sendkeys.game_is_foreground():
             self.overlay.toggle_visible()         # not in game: just show/hide the last result
             return
-        sendkeys.release_modifiers()
-        self._seq = sendkeys.clipboard_sequence()
-        self._polls = 0
-        if not sendkeys.ctrl_alt_chord("C"):
-            self.overlay.present()
-            self.overlay.show_message("Couldn't send keys to the game.", error=True)
-            return
-        QTimer.singleShot(40, self._poll_clipboard)
+        self.copier.copy(self.handle_text, self._copy_failed)
 
-    def _poll_clipboard(self):
-        if sendkeys.clipboard_sequence() != self._seq:
-            self.handle_text(QGuiApplication.clipboard().text())
-        elif self._polls < 20:
-            self._polls += 1
-            QTimer.singleShot(40, self._poll_clipboard)
-        else:
-            self.overlay.present()
-            self.overlay.show_message("No item copied. Hover an item in game and try again.", error=True)
+    def _copy_failed(self, message: str):
+        self.overlay.present()
+        self.overlay.show_message(message, error=True)
 
     def handle_text(self, text: str):
         if not self.data.ready:
