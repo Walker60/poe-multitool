@@ -172,6 +172,17 @@ def test_refusal_is_its_own_error(monkeypatch):
         mobalytics.load("https://mobalytics.gg/poe-2/builds/x")
 
 
+def test_browser_window_only_loads_the_guides_site():
+    browser = pytest.importorskip("multitool.tools.builds.browser")
+    assert browser.allowed("https", "mobalytics.gg")
+    assert browser.allowed("https", "cdn.mobalytics.gg")
+    assert browser.allowed("https", "challenges.cloudflare.com")
+    assert browser.allowed("data", "")
+    assert not browser.allowed("https", "securepubads.g.doubleclick.net")
+    assert not browser.allowed("https", "notmobalytics.gg")
+    assert not browser.allowed("https", "mobalytics.gg.evil.example")
+
+
 def test_pretty_slug():
     assert mobalytics._pretty("swift-affliction-ii") == "Swift Affliction II"
     assert mobalytics._pretty("unleash-2") == "Unleash"

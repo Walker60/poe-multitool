@@ -12,7 +12,8 @@ from __future__ import annotations
 import json
 
 from PySide6.QtCore import Qt, QTimer, QUrl, Signal
-from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineScript
+from PySide6.QtWebEngineCore import (QWebEnginePage, QWebEngineProfile, QWebEngineScript,
+                                     QWebEngineUrlRequestInterceptor)
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
@@ -39,6 +40,29 @@ _READ_JS = """
 """
 REVEAL_AFTER_MS = 12000     # show the window if the page is still loading by then
 
+# Only the guide's own site and Cloudflare (whose "confirm you're human" check the site may show)
+# are loaded; everything else (ad networks, trackers, embeds) is blocked.
+ALLOWED_HOSTS = ("mobalytics.gg", "cloudflare.com")
+
+
+def allowed(scheme: str, host: str) -> bool:
+    if scheme not in ("http", "https", "ws", "wss"):
+        return True             # data:, blob:, about: and the like stay inside the page
+    host = host.lower().rstrip(".")
+    return any(host == d or host.endswith("." + d) for d in ALLOWED_HOSTS)
+
+
+class _BlockOtherSites(QWebEngineUrlRequestInterceptor):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.blocked = 0
+
+    def interceptRequest(self, info):
+        url = info.requestUrl()
+        if not allowed(url.scheme(), url.host()):
+            self.blocked += 1
+            info.block(True)
+
 
 class PageWindow(QWidget):
     captured = Signal(str, str)      # page state (JSON), page url
@@ -61,6 +85,8 @@ class PageWindow(QWidget):
         store = paths.app_data_dir() / "browser"
         self.profile.setPersistentStoragePath(str(store))
         self.profile.setCachePath(str(store / "cache"))
+        self._filter = _BlockOtherSites(self.profile)
+        self.profile.setUrlRequestInterceptor(self._filter)
         script = QWebEngineScript()
         script.setName("multitool-capture")
         script.setSourceCode(_CAPTURE_JS)
