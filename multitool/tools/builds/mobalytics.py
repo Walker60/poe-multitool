@@ -93,6 +93,19 @@ def find_document(state: dict) -> dict:
     raise BuildError("That page isn't a build guide.")
 
 
+def parse_html(html: str) -> dict:
+    """Parse a build page that was saved from a browser (or its copied page source)."""
+    doc = find_document(extract_state(html))
+    slug = ((doc.get("featured") or {}).get("slug") or doc.get("slugifiedName") or "").strip()
+    m = re.search(r'rel="canonical"[^>]*href="[^"]*/poe-2/builds/([^"/?#]+)', html)
+    slug = (m.group(1) if m else slug) or "build"
+    return parse_document(doc, slug, build_url(slug))
+
+
+def looks_like_page(text: str) -> bool:
+    return "__PRELOADED_STATE__" in (text or "")
+
+
 def load(text: str) -> dict:
     """Fetch and parse the build named by a Mobalytics URL (or slug)."""
     slug = build_slug(text)

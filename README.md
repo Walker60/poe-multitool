@@ -30,7 +30,7 @@ A Windows companion app for Path of Exile with several tools behind one main win
 - Paste a [Mobalytics](https://mobalytics.gg/poe-2) build guide link (for example `https://mobalytics.gg/poe-2/builds/naviras-fracturing-varashta-league-starter`) on the tool's page and press **Load build**. The guide is read from the page itself and saved, so it works offline afterwards. **Update** re-downloads it after the author changes the guide.
 - Press the hotkey (default **Ctrl+Alt+B**) to show or hide the overlay. Pick a stage of the guide at the top (for example "Act 3" or "Mid-Endgame"), then switch between **Gear** (items, mods, base stats), **Skills** (gems with their supports), **Passives** (ascendancy and key nodes, point count) and **Notes** (the author's overview, strengths and weaknesses, and per-stage notes). Icons come from Mobalytics' CDN and are cached.
 - **☰ menu:** switch between saved builds, add a build from a link on your clipboard (handy in game), open the guide in your browser, or copy its Path of Building code.
-- Needs an internet connection only to load or update a build.
+- Needs an internet connection only to load or update a build. If Mobalytics refuses the download (error 403), open the guide in your browser, save the page (Ctrl+S) and use **Load saved page…**, or copy the page source and use **Load page source from clipboard**.
 
 ### Regex Builder (PoE2)
 - Four builders for the in-game search box: **Vendor**, **Waystone**, **Tablet** and **Relic**. Their options and generated strings follow [poe2.re](https://poe2.re/vendor):
