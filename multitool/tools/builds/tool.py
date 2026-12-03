@@ -113,7 +113,7 @@ class BuildsTool(Tool):
 
     def load_file(self):
         path, _ = QFileDialog.getOpenFileName(None, "Saved Mobalytics build page", "",
-                                              "Web pages (*.html *.htm *.mhtml *.mht);;All files (*)")
+                                              "Web pages or page source (*.html *.htm *.mhtml *.mht *.txt);;All files (*)")
         if path:
             try:
                 with open(path, "rb") as f:
@@ -180,7 +180,7 @@ class BuildsTool(Tool):
         alt = QHBoxLayout()
         file_btn = QPushButton("Load saved page…")
         file_btn.setToolTip("If Mobalytics refuses the download: open the guide in your browser, save it "
-                            "(Ctrl+S) as “Webpage, HTML only”, then pick the file here.")
+                            "(Ctrl+S) as “Webpage, HTML only”, then pick the file here. A page source (Ctrl+U) saved as a .txt file works too.")
         file_btn.clicked.connect(self.load_file)
         clip_btn = QPushButton("Load page source from clipboard")
         clip_btn.setToolTip("In the browser press Ctrl+U on the guide, then Ctrl+A and Ctrl+C; then press this.")
