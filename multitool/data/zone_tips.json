@@ -164,7 +164,8 @@
  "The Spires of Deshar": [
   "Boss Tor Gul spawns straight opposite the entrance: tag his checkpoint first.",
   "Sisters of Garukhan (+10% Lightning Res): G-shaped tile; clicking spawns lightning enemies on all platforms. Tag the Tor Gul checkpoint first, return after killing him if you passed it.",
-  "If Tor Gul is done and the Sisters weren't found, search back the other way."
+  "If Tor Gul is done and the Sisters weren't found, search back the other way.",
+  "Run away from the start. At a 50/50 split, take the checkpoint side."
  ],
  "The Dreadnought": [
   "Linear caravan layout with a weaving pattern: head opposite the entrance until the other end.",
@@ -194,7 +195,8 @@
  "Chimeral Wetlands": [
   "Xyclucean's arena (to Jiquani's Machinarium) always faces West; position varies. Don't assume which wall to hug.",
   "The Temple of Chaos is usually at the top of the zone, facing North.",
-  "Hug the outside wall until you find a target. If you find Xyclucean first, tag Machinarium's waypoint and come back for the Temple."
+  "Hug the outside wall until you find a target. If you find Xyclucean first, tag Machinarium's waypoint and come back for the Temple.",
+  "Open the map and look at where the mechanism is to work out where the next zone is."
  ],
  "Jiquani's Machinarium": [
   "Section 1: central room with Alva and two side rooms; the first Small Soul Core (opens the door beside Alva) is in one side room.",
@@ -221,7 +223,8 @@
  ],
  "Temple of Kopec": [
   "Triangle layout: the next-floor entrance is in one of three corners; check each corner on floor 1.",
-  "Floor 2: if an impassable rift splits the triangle and you cross it, the boss is in the direction you crossed; otherwise check the last two corners."
+  "Floor 2: if an impassable rift splits the triangle and you cross it, the boss is in the direction you crossed; otherwise check the last two corners.",
+  "Look for cracks in the ground coming from the middle."
  ],
  "Utzaal": [
   "Same place as The Drowned City in the past, usually easier without the Vault.",

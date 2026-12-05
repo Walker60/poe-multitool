@@ -22,20 +22,20 @@
     "Ogham Manor": 12
    },
    "end_level": 13,
-   "end_note": "Level 13 at end of Act 1 (14 if you want level 5 skill gems)."
+   "end_note": "Be level 12-14 at the end of Act 1 (14 if you want level 5 skill gems)."
   },
   "2": {
    "great": {
     "Buried Shrines": "Guaranteed magic packs on the bridges.",
     "Deshar": "Don't over-farm: about level 25 entering Deshar means you're killing too much.",
-    "The Spires of Deshar": "",
-    "The Dreadnought": "",
+    "The Spires of Deshar": "Be level 25 before entering.",
+    "The Dreadnought": "Be level 28.5 before the final boss: kill the magic pack, then checkpoint to waypoint (Ctrl + left-click) to reset the zone.",
     "Dreadnought Vanguard": ""
    },
    "low": {},
    "enter_level": {
     "Vastiri Outskirts": 13, "Mawdun Quarry": 14, "Mawdun Mine": 15, "Traitor's Passage": 16,
-    "The Halani Gates": 17, "Mastodon Badlands": 18, "The Bone Pits": 19, "Keth": 19,
+    "The Halani Gates": 17, "Mastodon Badlands": 18, "The Bone Pits": 19, "Keth": 19, "The Heart of Keth": 22,
     "The Lost City": 20, "Buried Shrines": 21, "Valley of the Titans": 22, "The Titan Grotto": 23,
     "Deshar": 24, "Path of Mourning": 25, "The Spires of Deshar": 25, "The Dreadnought": 26
    },
@@ -44,15 +44,15 @@
   },
   "3": {
    "great": {
-    "Azak Bog": "Big open area with a fire-res + rarity buff: clear, reset at checkpoint, repeat. One of the fastest XP spots in the campaign."
+    "Azak Bog": "Be level 35 before leaving. Find the flame ritual spot and respawn at the checkpoint for easy XP. Big open area with a fire-res + rarity buff: clear, reset at checkpoint, repeat. One of the fastest XP spots in the campaign."
    },
    "low": {},
    "enter_level": {},
    "milestones": {
-    "Sandswept Marsh": "Reach level 29 here (enter Act 3 at 28.5+).",
+    "Sandswept Marsh": "Be level 29 before leaving Sandswept Marsh (enter Act 3 at 28.5+).",
     "Jungle Ruins": "Be at least level 30 after Jungle Ruins + The Venom Crypts.",
     "The Venom Crypts": "Be at least level 30 after Jungle Ruins + The Venom Crypts.",
-    "Infested Barrens": "Reach level 31 by finishing Infested Barrens."
+    "Infested Barrens": "Reach level 31 by finishing Infested Barrens.", "Chimeral Wetlands": "Be level 32 before leaving Chimeral Wetlands."
    },
    "end_level": 41,
    "end_note": "Level 41 at end of Act 3. At level 32 the threshold grows to 5 levels. Behind? Farm Azak Bog."
@@ -64,7 +64,7 @@
    },
    "low": {},
    "enter_level": {
-    "Kedge Bay": 40, "Isle of Kin": 41, "Volcanic Warrens": 41, "Whakapanu Island": 42,
+    "Kedge Bay": 39, "Isle of Kin": 41, "Volcanic Warrens": 41, "Whakapanu Island": 42,
     "Singing Caverns": 42, "Abandoned Prison": 42, "Solitary Confinement": 42, "Shrike Island": 43,
     "Eye of Hinekora": 44, "Halls of the Dead": 44, "Arastas": 46, "The Excavation": 46,
     "Ngakanu": 47, "Heart of the Tribe": 47
