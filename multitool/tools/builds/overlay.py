@@ -183,12 +183,15 @@ class BuildsOverlay(OverlayWindow):
                 a.setCheckable(True)
                 a.setChecked(b["slug"] == store.active_slug)
                 a.triggered.connect(lambda _=False, s=b["slug"]: self.tool.select_build(s))
-        m.addAction("Add build from clipboard link", self.tool.add_from_clipboard)
+        m.addAction("Add build from clipboard (link or PoB code)", self.tool.add_from_clipboard)
         build = store.active()
         if build:
             m.addSeparator()
-            m.addAction("Update this build from Mobalytics", lambda: self.tool.reload_build(build["slug"]))
-            m.addAction("Open guide in browser", lambda: QDesktopServices.openUrl(QUrl(build["url"])))
+            web = bool(build["url"])        # builds imported from a PoB code have no page
+            m.addAction("Update this build from Mobalytics",
+                        lambda: self.tool.reload_build(build["slug"])).setEnabled(web)
+            m.addAction("Open guide in browser",
+                        lambda: QDesktopServices.openUrl(QUrl(build["url"]))).setEnabled(web)
             pob = m.addAction("Copy Path of Building code", self._copy_pob)
             pob.setEnabled(bool(build.get("pob")))
         m.addSeparator()
@@ -245,8 +248,8 @@ class BuildsOverlay(OverlayWindow):
         lay.setSpacing(6)
         build = self.tool.store.active()
         if not build:
-            lay.addWidget(_label("No build loaded yet. Paste a Mobalytics build link in MultiTool → Builds, "
-                                 "or copy one and use ☰ → Add build from clipboard link.", "Muted"))
+            lay.addWidget(_label("No build loaded yet. Paste a Mobalytics build link or Path of Building code in "
+                                 "MultiTool → Builds, or copy one and use ☰ → Add build from clipboard.", "Muted"))
         else:
             var = build["variants"][self.stage.currentIndex() if self.stage.currentIndex() >= 0 else 0]
             getattr(self, f"_tab_{self.tab}")(lay, build, var)

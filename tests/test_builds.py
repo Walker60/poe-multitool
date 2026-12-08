@@ -224,3 +224,149 @@ def test_store_fills_missing_fields(tmp_path):
 def test_store_keeps_a_parsed_build_unchanged(build, tmp_path):
     from multitool.tools.builds.store import normalize_build
     assert normalize_build(json.loads(json.dumps(build))) == build
+
+
+# ----- Path of Building codes -----
+POB_XML = """<?xml version="1.0" encoding="UTF-8"?>
+<PathOfBuilding2>
+\t<Build level="92" className="Ranger" ascendClassName="Deadeye" mainSocketGroup="2" targetVersion="0_1"/>
+\t<Tree activeSpec="2">
+\t\t<Spec title="Act 1" treeVersion="0_1" classId="2" ascendClassId="1" nodes="10,11,12"/>
+\t\t<Spec title="Endgame" treeVersion="0_1" classId="2" ascendClassId="1" nodes="10,11,12,13,14">
+\t\t\t<Sockets><Socket nodeId="26725" itemId="4"/><Socket nodeId="36634" itemId="0"/></Sockets>
+\t\t</Spec>
+\t</Tree>
+\t<Notes>^7Use ^xFF0000Lightning Arrow^7 to clear.
+- cap resistances first
+</Notes>
+\t<Skills activeSkillSet="2">
+\t\t<SkillSet id="1" title="Leveling">
+\t\t\t<Skill enabled="true"><Gem nameSpec="Lightning Arrow" level="3" skillId="LightningArrowPlayer" gemId="Metadata/Items/Gem/SkillGemLightningArrow"/></Skill>
+\t\t</SkillSet>
+\t\t<SkillSet id="2" title="Endgame">
+\t\t\t<Skill enabled="true"><Gem nameSpec="Herald of Thunder" level="20" skillId="HeraldOfThunderPlayer" gemId="Metadata/Items/Gem/SkillGemHeraldOfThunder"/></Skill>
+\t\t\t<Skill enabled="true">
+\t\t\t\t<Gem nameSpec="Lightning Arrow" level="20" skillId="LightningArrowPlayer" gemId="Metadata/Items/Gem/SkillGemLightningArrow"/>
+\t\t\t\t<Gem nameSpec="Fork" level="1" skillId="SupportForkPlayer" gemId="Metadata/Items/Gem/SupportGemFork"/>
+\t\t\t\t<Gem nameSpec="Pierce" level="1" skillId="SupportPiercePlayer" gemId="Metadata/Items/Gem/SupportGemPierce" enabled="false"/>
+\t\t\t</Skill>
+\t\t\t<Skill enabled="false"><Gem nameSpec="Disabled Skill" level="1" skillId="X" gemId="Y"/></Skill>
+\t\t</SkillSet>
+\t</Skills>
+\t<Items activeItemSet="1">
+\t\t<Item id="1">
+Rarity: RARE
+Storm Bite
+Expert Bombard Crossbow
+Unique ID: abc
+Item Level: 79
+Quality: 20
+Sockets: S S
+Rune: Iron Rune
+LevelReq: 67
+Implicits: 1
+{tags:attack}Grenade skills fire an additional projectile
+{crafted}+120 to Accuracy Rating
+{rune}20% increased Physical Damage
+\t\t<ModRange range="0.5" id="1"/></Item>
+\t\t<Item id="2">
+Rarity: UNIQUE
+Goldrim
+Feathered Tiara
+Evasion: 30
+Selected Variant: 2
+Implicits: 0
+{variant:1}+30% to all Elemental Resistances
+{variant:2}+40% to all Elemental Resistances
+10% increased Rarity of Items found
+</Item>
+\t\t<Item id="3">
+Rarity: MAGIC
+Hale Ultimate Life Flask of the Medic
+Implicits: 0
+Recover 50% more Life
+</Item>
+\t\t<Item id="4">
+Rarity: RARE
+Gloom Gaze
+Emerald
+Implicits: 0
++10% to Lightning Resistance
+</Item>
+\t\t<ItemSet id="1" title="">
+\t\t\t<Slot name="Helmet" itemId="2"/><Slot name="Weapon 1" itemId="1"/><Slot name="Flask 1" itemId="3"/>
+\t\t\t<Slot name="Gloves" itemId="0"/>
+\t\t</ItemSet>
+\t</Items>
+</PathOfBuilding2>
+"""
+
+
+def _pob_code(xml: str) -> str:
+    import base64
+    import zlib
+    return base64.urlsafe_b64encode(zlib.compress(xml.encode())).decode()
+
+
+def test_pob_code_detection():
+    from multitool.tools.builds import pob
+    assert pob.looks_like_code(_pob_code(POB_XML))
+    assert pob.looks_like_code("  " + _pob_code(POB_XML) + "\n")
+    for text in ("", "hello", "naviras-fracturing-varashta-league-starter", "https://mobalytics.gg/poe-2/builds/x",
+                 "A" * 200, _pob_code("<html>not a build</html>")):
+        assert not pob.looks_like_code(text)
+
+
+def test_pob_code_builds_one_stage_per_set():
+    from multitool.tools.builds import pob
+    b = pob.parse_code(_pob_code(POB_XML))
+    assert b["slug"].startswith("pob-") and b["url"] == "" and b["pob"] == _pob_code(POB_XML)
+    assert (b["class"], b["ascendancy"], b["name"]) == ("Ranger", "Deadeye", "Lightning Arrow Deadeye")
+    assert [v["title"] for v in b["variants"]] == ["Act 1", "Endgame"]
+    assert b["variants"][0]["passives"] == {"points": 3, "notables": [], "ascendancy": [], "jewels": 0}
+    assert b["variants"][1]["passives"]["points"] == 5 and b["variants"][1]["passives"]["jewels"] == 1
+    # one item set: both stages show it
+    assert b["variants"][0]["gear"] == b["variants"][1]["gear"]
+    assert b["overview"] == [{"t": "title", "text": "Notes"}, {"t": "p", "text": "Use Lightning Arrow to clear."},
+                             {"t": "li", "text": "cap resistances first"}]
+    json.dumps(b)
+
+
+def test_pob_items():
+    from multitool.tools.builds import pob
+    gear = pob.parse_code(_pob_code(POB_XML))["variants"][0]["gear"]
+    assert [(g["slot"], g["label"]) for g in gear] == [("helmet", "Helmet"), ("mainHand", "Weapon"),
+                                                        ("flask1", "Flask")]
+    helmet, weapon, flask = gear
+    assert helmet["name"] == "Goldrim · Feathered Tiara" and helmet["unique"]
+    assert helmet["mods"] == ["+40% to all Elemental Resistances", "10% increased Rarity of Items found"]
+    assert helmet["stats"] == ["Evasion: 30"]
+    assert weapon["name"] == "Storm Bite · Expert Bombard Crossbow" and not weapon["unique"]
+    assert weapon["level"] == "67" and weapon["runes"] == ["Iron Rune"]
+    assert weapon["mods"] == ["Grenade skills fire an additional projectile", "+120 to Accuracy Rating",
+                              "20% increased Physical Damage"]
+    assert flask["name"] == "Hale Ultimate Life Flask of the Medic" and flask["mods"] == ["Recover 50% more Life"]
+
+
+def test_pob_gems():
+    from multitool.tools.builds import pob
+    b = pob.parse_code(_pob_code(POB_XML))
+    assert [g["name"] for g in b["variants"][0]["gems"]] == ["Lightning Arrow"]
+    gems = b["variants"][1]["gems"]
+    assert [(g["name"], g["level"]) for g in gems] == [("Herald of Thunder", 20), ("Lightning Arrow", 20)]
+    assert [s["name"] for s in gems[1]["supports"]] == ["Fork"]
+
+
+def test_pob_rejects_poe1_and_junk():
+    from multitool.tools.builds import pob
+    with pytest.raises(mobalytics.BuildError, match="Path of Exile 1"):
+        pob.parse_code(_pob_code("<PathOfBuilding><Build/></PathOfBuilding>"))
+    with pytest.raises(mobalytics.BuildError, match="isn't a Path of Building code"):
+        pob.parse_code("not a code at all")
+
+
+def test_pob_build_survives_the_store(tmp_path):
+    from multitool.tools.builds import pob
+    from multitool.tools.builds.store import normalize_build
+    b = pob.parse_code(_pob_code(POB_XML))
+    assert normalize_build(json.loads(json.dumps(b))) == json.loads(json.dumps(b))
