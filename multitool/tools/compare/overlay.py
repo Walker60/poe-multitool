@@ -3,10 +3,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QPoint, QRect, Qt, QTimer, Signal
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QMenu, QPushButton,
                                QScrollArea, QSizeGrip, QToolButton, QVBoxLayout, QWidget)
+
+from multitool.ui.overlay import DragHeader, OverlayWindow
 
 from .stats import Comparison, ItemStats, Row, compare, slot_for
 
@@ -62,41 +63,12 @@ def _arrow(row: Row) -> str:
     return f"{row.old or '—'} → {row.new or '—'}"
 
 
-class _DragHeader(QWidget):
-    def __init__(self, overlay: "CompareOverlay"):
-        super().__init__(overlay)
-        self.overlay = overlay
-        self._drag: QPoint | None = None
-
-    def mousePressEvent(self, e):
-        if e.button() == Qt.LeftButton and not self.overlay.locked:
-            self._drag = e.globalPosition().toPoint() - self.overlay.frameGeometry().topLeft()
-
-    def mouseMoveEvent(self, e):
-        if self._drag is not None:
-            self.overlay.move(e.globalPosition().toPoint() - self._drag)
-
-    def mouseReleaseEvent(self, e):
-        if self._drag is not None:
-            self._drag = None
-            self.overlay.geometry_changed()
-
-
-class CompareOverlay(QWidget):
-    visibility_changed = Signal(bool)
-
+class CompareOverlay(OverlayWindow):
     def __init__(self, tool: "CompareTool"):
-        # Never takes focus, so the game keeps keyboard focus while you click here.
-        super().__init__(None, Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
-                         | Qt.WindowDoesNotAcceptFocus)
+        super().__init__(tool.settings, "compare", "Item Compare", min_size=(260, 180),
+                         default_geometry=("right", 380, 120, 340, 460), default_opacity=0.95,
+                         style=STYLE)
         self.tool = tool
-        self.settings = tool.settings
-        self.setAttribute(Qt.WA_TranslucentBackground)
-        self.setAttribute(Qt.WA_ShowWithoutActivating)
-        self.setWindowTitle("Item Compare")
-        self.setStyleSheet(STYLE)
-        self.setMinimumSize(260, 180)
-        self.locked = bool(self.settings.get("compare.locked"))
         self.item: ItemStats | None = None          # the hovered item being compared
         self.message = ("", False)                   # shown instead of a comparison
 
@@ -108,8 +80,7 @@ class CompareOverlay(QWidget):
         root.setContentsMargins(10, 8, 10, 6)
         root.setSpacing(6)
 
-        self.header = _DragHeader(self)
-        self.header.setCursor(Qt.SizeAllCursor)
+        self.header = DragHeader(self)
         h = QHBoxLayout(self.header)
         h.setContentsMargins(0, 0, 0, 0)
         h.setSpacing(2)
@@ -135,7 +106,8 @@ class CompareOverlay(QWidget):
 
         self.against = QComboBox()
         self.against.setFocusPolicy(Qt.NoFocus)
-        self.against.activated.connect(lambda _i: self._render())
+        self.against.activated.connect(self._against_chosen)
+        self._against_by_slot: dict[str, int] = {}     # slot key -> chosen saved index (rings)
         root.addWidget(self.against)
 
         self.scroll = QScrollArea()
@@ -157,111 +129,45 @@ class CompareOverlay(QWidget):
         foot.addWidget(self.grip, 0, Qt.AlignBottom | Qt.AlignRight)
         root.addLayout(foot)
 
-        self._save_timer = QTimer(self, singleShot=True, interval=400)
-        self._save_timer.timeout.connect(self._save_geometry)
-        self._footer_timer = QTimer(self, singleShot=True, interval=4000)
-        self._footer_timer.timeout.connect(lambda: self.footer.setText(""))
-        self._restore_geometry()
-        self.setWindowOpacity(float(self.settings.get("compare.opacity", 0.95)))
-        self._apply_lock()
-        self._render()
-
-    # ----- window plumbing -----
-    def _btn(self, text, tip, slot=None) -> QToolButton:
-        b = QToolButton()
-        b.setText(text)
-        b.setToolTip(tip)
-        b.setFocusPolicy(Qt.NoFocus)
-        b.setCursor(Qt.ArrowCursor)
-        if slot:
-            b.clicked.connect(slot)
-        return b
-
-    def _restore_geometry(self):
-        geo = self.settings.get("compare.geometry")
-        if geo and len(geo) == 4:
-            rect = QRect(*geo)
-            if any(s.availableGeometry().intersects(rect) for s in QGuiApplication.screens()):
-                self.setGeometry(rect)
-                return
-        screen = QGuiApplication.primaryScreen().availableGeometry()
-        self.setGeometry(screen.right() - 380, screen.top() + 120, 340, 460)
-
-    def geometry_changed(self):
-        self._save_timer.start()
-
-    def _save_geometry(self):
-        g = self.geometry()
-        self.settings.set("compare.geometry", [g.x(), g.y(), g.width(), g.height()])
-
-    def resizeEvent(self, e):
-        super().resizeEvent(e)
-        if self.isVisible():
-            self.geometry_changed()
-
-    def showEvent(self, e):
-        super().showEvent(e)
-        self.visibility_changed.emit(True)
-
-    def hideEvent(self, e):
-        super().hideEvent(e)
-        self.visibility_changed.emit(False)
-
-    def toggle_lock(self):
-        self.locked = not self.locked
-        self.settings.set("compare.locked", self.locked)
-        self._apply_lock()
-
-    def _apply_lock(self):
-        self.lock_btn.setChecked(self.locked)
-        self.lock_btn.setText("🔒" if self.locked else "🔓")
-        self.grip.setVisible(not self.locked)
-        self.header.setCursor(Qt.ArrowCursor if self.locked else Qt.SizeAllCursor)
-
-    def toggle_visible(self):
-        if self.isVisible():
-            self.hide()
-        else:
-            self.present()
-
-    def present(self):
-        self.show()
-        self.raise_()
-
-    def set_opacity(self, value: float):
-        self.setWindowOpacity(value)
-
-    def flash(self, message: str):
-        self.footer.setText(message)
-        self._footer_timer.start()
+        self.finish_setup()
+        self.refresh()
 
     # ----- what to show -----
     def show_message(self, text: str, error: bool = False):
         self.item = None
         self.message = (text, error)
         self.present()
-        self._render()
+        self.refresh()
 
     def show_item(self, item: ItemStats):
         self.item = item
         self.message = ("", False)
         self.present()
-        self._render()
+        self.refresh()
 
-    def refresh(self):
-        """Saved gear or the character changed: compare the shown item again."""
-        self._render()
-
-    def _candidates(self) -> list[ItemStats]:
+    def _candidates(self) -> list[tuple[int, ItemStats]]:
+        """(saved index, item) of what is equipped in the shown item's slot."""
         if self.item is None:
             return []
-        return self.tool.store.equipped(self.tool.character(), self.item.slot[0])
+        return self.tool.store.equipped_indexed(self.tool.character(), self.item.slot[0])
+
+    def _against_chosen(self, row: int):
+        cands = self._candidates()
+        if self.item is not None and 0 <= row < len(cands):
+            self._against_by_slot[self.item.slot[0]] = cands[row][0]
+        self.refresh()
+
+    def _chosen_row(self, cands: list[tuple[int, ItemStats]]) -> int:
+        want = self._against_by_slot.get(self.item.slot[0]) if self.item is not None else None
+        return next((row for row, (i, _) in enumerate(cands) if i == want), 0)
 
     def _equip_shown(self):
         if self.item is None:
             return
         cands = self._candidates()
-        replace = self.against.currentIndex() if len(cands) >= self.item.slot[2] else None
+        replace = None
+        if cands and len(cands) >= self.item.slot[2]:
+            replace = cands[self._chosen_row(cands)][0]        # the saved index, not the row
         self.tool.equip(self.item, replace)
 
     # ----- menu -----
@@ -294,18 +200,19 @@ class CompareOverlay(QWidget):
         m.addAction("Open MultiTool settings", self.tool.ctx.show_settings)
 
     # ----- content -----
-    def _render(self):
+    def refresh(self):
+        """Show the current item (or message) against the saved gear; also re-run when gear or the character changes."""
         host = QWidget(objectName="Content")
         lay = QVBoxLayout(host)
         lay.setContentsMargins(0, 0, 4, 0)
         lay.setSpacing(4)
         cands = self._candidates()
+        row = self._chosen_row(cands)
         self.against.blockSignals(True)
-        keep = self.against.currentIndex()
         self.against.clear()
-        for i, c in enumerate(cands):
-            self.against.addItem(f"vs {self.item.slot[1]} {i + 1}: {c.name}")
-        self.against.setCurrentIndex(keep if 0 <= keep < len(cands) else 0)
+        for n, (_, c) in enumerate(cands):
+            self.against.addItem(f"vs {self.item.slot[1]} {n + 1}: {c.name}")
+        self.against.setCurrentIndex(row)
         self.against.setVisible(len(cands) > 1)
         self.against.blockSignals(False)
         self.equip_btn.setVisible(self.item is not None)
@@ -316,7 +223,7 @@ class CompareOverlay(QWidget):
             self.sub.setText(self.tool.character())
             lay.addWidget(_label(text or self.tool.usage_text(), "Error" if error else "Muted"))
         else:
-            old = cands[self.against.currentIndex()] if cands else None
+            old = cands[row][1] if cands else None
             self._show_comparison(lay, self.item, old)
         lay.addStretch(1)
         old_w = self.scroll.takeWidget()

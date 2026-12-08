@@ -3,10 +3,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QPoint, QRect, Qt, QTimer, Signal
-from PySide6.QtGui import QAction, QActionGroup, QGuiApplication
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QAction, QActionGroup
 from PySide6.QtWidgets import (QCheckBox, QFrame, QHBoxLayout, QLabel, QMenu, QScrollArea,
                                QSizeGrip, QToolButton, QVBoxLayout, QWidget)
+
+from multitool.ui.overlay import DragHeader, OverlayWindow
 
 from . import xp
 from .richtext import to_qt_html
@@ -92,38 +94,12 @@ class _NoteRow(QLabel):
                            " border-radius:3px; font-size:11px; color:#c9ced6;")
 
 
-class _DragHeader(QWidget):
-    def __init__(self, overlay: "CampaignOverlay"):
-        super().__init__(overlay)
-        self.overlay = overlay
-        self._drag: QPoint | None = None
-
-    def mousePressEvent(self, e):
-        if e.button() == Qt.LeftButton and not self.overlay.locked:
-            self._drag = e.globalPosition().toPoint() - self.overlay.frameGeometry().topLeft()
-
-    def mouseMoveEvent(self, e):
-        if self._drag is not None:
-            self.overlay.move(e.globalPosition().toPoint() - self._drag)
-
-    def mouseReleaseEvent(self, e):
-        if self._drag is not None:
-            self._drag = None
-            self.overlay.geometry_changed()
-
-
-class CampaignOverlay(QWidget):
+class CampaignOverlay(OverlayWindow):
     def __init__(self, tool: "CampaignTool"):
-        super().__init__(None, Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
-                         | Qt.WindowDoesNotAcceptFocus)
+        super().__init__(tool.settings, "campaign", "Campaign Overlay", min_size=(260, 180),
+                         default_geometry=("right", 400, 120, 360, 460), default_opacity=0.92,
+                         style=STYLE)
         self.tool = tool
-        self.settings = tool.settings
-        self.setAttribute(Qt.WA_TranslucentBackground)
-        self.setAttribute(Qt.WA_ShowWithoutActivating)
-        self.setWindowTitle("Campaign Overlay")
-        self.setStyleSheet(STYLE)
-        self.setMinimumSize(260, 180)
-        self.locked = bool(self.settings.get("campaign.locked"))
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -134,8 +110,7 @@ class CampaignOverlay(QWidget):
         root.setSpacing(6)
 
         # Header
-        self.header = _DragHeader(self)
-        self.header.setCursor(Qt.SizeAllCursor)
+        self.header = DragHeader(self)
         h = QHBoxLayout(self.header)
         h.setContentsMargins(0, 0, 0, 0)
         h.setSpacing(2)
@@ -144,6 +119,7 @@ class CampaignOverlay(QWidget):
         self.title = QLabel(objectName="Title")
         self.title.setWordWrap(True)
         self.sub = QLabel(objectName="Sub")
+        self.sub.setTextFormat(Qt.RichText)
         self.sub.setWordWrap(True)
         titles.addWidget(self.title)
         titles.addWidget(self.sub)
@@ -193,65 +169,7 @@ class CampaignOverlay(QWidget):
         foot.addWidget(self.grip, 0, Qt.AlignBottom | Qt.AlignRight)
         root.addLayout(foot)
 
-        self._save_timer = QTimer(self, singleShot=True, interval=400)
-        self._save_timer.timeout.connect(self._save_geometry)
-        self._restore_geometry()
-        self.setWindowOpacity(float(self.settings.get("campaign.opacity", 0.92)))
-        self._apply_lock()
-
-    # ----- helpers -----
-    def _btn(self, text, tip, slot=None) -> QToolButton:
-        b = QToolButton()
-        b.setText(text)
-        b.setToolTip(tip)
-        b.setFocusPolicy(Qt.NoFocus)
-        b.setCursor(Qt.ArrowCursor)
-        if slot:
-            b.clicked.connect(slot)
-        return b
-
-    def _restore_geometry(self):
-        geo = self.settings.get("campaign.geometry")
-        screen = QGuiApplication.primaryScreen().availableGeometry()
-        if geo and len(geo) == 4:
-            rect = QRect(*geo)
-            if any(s.availableGeometry().intersects(rect) for s in QGuiApplication.screens()):
-                self.setGeometry(rect)
-                return
-        self.setGeometry(screen.right() - 400, screen.top() + 120, 360, 460)
-
-    def geometry_changed(self):
-        self._save_timer.start()
-
-    def _save_geometry(self):
-        g = self.geometry()
-        self.settings.set("campaign.geometry", [g.x(), g.y(), g.width(), g.height()])
-
-    def resizeEvent(self, e):
-        super().resizeEvent(e)
-        if self.isVisible():
-            self.geometry_changed()
-
-    def toggle_lock(self):
-        self.locked = not self.locked
-        self.settings.set("campaign.locked", self.locked)
-        self._apply_lock()
-
-    def _apply_lock(self):
-        self.lock_btn.setChecked(self.locked)
-        self.lock_btn.setText("🔒" if self.locked else "🔓")
-        self.grip.setVisible(not self.locked)
-        self.header.setCursor(Qt.ArrowCursor if self.locked else Qt.SizeAllCursor)
-
-    def toggle_visible(self):
-        if self.isVisible():
-            self.hide()
-        else:
-            self.show()
-            self.raise_()
-
-    def set_opacity(self, value: float):
-        self.setWindowOpacity(value)
+        self.finish_setup()
 
     # ----- menu -----
     def _toggle_opt(self, key: str, checked: bool):
@@ -261,6 +179,18 @@ class CampaignOverlay(QWidget):
     def _build_menu(self):
         m = self.menu
         m.clear()
+        self._add_option_actions(m)
+        m.addSeparator()
+        if self.tool.guide:
+            self._add_jump_menu(m.addMenu("Jump to zone"))
+        self._add_profile_menu(m.addMenu("Progress profile"))
+        m.addAction("Mark this zone complete", self.tool.complete_current)
+        m.addAction("Reset progress for this profile…", self.tool.confirm_reset)
+        m.addSeparator()
+        m.addAction("Show / hide layout guide", self.tool.layout.toggle_visible)
+        m.addAction("Open MultiTool settings", self.tool.open_settings)
+
+    def _add_option_actions(self, m):
         for key, label in (("hide_optional", "Hide optional steps (Alt run)"),
                            ("hide_done", "Hide completed steps"),
                            ("show_cues", "Show visual cues"),
@@ -269,27 +199,25 @@ class CampaignOverlay(QWidget):
             a.setChecked(bool(self.settings.get(f"campaign.{key}")))
             a.toggled.connect(lambda c, k=key: self._toggle_opt(k, c))
             m.addAction(a)
-        m.addSeparator()
 
-        guide = self.tool.guide
-        if guide:
-            jump = m.addMenu("Jump to zone")
-            for act, act_name in guide.acts():
-                sub = jump.addMenu(act_name)
-                for s in guide.sections:
-                    if s.act != act:
-                        continue
-                    done = self.tool.tracker.section_complete(s) if self.tool.tracker else False
-                    a = sub.addAction(("✓ " if done else "   ") + s.title)
-                    if self.tool.tracker and s.index == self.tool.tracker.cursor:
-                        f = a.font()
-                        f.setBold(True)
-                        a.setFont(f)
-                    a.triggered.connect(lambda _=False, i=s.index: self.tool.jump(i))
+    def _add_jump_menu(self, jump):
+        tracker = self.tool.tracker
+        for act, act_name in self.tool.guide.acts():
+            sub = jump.addMenu(act_name)
+            for s in self.tool.guide.sections:
+                if s.act != act:
+                    continue
+                done = tracker.section_complete(s) if tracker else False
+                a = sub.addAction(("✓ " if done else "   ") + s.title)
+                if tracker and s.index == tracker.cursor:
+                    f = a.font()
+                    f.setBold(True)
+                    a.setFont(f)
+                a.triggered.connect(lambda _=False, i=s.index: self.tool.jump(i))
 
-        prof = m.addMenu("Progress profile")
+    def _add_profile_menu(self, prof):
         group = QActionGroup(prof)
-        auto = prof.addAction("Follow character from game log", )
+        auto = prof.addAction("Follow character from game log")
         auto.setCheckable(True)
         auto.setChecked(not self.settings.get("campaign.profile"))
         auto.triggered.connect(lambda: self.tool.set_profile(""))
@@ -301,11 +229,6 @@ class CampaignOverlay(QWidget):
             a.setChecked(self.settings.get("campaign.profile") == name)
             a.triggered.connect(lambda _=False, n=name: self.tool.set_profile(n))
             group.addAction(a)
-        m.addAction("Mark this zone complete", self.tool.complete_current)
-        m.addAction("Reset progress for this profile…", self.tool.confirm_reset)
-        m.addSeparator()
-        m.addAction("Show / hide layout guide", self.tool.layout.toggle_visible)
-        m.addAction("Open MultiTool settings", self.tool.open_settings)
 
     # ----- content -----
     def show_message(self, title: str, text: str):
@@ -342,7 +265,6 @@ class CampaignOverlay(QWidget):
         if off_guide:
             bits.append(f"<span style='color:#e8b45a'>You are in {off_guide} (not in guide)</span>")
         self.sub.setText("  ·  ".join(bits))
-        self.sub.setTextFormat(Qt.RichText)
 
         self._render_xp(area_level, area_from_log, char_name, char_level)
         self._render_badge(xp_zone, zone_xp, act_end_note, char_level)

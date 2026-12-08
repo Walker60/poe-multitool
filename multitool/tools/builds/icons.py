@@ -12,6 +12,7 @@ from multitool.core import paths
 
 HOSTS = {"cdn.mobalytics.gg"}       # only ever download from here
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) MultiTool/0.1"
+MAX_BYTES = 2_000_000                # an icon bigger than this is not an icon
 
 
 class _Fetch(QRunnable):
@@ -25,8 +26,14 @@ class _Fetch(QRunnable):
             try:
                 req = urllib.request.Request(self.url, headers={"User-Agent": USER_AGENT})
                 with urllib.request.urlopen(req, timeout=10) as r:
-                    data = r.read(2_000_000)
-                self.cache.file(self.url).write_bytes(data)
+                    ctype = r.headers.get("Content-Type", "")
+                    data = r.read(MAX_BYTES + 1)
+                if len(data) > MAX_BYTES or ctype.startswith("text/"):
+                    raise ValueError("not an icon")      # too big, or an HTML error page
+                f = self.cache.file(self.url)
+                tmp = f.with_suffix(".part")
+                tmp.write_bytes(data)
+                tmp.replace(f)                           # never leave a half-written icon
                 ok = True
             except Exception:
                 pass
@@ -67,7 +74,11 @@ class IconCache(QObject):
             if not pm.isNull():
                 self._mem[url] = pm
                 return pm
-            self._failed.add(url)            # a format Qt can't read
+            self._failed.add(url)            # a format Qt can't read: drop it so a later run retries
+            try:
+                f.unlink()
+            except OSError:
+                pass
             return None
         if url not in self._pending:
             self._pending.add(url)

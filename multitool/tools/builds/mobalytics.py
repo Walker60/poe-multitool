@@ -331,6 +331,57 @@ def _passives(pt: dict) -> dict:
             "jewels": len((pt or {}).get("jewels") or [])}
 
 
+def _overview(widgets: dict) -> list[dict]:
+    """The author's overview, strengths and weaknesses, as titled rich-text blocks."""
+    overview: list[dict] = []
+
+    def add(title: str, blocks: list[dict]):
+        if blocks:
+            overview.append({"t": "title", "text": title})
+            overview.extend(blocks)
+
+    for w in widgets.values():
+        d = w.get("data") or {}
+        kind = w.get("__typename", "")
+        if kind.endswith("RichTextSimplifiedV2"):
+            add(d.get("title") or "", richtext(d.get("simplifiedContent")))
+        elif kind.endswith("StrengthsAndWeaknessesV1"):
+            for key, title in (("strengths", "Strengths"), ("weaknesses", "Weaknesses")):
+                add(title, richtext(d.get(key)))
+    return overview
+
+
+_NOTE_WIDGETS = (("EquipmentV1", "equipment", "descriptionPoeEquipment"),
+                 ("SkillGemsV1", "gems", "descriptionPoeSkillGems"),
+                 ("PassiveTreeV1", "tree", "descriptionPoe2PassiveTree"))
+
+
+def _variant_notes(var: dict, widgets: dict) -> dict:
+    notes = {"equipment": [], "gems": [], "tree": []}
+    for cid in var.get("childrenIds") or []:
+        w = widgets.get(cid) or {}
+        d, kind = w.get("data") or {}, w.get("__typename", "")
+        for suffix, key, field in _NOTE_WIDGETS:
+            if kind.endswith(suffix):
+                notes[key] = richtext(d.get(field))
+                break
+    return notes
+
+
+def _variants(widgets: dict, by_id: dict, names: dict) -> list[dict]:
+    variants = []
+    cv = next((w for w in widgets.values() if w.get("__typename", "").endswith("ContentVariantsV1")), None)
+    for var in ((cv or {}).get("data") or {}).get("childrenVariants") or []:
+        built = by_id.get(var.get("id")) or {}
+        variants.append({"id": var.get("id") or "", "title": var.get("title") or "Build",
+                         "description": richtext(var.get("description")),
+                         "gear": _equipment(built.get("equipment") or {}),
+                         "gems": _gems(built.get("skillGems") or {}, names),
+                         "passives": _passives(built.get("passiveTree") or {}),
+                         "notes": _variant_notes(var, widgets)})
+    return variants
+
+
 def parse_document(doc: dict, slug: str, url: str) -> dict:
     names = _names(doc)
     widgets = {w["id"]: w for w in doc.get("content") or [] if isinstance(w, dict) and "id" in w}
@@ -340,41 +391,8 @@ def parse_document(doc: dict, slug: str, url: str) -> dict:
         tags.setdefault(t.get("groupSlug", ""), []).append(t.get("name", ""))
     by_id = {v.get("id"): v for v in (data.get("buildVariants") or {}).get("values") or []}
 
-    overview: list[dict] = []
-    for w in widgets.values():
-        d = w.get("data") or {}
-        kind = w.get("__typename", "")
-        if kind.endswith("RichTextSimplifiedV2"):
-            blocks = richtext(d.get("simplifiedContent"))
-            if blocks:
-                overview.append({"t": "title", "text": d.get("title") or ""})
-                overview += blocks
-        elif kind.endswith("StrengthsAndWeaknessesV1"):
-            for key, title in (("strengths", "Strengths"), ("weaknesses", "Weaknesses")):
-                blocks = richtext(d.get(key))
-                if blocks:
-                    overview.append({"t": "title", "text": title})
-                    overview += blocks
-
-    variants = []
-    cv = next((w for w in widgets.values() if w.get("__typename", "").endswith("ContentVariantsV1")), None)
-    for var in ((cv or {}).get("data") or {}).get("childrenVariants") or []:
-        built = by_id.get(var.get("id")) or {}
-        notes = {"equipment": [], "gems": [], "tree": []}
-        for cid in var.get("childrenIds") or []:
-            w = widgets.get(cid) or {}
-            d, kind = w.get("data") or {}, w.get("__typename", "")
-            if kind.endswith("EquipmentV1"):
-                notes["equipment"] = richtext(d.get("descriptionPoeEquipment"))
-            elif kind.endswith("SkillGemsV1"):
-                notes["gems"] = richtext(d.get("descriptionPoeSkillGems"))
-            elif kind.endswith("PassiveTreeV1"):
-                notes["tree"] = richtext(d.get("descriptionPoe2PassiveTree"))
-        variants.append({"id": var.get("id") or "", "title": var.get("title") or "Build",
-                         "description": richtext(var.get("description")),
-                         "gear": _equipment(built.get("equipment") or {}),
-                         "gems": _gems(built.get("skillGems") or {}, names),
-                         "passives": _passives(built.get("passiveTree") or {}), "notes": notes})
+    overview = _overview(widgets)
+    variants = _variants(widgets, by_id, names)
     if not variants:
         raise BuildError("This guide has no build variants to show.")
 

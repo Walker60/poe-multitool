@@ -1,8 +1,9 @@
 """Map an entered zone to the right guide section.
 
 The guide lists zone *visits* in order and towns appear many times, so we keep
-a cursor (the section currently shown) and pick the first matching visit at or
-after it that still has unchecked steps.
+a cursor (the section currently shown). Re-entering the cursor's zone stays put;
+otherwise we pick the first later visit with unchecked steps, and look back only
+when the zone has no later visit.
 """
 from __future__ import annotations
 
@@ -29,7 +30,9 @@ class Tracker:
         return self.guide.sections[self.cursor]
 
     def section_complete(self, s: Section) -> bool:
-        steps = s.steps
+        """All required steps are checked. Optional steps don't count (people who hide them
+        never tick them), unless a section has nothing but optional steps."""
+        steps = [st for st in s.steps if not st.optional] or s.steps
         return bool(steps) and all(self.is_done(st.id) for st in steps)
 
     def candidates(self, zone_name: str, act: int | None = None) -> list[int]:
@@ -48,15 +51,17 @@ class Tracker:
             self.off_guide_zone = zone_name
             return None
         self.off_guide_zone = None
-        if self.cursor in cands and not self.section_complete(self.current):
-            return self.current  # re-entering the zone we're already on
-        after = [i for i in cands if i >= self.cursor]
-        pick = next((i for i in after if not self.section_complete(self.guide.sections[i])), None)
-        if pick is None:
-            # Everything ahead is done: earlier unchecked visit (e.g. skipped), else next/nearest.
-            pick = next((i for i in cands if not self.section_complete(self.guide.sections[i])), None)
-        if pick is None:
-            pick = after[0] if after else min(cands, key=lambda i: abs(i - self.cursor))
+        if self.cursor in cands:
+            return self.current  # re-entering the zone we're on (portal, death), done or not
+        done = lambda i: self.section_complete(self.guide.sections[i])
+        after = [i for i in cands if i > self.cursor]
+        before = [i for i in cands if i < self.cursor]
+        if after:
+            # The next unfinished visit ahead, else the next visit ahead.
+            pick = next((i for i in after if not done(i)), after[0])
+        else:
+            # No visit ahead: an earlier unchecked visit (e.g. skipped), else the latest one.
+            pick = next((i for i in before if not done(i)), before[-1])
         self.cursor = pick
         return self.current
 

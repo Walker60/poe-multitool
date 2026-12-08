@@ -9,6 +9,57 @@ from PySide6.QtCore import QObject, Signal
 from multitool.core import paths
 
 
+_BUILD_DEFAULTS = {"url": "", "name": "", "author": "", "class": "", "ascendancy": "", "tags": [],
+                   "updated": "", "fetched": 0, "overview": [], "pob": ""}
+_VARIANT_DEFAULTS = {"id": "", "title": "Build", "description": [], "gear": [], "gems": [],
+                     "passives": {"points": 0, "notables": [], "ascendancy": [], "jewels": 0},
+                     "notes": {"equipment": [], "gems": [], "tree": []}}
+_GEAR_DEFAULTS = {"slot": "", "label": "", "name": "", "unique": False, "icon": "", "mods": [],
+                  "stats": [], "level": "", "runes": []}
+_GEM_DEFAULTS = {"name": "", "level": 0, "icon": "", "supports": []}
+_NODE_DEFAULTS = {"name": "", "kind": "", "icon": ""}
+
+
+def _with_defaults(d: dict, defaults: dict) -> dict:
+    """Fill keys a damaged or hand-edited file lacks (or has with the wrong type)."""
+    out = dict(d)
+    for k, v in defaults.items():
+        cur = out.get(k)
+        if cur is None or (isinstance(v, (list, dict)) and not isinstance(cur, type(v))):
+            out[k] = json.loads(json.dumps(v))      # a fresh copy of the default
+    return out
+
+
+def _list_of(items, defaults: dict) -> list[dict]:
+    return [_with_defaults(i, defaults) for i in items if isinstance(i, dict)] if isinstance(items, list) else []
+
+
+def _normalize_variant(v: dict) -> dict:
+    v = _with_defaults(v, _VARIANT_DEFAULTS)
+    v["gear"] = _list_of(v["gear"], _GEAR_DEFAULTS)
+    v["gems"] = [dict(g, supports=_list_of(g["supports"], {"name": "", "icon": ""}))
+                 for g in _list_of(v["gems"], _GEM_DEFAULTS)]
+    pas = _with_defaults(v["passives"], _VARIANT_DEFAULTS["passives"])
+    pas["notables"] = _list_of(pas["notables"], _NODE_DEFAULTS)
+    pas["ascendancy"] = _list_of(pas["ascendancy"], _NODE_DEFAULTS)
+    v["passives"] = pas
+    v["notes"] = _with_defaults(v["notes"], _VARIANT_DEFAULTS["notes"])
+    return v
+
+
+def normalize_build(b) -> dict | None:
+    """A saved build the overlay can render, or None if it is unusable."""
+    if not isinstance(b, dict) or not isinstance(b.get("slug"), str) or not b["slug"]:
+        return None
+    variants = [_normalize_variant(v) for v in b.get("variants") or []
+                if isinstance(v, dict)] if isinstance(b.get("variants"), list) else []
+    if not variants:
+        return None
+    out = _with_defaults(b, _BUILD_DEFAULTS)
+    out["variants"] = variants
+    return out
+
+
 class BuildStore(QObject):
     changed = Signal()
 
@@ -20,11 +71,11 @@ class BuildStore(QObject):
         self.variants: dict[str, str] = {}      # slug -> variant id last shown
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
-            self.builds = [b for b in data.get("builds", [])
-                           if isinstance(b, dict) and b.get("slug") and b.get("variants")]
-            self.active_slug = data.get("active", "")
+            self.builds = [b for b in map(normalize_build, data.get("builds", [])) if b]
+            active = data.get("active", "")
+            self.active_slug = active if isinstance(active, str) else ""
             self.variants = {k: v for k, v in data.get("variants", {}).items() if isinstance(v, str)}
-        except (OSError, ValueError, AttributeError):
+        except (OSError, ValueError, AttributeError, TypeError):
             pass
         if self.active_slug not in {b["slug"] for b in self.builds}:
             self.active_slug = self.builds[0]["slug"] if self.builds else ""

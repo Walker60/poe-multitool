@@ -4,7 +4,7 @@ from __future__ import annotations
 from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import (QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget,
-                               QListWidgetItem, QPushButton, QSlider, QVBoxLayout, QWidget)
+                               QListWidgetItem, QPushButton, QVBoxLayout, QWidget)
 
 from multitool.tools.base import HotkeyAction, Tool
 
@@ -56,7 +56,6 @@ class BuildsTool(Tool):
         self.overlay = BuildsOverlay(self)
         self._page: QWidget | None = None
         self._browser = None        # browser.PageWindow, made the first time it's needed
-        self._busy = 0
         self._shut_down = False
         self.store.changed.connect(self._store_changed)
         self.settings.changed.connect(self._on_setting)
@@ -64,13 +63,6 @@ class BuildsTool(Tool):
     # ----- Tool interface -----
     def hotkey_actions(self):
         return [HotkeyAction("builds_toggle", "Show / hide build overlay", self.overlay.toggle_visible)]
-
-    def open_page(self):
-        win = self.ctx.window
-        win.nav.setCurrentRow(self.ctx.tools.index(self))
-        win.showNormal()
-        win.raise_()
-        win.activateWindow()
 
     def shutdown(self):
         if self._shut_down:
@@ -101,7 +93,6 @@ class BuildsTool(Tool):
             self._status("That doesn't look like a Mobalytics PoE2 build link "
                          "(mobalytics.gg/poe-2/builds/…).", error=True)
             return
-        self._busy += 1
         self._status("Downloading build…")
         self.overlay.flash("Downloading build…")
         self.pool.start(_Job(lambda: mobalytics.load(text), self.signals, link=text))
@@ -113,7 +104,6 @@ class BuildsTool(Tool):
             self._status(msg, error=True)
             self.overlay.flash(msg)
             return
-        self._busy += 1
         self._status("Reading saved page…")
         self.pool.start(_Job(lambda: mobalytics.parse_html(html), self.signals))
 
@@ -130,6 +120,11 @@ class BuildsTool(Tool):
             self._status(refused_msg, error=True)
             self.overlay.flash(refused_msg)
             return
+        if self._browser.busy:      # don't silently drop the guide that is still opening
+            msg = "Another guide is still opening in the browser window. Finish or close it first."
+            self._status(msg, error=True)
+            self.overlay.flash(msg)
+            return
         msg = ("Mobalytics refused the direct download, so the guide is opening in a browser window. "
                "If it asks you to confirm you're human, do that there; the build loads by itself.")
         self._status(msg)
@@ -137,7 +132,6 @@ class BuildsTool(Tool):
         self._browser.open(ref[1] if ref else link)
 
     def _on_captured(self, state: str, url: str):
-        self._busy += 1
         self._status("Reading build…")
         self.pool.start(_Job(lambda: mobalytics.parse_state(state, url), self.signals))
 
@@ -176,7 +170,6 @@ class BuildsTool(Tool):
         self.store.set_active(slug)
 
     def _on_done(self, link: str, build, error: str, refused: bool = False):
-        self._busy = max(0, self._busy - 1)
         if build is None and refused and link and not self._shut_down:
             self._open_in_browser(link, error)
             return
@@ -323,9 +316,5 @@ class BuildsTool(Tool):
     def settings_widget(self) -> QWidget | None:
         box = QGroupBox("Builds")
         form = QFormLayout(box)
-        slider = QSlider(Qt.Horizontal)
-        slider.setRange(30, 100)
-        slider.setValue(int(float(self.settings.get("builds.opacity", 0.95)) * 100))
-        slider.valueChanged.connect(lambda v: self.settings.set("builds.opacity", v / 100))
-        form.addRow("Overlay opacity", slider)
+        form.addRow("Overlay opacity", self.opacity_slider("builds", 0.95))
         return box

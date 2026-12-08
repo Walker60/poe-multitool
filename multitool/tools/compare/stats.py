@@ -21,6 +21,9 @@ PROPERTIES = [
     ("Critical Hit Chance", "%", 2), ("Attacks per Second", "", 2), ("Reload Time", "s", 2),
 ]
 LOWER_IS_BETTER = {"Reload Time"}
+# Modifiers where a bigger number is worse for you (coloured as a loss when they grow).
+LOWER_IS_BETTER_MODS = re.compile(
+    r"\bincreased\b.*\b(?:Cost|Costs|Attribute Requirements|Charges used)\b", re.IGNORECASE)
 PROPERTY_ALIASES = {"Evasion": "Evasion Rating", "Chance to Block": "Block chance",
                     "Critical Strike Chance": "Critical Hit Chance"}
 _PROP_NAMES = [p for p, _, _ in PROPERTIES] + list(PROPERTY_ALIASES)
@@ -198,14 +201,16 @@ def _dps_rows(new: ItemStats, old: ItemStats | None) -> list[Row]:
     nd = new.dps()
     if nd is None:
         return []
-    od = old.dps() if old is not None else None
+    has_old = old is not None
+    # An equipped item without attack damage (e.g. a wand against a bow) counts as 0 DPS.
+    od = (old.dps() if has_old else None) or {}
     rows = []
     for key in ("Total", "Physical", "Elemental", "Chaos"):
-        n, o = nd[key], (od[key] if od else 0.0)
+        n, o = nd[key], od.get(key, 0.0)
         if key != "Total" and not n and not o:
             continue
-        rows.append(Row(label=f"{key} DPS", old=fmt(o) if od else "", new=fmt(n), delta=n - o,
-                        change=signed(n - o) + _percent(o, n) if od else ""))
+        rows.append(Row(label=f"{key} DPS", old=fmt(o) if has_old else "", new=fmt(n), delta=n - o,
+                        change=signed(n - o) + _percent(o, n) if has_old else ""))
     return rows
 
 
@@ -238,7 +243,8 @@ def _mod_rows(new: ItemStats, old: ItemStats | None) -> tuple[list[Row], int]:
             continue
         rows.append(Row(label=_fill(template, diff, sign=True),
                         old="–".join(fmt(v) for v in o) if o else "",
-                        new="–".join(fmt(v) for v in n) if n else "", delta=sum(diff)))
+                        new="–".join(fmt(v) for v in n) if n else "",
+                        delta=-sum(diff) if LOWER_IS_BETTER_MODS.search(template) else sum(diff)))
     rows.sort(key=lambda r: r.delta < 0)     # gains first, then losses (stable: item order kept)
     return rows, unchanged
 
