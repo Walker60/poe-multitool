@@ -10,9 +10,28 @@ from __future__ import annotations
 
 from PySide6.QtCore import QPoint, QRect, Qt, QTimer, Signal
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtWidgets import QLabel, QSizeGrip, QToolButton, QWidget
+from PySide6.QtWidgets import QInputDialog, QLabel, QLineEdit, QSizeGrip, QToolButton, QWidget
 
 SAVE_GEOMETRY_MS = 400
+
+
+def ask_text(parent: QWidget | None, title: str, label: str, text: str = "") -> tuple[str, bool]:
+    """QInputDialog.getText that stays above the always-on-top overlays.
+
+    A plain dialog opened from an overlay lands behind it, where it can't be clicked."""
+    dlg = QInputDialog(parent)
+    dlg.setWindowFlag(Qt.WindowStaysOnTopHint, True)
+    dlg.setWindowTitle(title)
+    dlg.setLabelText(label)
+    dlg.setTextEchoMode(QLineEdit.Normal)
+    dlg.setTextValue(text)
+    dlg.show()
+    dlg.raise_()
+    dlg.activateWindow()
+    ok = dlg.exec() == QInputDialog.Accepted
+    value = dlg.textValue()
+    dlg.deleteLater()
+    return value, ok
 
 
 class DragHeader(QWidget):
