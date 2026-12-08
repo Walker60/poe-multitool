@@ -36,6 +36,10 @@ class Tool:
         """Widget shown in the main window when this tool is selected."""
         raise NotImplementedError
 
+    def header_widget(self) -> QWidget | None:
+        """Optional widget shown in the main window's header bar, visible whatever page is selected."""
+        return None
+
     def settings_widget(self) -> QWidget | None:
         """Optional tool-specific section for the Settings page."""
         return None

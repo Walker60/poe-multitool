@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from PySide6.QtGui import QAction, QKeySequence
-from PySide6.QtWidgets import QHBoxLayout, QListWidget, QMainWindow, QStackedWidget, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QListWidget, QMainWindow, QStackedWidget, QVBoxLayout, QWidget
 
 from .settings_page import SettingsPage
 
@@ -19,7 +19,12 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("PoE MultiTool")
         self.resize(1000, 700)
         central = QWidget()
-        lay = QHBoxLayout(central)
+        outer = QVBoxLayout(central)
+        self.header = QHBoxLayout()
+        self.header.setContentsMargins(4, 4, 4, 0)
+        outer.addLayout(self.header)
+        lay = QHBoxLayout()
+        outer.addLayout(lay, 1)
         self.nav = QListWidget()
         self.nav.setFixedWidth(190)
         self.stack = QStackedWidget()
@@ -30,6 +35,10 @@ class MainWindow(QMainWindow):
         for tool in ctx.tools:
             self.nav.addItem(tool.name)
             self.stack.addWidget(tool.page())
+            hw = tool.header_widget()
+            if hw is not None:
+                self.header.addWidget(hw)
+        self.header.addStretch(1)
         self.nav.addItem("Settings")
         self.settings_page = SettingsPage(ctx)
         self.stack.addWidget(self.settings_page)
