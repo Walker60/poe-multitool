@@ -9,7 +9,6 @@ from multitool.core import paths
 
 from . import tradeapi
 
-MAX_AGE = 3 * 24 * 3600
 KINDS = ("explicit", "implicit", "fractured", "crafted", "enchant", "rune", "desecrated")
 # Item classes whose "(Local)" stat variants apply (weapons, armour); jewellery uses the global ones.
 GLOBAL_CLASSES = {"Amulets", "Rings", "Belts", "Jewels", "Waystones", "Tablets", "Relics", "Charms",
@@ -65,10 +64,6 @@ class TradeData:
     @property
     def ready(self) -> bool:
         return bool(self.stats) and bool(self.bases)
-
-    @property
-    def stale(self) -> bool:
-        return time.time() - self.loaded_at > MAX_AGE
 
     def _index_stats(self, raw: dict) -> None:
         self.stats.clear()

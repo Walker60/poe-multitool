@@ -82,8 +82,8 @@ class EconomyTool(Tool):
         self._header: QWidget | None = None
         self._shut_down = False
         self.settings.changed.connect(self._on_setting)
-        if not self.data.ready or self.data.stale:
-            QTimer.singleShot(1500, self.refresh_data)
+        # Always refresh leagues and trade data on start; the cache covers the gap until it lands.
+        QTimer.singleShot(1500, self.refresh_data)
 
     # ----- Tool interface -----
     def hotkey_actions(self):

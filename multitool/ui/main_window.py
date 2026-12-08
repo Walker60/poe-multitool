@@ -4,7 +4,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from PySide6.QtGui import QAction, QKeySequence
-from PySide6.QtWidgets import QHBoxLayout, QListWidget, QMainWindow, QStackedWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (QHBoxLayout, QListWidget, QMainWindow, QMessageBox, QPushButton,
+                               QStackedWidget, QVBoxLayout, QWidget)
+
+from multitool.core.updater import Updater, schedule_relaunch
 
 from .settings_page import SettingsPage
 
@@ -39,6 +42,13 @@ class MainWindow(QMainWindow):
             if hw is not None:
                 self.header.addWidget(hw)
         self.header.addStretch(1)
+        self.update_btn = QPushButton()
+        self.update_btn.setStyleSheet(
+            "QPushButton { background:#2e7d32; color:white; font-weight:bold; padding:4px 12px;"
+            " border-radius:4px; } QPushButton:disabled { background:#555; }")
+        self.update_btn.clicked.connect(self._start_update)
+        self.update_btn.hide()
+        self.header.addWidget(self.update_btn)
         self.nav.addItem("Settings")
         self.settings_page = SettingsPage(ctx)
         self.stack.addWidget(self.settings_page)
@@ -49,7 +59,63 @@ class MainWindow(QMainWindow):
         quit_a = QAction("&Quit MultiTool", self)
         quit_a.setShortcut(QKeySequence("Ctrl+Q"))
         quit_a.triggered.connect(ctx.quit)
+        check_a = QAction("Check for &updates", self)
+        check_a.triggered.connect(self._manual_check)
+        file_menu.addAction(check_a)
+        file_menu.addSeparator()
         file_menu.addAction(quit_a)
+
+        self._manual = False
+        up = self.updater = Updater(self)
+        up.available.connect(self._on_update_available)
+        up.up_to_date.connect(self._on_up_to_date)
+        up.check_failed.connect(self._on_check_failed)
+        up.applied.connect(self._on_update_applied)
+        up.apply_failed.connect(self._on_update_failed)
+        up.start()
+
+    # ---- updates -------------------------------------------------------------------
+    def _manual_check(self):
+        self._manual = True
+        self.updater.check_now()
+
+    def _on_update_available(self, info):
+        self._manual = False
+        n = info.behind
+        self.update_btn.setText(f"⬇ Update available ({n} change{'s' if n != 1 else ''})")
+        self.update_btn.setToolTip("Download and restart:\n" + "\n".join(f"• {s}" for s in info.subjects))
+        self.update_btn.setEnabled(True)
+        self.update_btn.show()
+        if self.ctx.tray and not self.isVisible():
+            self.ctx.tray.showMessage("PoE MultiTool", "An update is available.", self.ctx.icon, 4000)
+
+    def _on_up_to_date(self):
+        if self._manual:
+            QMessageBox.information(self, "PoE MultiTool", "You're on the latest version.")
+        self._manual = False
+
+    def _on_check_failed(self, msg):
+        if self._manual:   # background failures (e.g. offline) stay quiet
+            QMessageBox.warning(self, "PoE MultiTool", f"Couldn't check for updates:\n\n{msg}")
+        self._manual = False
+
+    def _start_update(self):
+        self.update_btn.setEnabled(False)
+        self.update_btn.setText("Updating…")
+        self.updater.apply_update()
+
+    def _on_update_applied(self):
+        try:
+            schedule_relaunch()
+        except OSError as e:
+            QMessageBox.warning(self, "PoE MultiTool",
+                                f"Updated, but couldn't restart automatically ({e}). Please reopen MultiTool.")
+        self.ctx.quit()
+
+    def _on_update_failed(self, msg):
+        self.update_btn.setText("⬇ Retry update")
+        self.update_btn.setEnabled(True)
+        QMessageBox.warning(self, "PoE MultiTool", f"Update failed:\n\n{msg}")
 
     def show_settings(self):
         self.nav.setCurrentRow(self.nav.count() - 1)

@@ -66,6 +66,18 @@ python -m multitool
 
 Settings, progress and downloaded guides are stored in `%APPDATA%\MultiTool`. Set `MULTITOOL_HOME` to use a different folder.
 
+### Run from an .exe
+
+```
+python scripts/build_exe.py
+```
+
+This builds `PoE MultiTool.exe` in the repo folder; double-click it (or pin it to the taskbar / Start menu) to start the app without a terminal. The exe is a small launcher that runs the code in this folder with the Python it was built with (or `.venv` if there is one), so you only need to rebuild it if you move or reinstall Python. Keep it inside the repo folder.
+
+### Updates
+
+The app checks GitHub for new commits on its branch at startup and every 30 minutes (**File → Check for updates** checks right away). When there are any, an **⬇ Update available** button appears at the top right; hover it to see what changed. Clicking it pulls the new code (`git pull --ff-only`), installs any new dependencies and restarts the app. This needs `git` on PATH and a clone of the repo; if you have local commits or edits that conflict, the update stops and shows git's message without changing anything.
+
 ## Test
 
 ```
@@ -85,7 +97,9 @@ python scripts/scrape_poe2_guide.py --from-fixtures
 python scripts/update_regex_data.py
 ```
 
-## Package as a single .exe
+## Package as a standalone .exe
+
+To give the app to someone without Python, freeze everything into one exe. A frozen exe can't use the Update button, so rebuild it to update.
 
 ```
 pyinstaller --onefile --windowed --name PoEMultiTool --add-data "multitool/data;multitool/data" multitool/__main__.py
