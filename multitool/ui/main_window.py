@@ -7,7 +7,7 @@ from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (QHBoxLayout, QListWidget, QMainWindow, QMessageBox, QPushButton,
                                QStackedWidget, QVBoxLayout, QWidget)
 
-from multitool.core.updater import Updater, schedule_relaunch
+from multitool.core.updater import UpdateError, Updater, install_pending_deps, schedule_relaunch
 
 from .settings_page import SettingsPage
 
@@ -108,8 +108,15 @@ class MainWindow(QMainWindow):
         try:
             schedule_relaunch()
         except OSError as e:
+            # No helper to install new dependencies after exit: do it now, as best we can.
+            note = ""
+            try:
+                install_pending_deps()
+            except UpdateError as dep_err:
+                note = f"\n\n{dep_err}"
             QMessageBox.warning(self, "PoE MultiTool",
-                                f"Updated, but couldn't restart automatically ({e}). Please reopen MultiTool.")
+                                f"Updated, but couldn't restart automatically ({e}). "
+                                f"Please reopen MultiTool.{note}")
         self.ctx.quit()
 
     def _on_update_failed(self, msg):

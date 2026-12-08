@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from PySide6.QtCore import QEvent, QObject
 from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import (QComboBox, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout,
                                QKeySequenceEdit, QLabel, QLineEdit, QPushButton, QScrollArea,
@@ -14,15 +15,35 @@ if TYPE_CHECKING:
     from multitool.app import AppContext
 
 
+class _RecordingFilter(QObject):
+    """Releases MultiTool's global hotkeys while a key edit has focus, so pressing a combo the
+    app already uses records it instead of running its action."""
+
+    def __init__(self, hotkeys, on_resume, parent=None):
+        super().__init__(parent)
+        self.hotkeys, self.on_resume = hotkeys, on_resume
+
+    def eventFilter(self, obj, e):
+        if e.type() == QEvent.FocusIn:
+            self.hotkeys.suspend()
+        elif e.type() == QEvent.FocusOut:
+            self.hotkeys.resume()
+            self.on_resume()
+        return False
+
+
 class HotkeyEdit(QWidget):
     """Single-chord key sequence editor with a clear button."""
 
-    def __init__(self, value: str, on_change, parent=None):
+    def __init__(self, value: str, on_change, hotkeys=None, on_resume=lambda: None, parent=None):
         super().__init__(parent)
         lay = QHBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         self.edit = QKeySequenceEdit(QKeySequence(value))
         self.edit.setMaximumSequenceLength(1)
+        if hotkeys is not None:
+            self._filter = _RecordingFilter(hotkeys, on_resume, self)
+            self.edit.installEventFilter(self._filter)
         self.edit.editingFinished.connect(
             lambda: on_change(self.edit.keySequence().toString(QKeySequence.PortableText)))
         clear = QPushButton("Clear")
@@ -81,7 +102,8 @@ class SettingsPage(QScrollArea):
                 self.hk_errors[action.key] = err
                 cell = QVBoxLayout()
                 cell.addWidget(HotkeyEdit(self.settings.get(f"hotkeys.{action.key}") or "",
-                                          lambda seq, k=action.key: self._hotkey_changed(k, seq)))
+                                          lambda seq, k=action.key: self._hotkey_changed(k, seq),
+                                          ctx.hotkeys, self.refresh_hotkey_errors))
                 cell.addWidget(err)
                 self.hk_form.addRow(action.label, cell)
         lay.addWidget(hk_box)
@@ -122,12 +144,14 @@ class SettingsPage(QScrollArea):
 
     def _detect(self):
         self.log_edit.clear()
-        self._log_edited()
+        self._log_edited()          # no-op (and no restart) if the saved path was already empty
         self._load_game_fields()
+        if self._cur_game() == self.settings.get("game"):
+            self.ctx.restart_log()  # pick up a Client.txt that has appeared since start-up
 
     def _hotkey_changed(self, key: str, seq: str):
+        # Settings.changed -> AppContext.register_hotkeys() refreshes the error labels.
         self.settings.set(f"hotkeys.{key}", seq)
-        self.refresh_hotkey_errors()
 
     def refresh_hotkey_errors(self):
         for key, lbl in self.hk_errors.items():

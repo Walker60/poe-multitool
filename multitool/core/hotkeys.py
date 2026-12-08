@@ -6,7 +6,7 @@ import sys
 from ctypes import wintypes
 from typing import Callable
 
-from PySide6.QtCore import QAbstractNativeEventFilter, QCoreApplication, Qt
+from PySide6.QtCore import QAbstractNativeEventFilter, QCoreApplication, Qt, QTimer
 from PySide6.QtGui import QKeySequence
 
 WM_HOTKEY = 0x0312
@@ -22,6 +22,14 @@ _SPECIAL_VK = {
     Qt.Key_BracketLeft: 0xDB, Qt.Key_BracketRight: 0xDD, Qt.Key_Backslash: 0xDC,
     Qt.Key_Semicolon: 0xBA, Qt.Key_Apostrophe: 0xDE, Qt.Key_Comma: 0xBC,
     Qt.Key_Period: 0xBE, Qt.Key_Slash: 0xBF,
+    # Shift+<key> is recorded by QKeySequenceEdit as the shifted symbol (US layout),
+    # e.g. Shift+1 -> "Shift+!": map those back to the physical key.
+    Qt.Key_Exclam: 0x31, Qt.Key_At: 0x32, Qt.Key_NumberSign: 0x33, Qt.Key_Dollar: 0x34,
+    Qt.Key_Percent: 0x35, Qt.Key_AsciiCircum: 0x36, Qt.Key_Ampersand: 0x37,
+    Qt.Key_Asterisk: 0x38, Qt.Key_ParenLeft: 0x39, Qt.Key_ParenRight: 0x30,
+    Qt.Key_Underscore: 0xBD, Qt.Key_Plus: 0xBB, Qt.Key_BraceLeft: 0xDB, Qt.Key_BraceRight: 0xDD,
+    Qt.Key_Bar: 0xDC, Qt.Key_Colon: 0xBA, Qt.Key_QuoteDbl: 0xDE, Qt.Key_Less: 0xBC,
+    Qt.Key_Greater: 0xBE, Qt.Key_Question: 0xBF,
 }
 
 
@@ -54,17 +62,40 @@ def sequence_to_win(seq: str) -> tuple[int, int] | None:
     return mods, vk
 
 
+ERROR_HOTKEY_ALREADY_REGISTERED = 1409
+
+
+def _load_user32():
+    if sys.platform != "win32":
+        return None
+    u = ctypes.WinDLL("user32", use_last_error=True)
+    u.RegisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int, wintypes.UINT, wintypes.UINT]
+    u.RegisterHotKey.restype = wintypes.BOOL
+    u.UnregisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int]
+    u.UnregisterHotKey.restype = wintypes.BOOL
+    return u
+
+
 class HotkeyManager(QAbstractNativeEventFilter):
-    """Registers named hotkeys and calls their callbacks on WM_HOTKEY."""
+    """Registers named hotkeys and calls their callbacks on WM_HOTKEY.
+
+    Each name keeps one id for the whole session (Windows allows ids 1..0xBFFF), so
+    re-registering on every focus change or settings edit never runs out.
+    Callbacks run from the event loop just after the hotkey, not inside the native filter.
+    """
 
     def __init__(self):
         super().__init__()
-        self._next_id = 1
-        self._by_name: dict[str, int] = {}
+        self._ids: dict[str, int] = {}                   # name -> stable hotkey id
+        self._active: dict[str, tuple[int, int]] = {}    # name -> (mods, vk) registered now
         self._callbacks: dict[int, Callable[[], None]] = {}
+        self._suspended = False
         self.errors: dict[str, str] = {}
-        self._user32 = ctypes.windll.user32 if sys.platform == "win32" else None
+        self._user32 = _load_user32()
         QCoreApplication.instance().installNativeEventFilter(self)
+
+    def _id_for(self, name: str) -> int:
+        return self._ids.setdefault(name, len(self._ids) + 1)
 
     def register(self, name: str, sequence: str, callback: Callable[[], None]) -> bool:
         self.unregister(name)
@@ -78,25 +109,51 @@ class HotkeyManager(QAbstractNativeEventFilter):
         if self._user32 is None:
             self.errors[name] = "Global hotkeys need Windows"
             return False
-        hid = self._next_id
-        self._next_id += 1
-        if not self._user32.RegisterHotKey(None, hid, parsed[0], parsed[1]):
-            self.errors[name] = f"{sequence} is already in use by another program"
+        same = next((n for n, combo in self._active.items() if combo == parsed), None)
+        if same is not None:
+            self.errors[name] = f"{sequence} is already used by another MultiTool hotkey"
             return False
-        self._by_name[name] = hid
+        hid = self._id_for(name)
+        if not self._suspended and not self._user32.RegisterHotKey(None, hid, parsed[0], parsed[1]):
+            err = ctypes.get_last_error()
+            self.errors[name] = (f"{sequence} is already in use by another program"
+                                 if err == ERROR_HOTKEY_ALREADY_REGISTERED
+                                 else f"Couldn't register {sequence} (Windows error {err})")
+            return False
+        self._active[name] = parsed
         self._callbacks[hid] = callback
         return True
 
     def unregister(self, name: str) -> None:
-        hid = self._by_name.pop(name, None)
-        if hid is not None:
-            self._callbacks.pop(hid, None)
-            if self._user32:
-                self._user32.UnregisterHotKey(None, hid)
+        if self._active.pop(name, None) is None:
+            return
+        hid = self._ids[name]
+        self._callbacks.pop(hid, None)
+        if self._user32 and not self._suspended:
+            self._user32.UnregisterHotKey(None, hid)
 
     def unregister_all(self) -> None:
-        for name in list(self._by_name):
+        for name in list(self._active):
             self.unregister(name)
+
+    def suspend(self) -> None:
+        """Release every hotkey with Windows (e.g. while the user records a new combo), keeping
+        the registrations so resume() can restore them."""
+        if self._suspended or not self._user32:
+            return
+        for name in self._active:
+            self._user32.UnregisterHotKey(None, self._ids[name])
+        self._suspended = True
+
+    def resume(self) -> None:
+        if not self._suspended:
+            return
+        self._suspended = False
+        for name, (mods, vk) in list(self._active.items()):
+            if not self._user32.RegisterHotKey(None, self._ids[name], mods, vk):
+                self._callbacks.pop(self._ids[name], None)
+                del self._active[name]
+                self.errors[name] = "Another program took this hotkey"
 
     def nativeEventFilter(self, event_type, message):
         if event_type == b"windows_generic_MSG" or event_type == "windows_generic_MSG":
@@ -104,6 +161,7 @@ class HotkeyManager(QAbstractNativeEventFilter):
             if msg.message == WM_HOTKEY:
                 cb = self._callbacks.get(msg.wParam)
                 if cb:
-                    cb()
+                    # Run outside the native filter: an exception or a slow tool can't break it.
+                    QTimer.singleShot(0, cb)
                     return True, 0
         return False, 0

@@ -20,13 +20,18 @@ class ItemCopier(QObject):
 
     def __init__(self, parent: QObject | None = None):
         super().__init__(parent)
+        self._gen = 0           # bumped by every copy(); a stale poll chain stops itself
         self._seq = 0
         self._polls = 0
         self._on_text: Callable[[str], None] | None = None
         self._on_error: Callable[[str], None] | None = None
 
     def copy(self, on_text: Callable[[str], None], on_error: Callable[[str], None]) -> None:
-        """Call only while the game has focus. Exactly one of the callbacks runs later."""
+        """Call only while the game has focus. Exactly one of the callbacks runs later.
+
+        A new copy() while one is still waiting supersedes it: only the newest call's
+        callbacks run, once."""
+        self._gen += 1
         self._on_text, self._on_error = on_text, on_error
         sendkeys.release_modifiers()
         self._seq = sendkeys.clipboard_sequence()
@@ -34,13 +39,19 @@ class ItemCopier(QObject):
         if not sendkeys.ctrl_alt_chord("C"):
             on_error(NOT_SENT)
             return
-        QTimer.singleShot(POLL_MS, self._poll)
+        gen = self._gen
+        QTimer.singleShot(POLL_MS, lambda: self._poll(gen))
 
-    def _poll(self):
-        if sendkeys.clipboard_sequence() != self._seq:
-            self._on_text(QGuiApplication.clipboard().text())
+    def _poll(self, gen: int):
+        if gen != self._gen:
+            return
+        # The sequence number also changes when the game empties the clipboard, just before
+        # it puts the item text there: keep polling until there is text.
+        text = QGuiApplication.clipboard().text() if sendkeys.clipboard_sequence() != self._seq else ""
+        if text:
+            self._on_text(text)
         elif self._polls < MAX_POLLS:
             self._polls += 1
-            QTimer.singleShot(POLL_MS, self._poll)
+            QTimer.singleShot(POLL_MS, lambda: self._poll(gen))
         else:
             self._on_error(NOTHING_COPIED)

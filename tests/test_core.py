@@ -162,12 +162,13 @@ def watcher():
     # A full QApplication: later widget tests can't run once a bare QCoreApplication exists.
     from PySide6.QtWidgets import QApplication
     from multitool.core.log_watcher import LogWatcher
-    _app = QApplication.instance() or QApplication([])
+    app = QApplication.instance() or QApplication([])
     w = LogWatcher()
     events = []
     w.zone_entered.connect(lambda name, code, lvl, backfill: events.append((name, backfill)))
     yield w, events
     w.stop()
+    del app       # kept referenced until here so Qt stays alive for the test
 
 
 def test_log_appearing_later_is_backfilled_not_streamed(tmp_path, watcher):
@@ -201,3 +202,106 @@ def test_empty_guide_is_not_loaded(tmp_path, monkeypatch):
     guide_mod.save_user_guide("poe2", {"game": "poe2", "sections": []})
     g = guide_mod.load("poe2")              # falls back to the bundled copy
     assert g is not None and g.sections
+
+
+# ----- settings -----
+def test_settings_wrong_type_section_keeps_defaults(tmp_path):
+    from multitool.core.settings import Settings
+    f = tmp_path / "settings.json"
+    f.write_text(json.dumps({"hotkeys": None, "game": "poe3", "campaign": {"opacity": 0.5}}), encoding="utf-8")
+    s = Settings(f)
+    assert s.get("hotkeys.campaign_toggle") == "Ctrl+Alt+G"
+    assert s.get("game") == "poe2"
+    assert s.get("campaign.opacity") == 0.5
+    s.set("hotkeys.campaign_toggle", "Ctrl+Alt+X")      # no AttributeError
+    assert s.get("hotkeys.campaign_toggle") == "Ctrl+Alt+X"
+
+
+def test_settings_unreadable_file_is_backed_up(tmp_path):
+    from multitool.core.settings import Settings
+    f = tmp_path / "settings.json"
+    f.write_text("{not json", encoding="utf-8")
+    s = Settings(f)
+    s.set("game", "poe1")
+    assert (tmp_path / "settings.json.bad").read_text(encoding="utf-8") == "{not json"
+    assert json.loads(f.read_text(encoding="utf-8"))["game"] == "poe1"
+
+
+def test_settings_save_failure_still_emits(tmp_path, monkeypatch):
+    from multitool.core.settings import Settings
+    s = Settings(tmp_path / "settings.json")
+    seen = []
+    s.changed.connect(seen.append)
+
+    def locked(*_a, **_k):
+        raise PermissionError("locked")
+    monkeypatch.setattr(Path, "replace", locked)
+    s.set("game", "poe1")
+    assert seen == ["game"] and s.get("game") == "poe1" and "locked" in s.save_error
+
+
+def test_settings_get_returns_a_copy(tmp_path):
+    from multitool.core.settings import Settings
+    s = Settings(tmp_path / "settings.json")
+    s.get("hotkeys")["campaign_toggle"] = "changed"
+    assert s.get("hotkeys.campaign_toggle") == "Ctrl+Alt+G"
+
+
+# ----- hotkeys -----
+class _FakeUser32:
+    def __init__(self):
+        self.registered: dict[int, tuple[int, int]] = {}
+
+    def RegisterHotKey(self, _hwnd, hid, mods, vk):
+        if (mods, vk) in self.registered.values():
+            return False
+        self.registered[hid] = (mods, vk)
+        return True
+
+    def UnregisterHotKey(self, _hwnd, hid):
+        return self.registered.pop(hid, None) is not None
+
+
+@pytest.fixture
+def hotkeys():
+    from PySide6.QtWidgets import QApplication
+    from multitool.core.hotkeys import HotkeyManager
+    app = QApplication.instance() or QApplication([])
+    hk = HotkeyManager()
+    hk._user32 = _FakeUser32()
+    yield hk
+    hk.unregister_all()
+    del app
+
+
+def test_hotkey_ids_are_stable(hotkeys):
+    for _ in range(50):                      # e.g. alt-tabbing re-arms the regex slot keys
+        hotkeys.register("a", "Ctrl+Alt+G", lambda: None)
+        hotkeys.register("b", "Ctrl+Alt+H", lambda: None)
+    assert set(hotkeys._user32.registered) == {1, 2}
+
+
+def test_duplicate_multitool_hotkey_is_reported(hotkeys):
+    assert hotkeys.register("a", "Ctrl+Alt+G", lambda: None)
+    assert not hotkeys.register("b", "Ctrl+Alt+G", lambda: None)
+    assert "another MultiTool hotkey" in hotkeys.errors["b"]
+
+
+def test_suspend_releases_and_resume_restores(hotkeys):
+    hotkeys.register("a", "Ctrl+Alt+G", lambda: None)
+    hotkeys.suspend()
+    assert hotkeys._user32.registered == {}
+    hotkeys.register("b", "Ctrl+Alt+H", lambda: None)   # changed while recording
+    hotkeys.resume()
+    assert len(hotkeys._user32.registered) == 2
+
+
+def test_shifted_digit_maps_to_digit_key():
+    from multitool.core.hotkeys import MOD_SHIFT, sequence_to_win
+    mods, vk = sequence_to_win("Shift+!")
+    assert vk == 0x31 and mods & MOD_SHIFT
+
+
+def test_unknown_game_has_no_log_candidates():
+    from multitool.core import paths
+    assert paths.candidate_log_paths("poe3") == []
