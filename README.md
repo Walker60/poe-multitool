@@ -6,6 +6,7 @@ A Windows companion app for Path of Exile with several tools behind one main win
 
 ### Campaign Overlay (PoE2)
 - Press the hotkey (default **Ctrl+Alt+G**) to show or hide an always-on-top overlay. Drag the header to move it and the corner grip to resize it. 🔒 locks it in place.
+- A second overlay, the **layout guide** (hotkey default **Ctrl+Alt+L**), shows zone layout images and navigation tips for your current zone. There is also an unset hotkey in Settings to lock or unlock the checklist overlay.
 - It detects your current zone by reading the game's `Client.txt` log and shows that zone's steps from the [PoE2 leveling guide by domistae](https://domistae.github.io/poe2-leveling/poe2_leveling_guide.html), with checkboxes.
 - Guide sections are matched in order. Towns that you visit many times show the next visit's steps.
 - **XP panel:** shows the area level (taken from the game log when available), the **minimum character level with no XP penalty**, and whether your character is in range.
@@ -33,7 +34,7 @@ A Windows companion app for Path of Exile with several tools behind one main win
 - After you put the item on, click **Set as equipped** so later comparisons use it. The tool's page lists and removes saved gear.
 
 ### Builds (PoE2)
-- Paste a [Mobalytics](https://mobalytics.gg/poe-2) build guide link (a featured guide such as `https://mobalytics.gg/poe-2/builds/naviras-fracturing-varashta-league-starter`, or a community build at `https://mobalytics.gg/poe-2/profile/<user>/builds/<build>`) on the tool's page and press **Load build**. The guide is read from the page itself and saved, so it works offline afterwards. **Update** re-downloads it after the author changes the guide.
+- Paste a [Mobalytics](https://mobalytics.gg/poe-2) build guide link (a featured guide such as `https://mobalytics.gg/poe-2/builds/naviras-fracturing-varashta-league-starter`, or a community build at `https://mobalytics.gg/poe-2/profile/<user>/builds/<build>`; community builds the author never named, linked by an id instead of a name, work too) on the tool's page and press **Load build**. The guide is read from the page itself and saved, so it works offline afterwards. **Update** re-downloads it after the author changes the guide.
 - **Path of Building:** you can also paste a Path of Building (PoE2) export code (in PoB: Import/Export Build → Generate, then copy) into the same box, or use **Load from clipboard**. The code is read offline. Each tree, skill set and item set in the build becomes a stage, named after the tree. PoB stores only passive node ids, so the Passives tab shows the point count and jewels but no node names, and gear and gems have no icons. To update the build, import a new code.
 - Press the hotkey (default **Ctrl+Alt+B**) to show or hide the overlay. Pick a stage of the guide at the top (for example "Act 3" or "Mid-Endgame"), then switch between **Gear** (items, mods, base stats), **Skills** (gems with their supports), **Passives** (ascendancy and key nodes, point count) and **Notes** (the author's overview, strengths and weaknesses, and per-stage notes). Icons come from Mobalytics' CDN and are cached.
 - **☰ menu:** switch between saved builds, add a build from a link or PoB code on your clipboard (handy in game), open the guide in your browser, or copy its Path of Building code.
