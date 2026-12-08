@@ -301,6 +301,11 @@ def test_tool_slots_and_paste(qapp, tmp_path, monkeypatch):
     tool.presets.add_entry(g["id"], "One", "one")
     tool.presets.add_entry(g["id"], "Two", "two")
     tool.show_group(g["id"])
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QLabel
+    names = [lbl for lbl in tool.overlay.findChildren(QLabel)
+             if lbl.objectName() in ("GroupName", "EntryName")]
+    assert names and all(lbl.textFormat() == Qt.PlainText for lbl in names)  # user text, not HTML
     tool._update_slots()
     assert not registered  # overlay hidden -> number keys stay free
     tool.overlay.show()
@@ -321,3 +326,114 @@ def test_tool_slots_and_paste(qapp, tmp_path, monkeypatch):
     tool.set_character("Alice")
     assert [x["name"] for x in tool.overlay_groups()] == ["Maps"]
     tool.overlay.hide()
+
+
+# ---------- review fixes ----------
+def test_descending_roll_range_uses_the_larger_bound():
+    # "less"/"reduced" mods store their range high-first, e.g. Curses (50-20)
+    mod = {"id": 1, "name": "##% less effect of Curses on Monsters", "regex": "ses",
+           "ranges": [[50, 20]]}
+    assert gen.roll_bounds(mod) == (20, 50)
+    rx = re.compile(gen.mod_regex(mod, 20, False).split(".*")[0])
+    for n in range(20, 51):
+        assert rx.search(f" {n}(20-50)%"), n
+    assert not rx.search(" 19(20-50)%")
+
+
+def test_blank_min_tier_means_tier_one():
+    assert gen._tier(0, 5) == gen._tier(1, 5) == r'"er [1-5]\)"'
+    assert gen._tier(0, 0) is None and gen._tier(0, 16) is None
+    assert gen._tier(3, 0) == gen._tier(3, 16)
+
+
+def test_at_least_four_digits():
+    for v in ("1000", "1500", "2345"):
+        rx = re.compile(" " + gen.at_least(v, False).replace(".", r"\d") + "%")
+        for n in list(range(0, 3000, 7)) + [9999, 12345]:
+            assert bool(rx.search(f" {n}%")) == (n >= int(v)), (v, n)
+
+
+def test_level_regex_edges():
+    assert gen.level_regex(100, 0, "m level: ") == r"m level: (100)\b"
+    assert gen.level_regex(5, 9, "m level: ") == r"m level: ([5-9])\b"  # no dead |0[0-9]
+    assert gen.level_regex(0, 9, "m level: ") == r"m level: (\d)\b"
+
+
+def test_level_regex_brute_force():
+    los = list(range(0, 101, 3)) + [9, 10, 11, 99, 100]
+    his = list(range(0, 101, 4)) + [9, 10, 11, 99, 100]
+    for lo in los:
+        for hi in his:
+            rx = gen.level_regex(lo, hi, "m level: ")
+            if rx is None:
+                continue
+            r, top = re.compile(rx), (max(99, lo) if hi == 0 else hi)
+            for n in range(1, 101):
+                assert bool(r.search(f"m level: {n}")) == (lo <= n <= top), (lo, hi, n, rx)
+
+
+def test_mod_value_and_tier_brute_force():
+    for mx in range(1, 100, 3):
+        for v in range(0, mx + 1, 2):
+            exact = re.compile(gen.mod_value_regex(str(v), str(mx), False))
+            rounded = re.compile(gen.mod_value_regex(str(v), str(mx), True))
+            for n in range(0, mx + 1):
+                assert bool(exact.search(f" {n}(1-{mx})")) == (n >= v), (v, mx, n)
+                if n >= v:
+                    assert rounded.search(f" {n}(1-{mx})"), (v, mx, n)
+    for lo in range(0, 17):
+        for hi in range(0, 17):
+            t = gen._tier(lo, hi)
+            top = 16 if hi == 0 else hi
+            for n in range(1, 17):
+                want = max(lo, 1) <= n <= top
+                got = t is None and max(lo, 1) <= top or (t and re.search(t.strip('"'),
+                                                                         f"Waystone (Tier {n})"))
+                assert bool(got) == want, (lo, hi, n, t)
+
+
+def test_corrupt_presets_file_is_backed_up(tmp_path, qapp):
+    p = tmp_path / "presets.json"
+    p.write_text('{"groups": [ broken', encoding="utf-8")
+    s = PresetStore(p)
+    assert s.groups == [] and s.backup_path == tmp_path / "presets.json.bak"
+    s.add_group("New")  # overwrites the bad file...
+    assert s.backup_path.read_text(encoding="utf-8") == '{"groups": [ broken'  # ...not the copy
+
+
+def test_presets_malformed_entries_are_repaired(tmp_path, qapp):
+    p = tmp_path / "presets.json"
+    p.write_text(json.dumps({"groups": [{"id": "g", "entries": [{"name": "x"}, "junk"]},
+                                        {"name": "no id"}],
+                             "characters": {"A": {"groups": "g"}}}), encoding="utf-8")
+    s = PresetStore(p)
+    assert s.backup_path is None and len(s.groups) == 1
+    e = s.group("g")["entries"]
+    assert len(e) == 1 and e[0]["regex"] == "" and e[0]["id"]
+    assert s.overlay_groups("A") == []
+
+
+def test_presets_page_add_keeps_name_editor_open_and_escapes(tmp_path, qapp):
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QAbstractItemView
+    from multitool.tools.regex.presets_page import PresetsPage
+    s = PresetStore(tmp_path / "presets.json")
+    s.add_group("<b>a&b")
+    page = PresetsPage(s, lambda: "Shift")
+    page.show()
+    QTest.qWait(20)
+    assert "&lt;b&gt;a&amp;b" in page.entries_title.text()
+    page._add_entry()
+    QTest.qWait(20)  # the store's deferred refresh must not close the editor
+    assert page.table.state() == QAbstractItemView.EditingState
+    page.close()
+
+
+def test_moddata_save_writes_all_lists_without_temp_files(tmp_path):
+    data = {"patch": "1.0", **{k: [{"id": 1, "name": "x", "regex": "x", "ranges": []}]
+                               for k in moddata.KINDS}}
+    moddata.save(data, tmp_path)
+    assert sorted(p.name for p in tmp_path.iterdir()) == sorted(f"{k}.json" for k in moddata.KINDS)
+    assert moddata._read_list(tmp_path / "waystone.json")["patch"] == "1.0"
+    (tmp_path / "relic.json").write_text("not json", encoding="utf-8")
+    assert moddata._read_list(tmp_path / "relic.json") is None

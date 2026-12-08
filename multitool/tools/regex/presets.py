@@ -7,6 +7,7 @@ Stored in regex_presets.json in the app data folder:
 from __future__ import annotations
 
 import json
+import shutil
 import uuid
 from pathlib import Path
 
@@ -21,6 +22,21 @@ def _new_id() -> str:
     return uuid.uuid4().hex
 
 
+def _clean_group(g: dict) -> dict:
+    g["name"] = str(g.get("name") or "Group")
+    entries = g.get("entries") if isinstance(g.get("entries"), list) else []
+    g["entries"] = [{"id": str(e.get("id") or _new_id()), "name": str(e.get("name") or ""),
+                     "regex": str(e.get("regex") or "")}
+                    for e in entries if isinstance(e, dict)]
+    return g
+
+
+def _clean_char(c: dict) -> dict:
+    groups = c.get("groups") if isinstance(c.get("groups"), list) else []
+    return {"groups": [x for x in groups if isinstance(x, str)],
+            "active": c.get("active") if isinstance(c.get("active"), str) else None}
+
+
 class PresetStore(QObject):
     changed = Signal()
 
@@ -29,22 +45,35 @@ class PresetStore(QObject):
         self.path = path or (paths.app_data_dir() / "regex_presets.json")
         self.groups: list[dict] = []
         self.characters: dict[str, dict] = {}
+        self.backup_path: Path | None = None  # set when an unreadable file was copied aside
+        self.save_error = ""                   # last failed save, "" when the file is current
         try:
-            data = json.loads(self.path.read_text(encoding="utf-8"))
-            self.groups = [g for g in data.get("groups", []) if isinstance(g, dict) and "id" in g]
-            self.characters = {k: v for k, v in data.get("characters", {}).items()
+            text = self.path.read_text(encoding="utf-8")
+        except OSError:
+            return  # no file yet
+        try:
+            data = json.loads(text)
+            self.groups = [_clean_group(g) for g in data.get("groups", [])
+                           if isinstance(g, dict) and isinstance(g.get("id"), str)]
+            self.characters = {k: _clean_char(v) for k, v in data.get("characters", {}).items()
                                if isinstance(v, dict)}
-        except (OSError, ValueError, AttributeError):
-            pass
-        for g in self.groups:
-            g.setdefault("entries", [])
-            g.setdefault("name", "Group")
+        except (ValueError, AttributeError, TypeError):
+            # Keep the unreadable file: the next save would otherwise overwrite it.
+            self.backup_path = self.path.with_name(self.path.name + ".bak")
+            try:
+                shutil.copy2(self.path, self.backup_path)
+            except OSError:
+                self.backup_path = None
 
     def _save(self):
         tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"groups": self.groups, "characters": self.characters},
-                                  indent=2), encoding="utf-8")
-        tmp.replace(self.path)
+        try:
+            tmp.write_text(json.dumps({"groups": self.groups, "characters": self.characters},
+                                      indent=2), encoding="utf-8")
+            tmp.replace(self.path)
+            self.save_error = ""
+        except OSError as e:  # e.g. the file is locked; keep the change in memory
+            self.save_error = f"Couldn't save presets: {e}"
         self.changed.emit()
 
     @staticmethod

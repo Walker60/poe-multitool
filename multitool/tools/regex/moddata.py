@@ -77,11 +77,31 @@ def download(fetch=_fetch_json) -> dict:
 
 
 def save(data: dict, folder: Path | None = None) -> None:
+    """Write every list; temp files first, so a failed write leaves the old set in place."""
     folder = folder or user_dir()
     folder.mkdir(parents=True, exist_ok=True)
-    for kind in KINDS:
-        (folder / f"{kind}.json").write_text(
-            json.dumps({"patch": data["patch"], "mods": data[kind]}, indent=1), encoding="utf-8")
+    tmps = {}
+    try:
+        for kind in KINDS:
+            tmp = folder / f"{kind}.json.tmp"
+            tmp.write_text(json.dumps({"patch": data["patch"], "mods": data[kind]}, indent=1),
+                           encoding="utf-8")
+            tmps[kind] = tmp
+        for kind, tmp in tmps.items():
+            tmp.replace(folder / f"{kind}.json")
+    finally:
+        for tmp in tmps.values():
+            tmp.unlink(missing_ok=True)
+
+
+def _read_list(path: Path) -> dict | None:
+    try:
+        d = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(d, dict) or not isinstance(d.get("mods"), list):
+        return None
+    return d
 
 
 class ModData:
@@ -97,15 +117,11 @@ class ModData:
         folder = user if use_user else BUNDLED_DIR
         self.source = "downloaded" if use_user else "bundled"
         for kind in KINDS:
-            try:
-                d = json.loads((folder / f"{kind}.json").read_text(encoding="utf-8"))
-            except (OSError, ValueError):
-                d = {"patch": "", "mods": []}
+            # A damaged downloaded list falls back to the bundled one rather than to nothing.
+            d = (_read_list(folder / f"{kind}.json") or _read_list(BUNDLED_DIR / f"{kind}.json")
+                 or {"patch": "", "mods": []})
             self.lists[kind] = d["mods"]
             self.patch = d.get("patch", "")
 
     def mods(self, kind: str) -> list[dict]:
         return self.lists.get(kind, [])
-
-    def by_id(self, kind: str) -> dict:
-        return {m["id"]: m for m in self.mods(kind)}

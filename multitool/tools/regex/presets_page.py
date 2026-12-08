@@ -1,6 +1,7 @@
 """Presets tab: named groups of named regexes, in the order the overlay's number keys use."""
 from __future__ import annotations
 
+import html
 from typing import Callable
 
 from PySide6.QtCore import Qt, QTimer
@@ -19,7 +20,10 @@ class PresetsPage(QWidget):
         self.store = store
         self.slot_modifier = slot_modifier
         self._filling = False
-        self._pending = False
+        # Deferred refresh: store changes can come from inside a table edit signal. A direct
+        # refresh() cancels it, so it can't rebuild the table (and close an editor) afterwards.
+        self._refresh_timer = QTimer(self, singleShot=True, interval=0)
+        self._refresh_timer.timeout.connect(self.refresh)
 
         lay = QVBoxLayout(self)
         intro = QLabel("Make groups of regexes here (copy one from a builder tab, then "
@@ -29,6 +33,11 @@ class PresetsPage(QWidget):
         intro.setWordWrap(True)
         intro.setStyleSheet("color:gray;")
         lay.addWidget(intro)
+        self.warning = QLabel()
+        self.warning.setWordWrap(True)
+        self.warning.setTextFormat(Qt.PlainText)
+        self.warning.setStyleSheet("color:#ff8f80;")
+        lay.addWidget(self.warning)
 
         split = QSplitter(Qt.Horizontal)
         lay.addWidget(split, 1)
@@ -99,13 +108,21 @@ class PresetsPage(QWidget):
 
     # ----- refresh -----
     def _schedule_refresh(self):
-        # Deferred: store changes can come from inside a table edit signal.
-        if not self._pending:
-            self._pending = True
-            QTimer.singleShot(0, self.refresh)
+        self._refresh_timer.start()
+
+    def _warning_text(self) -> str:
+        if self.store.save_error:
+            return self.store.save_error
+        if self.store.backup_path:
+            return (f"The presets file couldn't be read, so it was copied to "
+                    f"{self.store.backup_path} before starting empty.")
+        return ""
 
     def refresh(self):
-        self._pending = False
+        self._refresh_timer.stop()
+        text = self._warning_text()
+        self.warning.setText(text)
+        self.warning.setVisible(bool(text))
         cur = self._group_id()
         self.groups.blockSignals(True)
         self.groups.clear()
@@ -141,7 +158,7 @@ class PresetsPage(QWidget):
             self.entries_title.setText("<b>Regexes</b> — create a group first")
             self._filling = False
             return
-        self.entries_title.setText(f"<b>Regexes in “{g['name']}”</b> — row number = "
+        self.entries_title.setText(f"<b>Regexes in “{html.escape(g['name'])}”</b> — row number = "
                                    f"{mod}+number in game (10th row is {mod}+0)")
         labels = []
         for r, e in enumerate(g["entries"]):

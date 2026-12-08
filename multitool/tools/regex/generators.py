@@ -27,7 +27,16 @@ def _digits(s: str) -> list[str]:
     return re.findall(r"\d", s)
 
 
+def to_int(v: Any, default: int = 0) -> int:
+    """Lenient int() for text-box values: '' / None / junk -> default."""
+    try:
+        return int(float(v))
+    except (TypeError, ValueError):
+        return default
+
+
 def _one_range(lo: int, hi: int) -> str:
+    """One digit in lo..hi, with '.' for any digit."""
     if lo == hi:
         return str(lo)
     if lo == 0 and hi == 9:
@@ -102,6 +111,11 @@ def at_least(value: str, round10: bool) -> str:
         r = r // 10 * 10
     if r == 0:
         return "." if round10 and len(d) == 1 else ""
+    if r >= 1000:
+        # Beyond the site's helpers: same-length numbers >= r, or any longer number.
+        s = str(r)
+        parts = _digit_ranges(s, "9" * len(s)) + [f"\\d{{{len(s) + 1},}}"]
+        return f"({'|'.join(parts)})"
     if r >= 100:
         return _hundreds(r)
     if r > 9:
@@ -146,11 +160,17 @@ def accepts_value(mod: dict) -> bool:
             and value_position(mod) is not None)
 
 
+def roll_bounds(mod: dict) -> tuple[Any, Any]:
+    """(low, high) of the first roll range. Some ranges are stored high-first, e.g. [50, 20]."""
+    rng = mod["ranges"][0][:2]
+    return min(rng), max(rng)
+
+
 def mod_regex(mod: dict, value: int | None, round10: bool) -> str:
     pos = value_position(mod)
     if value is None or not pos or not mod.get("ranges"):
         return mod["regex"]
-    r = mod_value_regex(_num_str(value), _num_str(mod["ranges"][0][1]), round10)
+    r = mod_value_regex(_num_str(value), _num_str(roll_bounds(mod)[1]), round10)
     return f"{mod['regex']}.*{r}" if pos == "before" else f"{r}.*{mod['regex']}"
 
 
@@ -172,12 +192,21 @@ def _with_custom(regex: str, cfg: dict) -> str:
 
 
 # ---------------------------------------------------------------- shared pieces
-def _rarity(r: dict) -> str | None:
-    picks = [k for k, flag in (("n", "normal"), ("m", "magic"), ("r", "rare")) if r.get(flag)]
+_RARITY_NMR = (("n", "normal"), ("m", "magic"), ("r", "rare"))
+_RARITY_RMN = (("r", "rare"), ("m", "magic"), ("n", "normal"))  # vendor's order on the site
+
+
+def _rarity_term(flags: dict, order=_RARITY_NMR) -> str | None:
+    """'y: r' / 'y: (m|r)' for some (not none or all) of normal/magic/rare."""
+    picks = [c for c, key in order if flags.get(key)]
     if len(picks) in (0, 3):
         return None
-    t = "|".join(picks)
-    return f'"y: {t}"' if len(picks) == 1 else f'"y: ({t})"'
+    return f"y: {picks[0]}" if len(picks) == 1 else f"y: ({'|'.join(picks)})"
+
+
+def _rarity(r: dict) -> str | None:
+    t = _rarity_term(r)
+    return f'"{t}"' if t else None
 
 
 def _digit_set(nums: list[int]) -> str:
@@ -303,9 +332,10 @@ def tablet(cfg: dict, mods: dict) -> str:
 
 # ---------------------------------------------------------------- waystone
 def _tier(lo: int, hi: int) -> str | None:
-    if (hi == 0 and lo == 0) or (hi != 0 and lo > hi) or lo < 1 or hi < 1 or (lo <= 1 and hi == 16):
+    # A blank (0) minimum means tier 1, a blank maximum tier 16.
+    lo, t = max(lo, 1), (16 if hi <= 0 else min(hi, 16))
+    if lo > t or (lo == 1 and t == 16):
         return None
-    t = 16 if hi == 0 else hi
     low = list(range(lo, min(10, t + 1)))
     high = list(range(max(10, lo), t + 1))
     a = _digit_set(low)
@@ -418,7 +448,7 @@ _SKILLS = [("skill_any", "^\\+.*ills$"), ("skill_minion", "^\\+.*ion skills$"),
            ("skill_fire", "^\\+.*re sp.*ls$"), ("skill_cold", "^\\+.*ld sp.*ls$"),
            ("skill_lightning", "^\\+.*ng sp.*ls$"), ("skill_chaos", "^\\+.*os sp.*ls$"),
            ("skill_physical", "^\\+.*al sp.*ls$"), ("skill_projectile", "^\\+.*ile skills$")]
-_CLASSES = [("amulets", "am"), ("rings", "ri"), ("belts", "be"), ("daggers", "da"), ("wands", "wa"),
+_CLASSES = [("amulets", "am"), ("rings", "ri"), ("belts", "be"), ("wands", "wa"),
             ("one_hand_maces", "on"), ("sceptres", "sc"), ("bows", "bow"), ("staves", "st"),
             ("two_hand_maces", "tw"), ("quarterstaves", "qua"), ("spears", "spe"),
             ("crossbows", "cr"), ("talisman", "tali"), ("gloves", "gl"), ("boots", "boo"),
@@ -427,19 +457,13 @@ _CLASSES = [("amulets", "am"), ("rings", "ri"), ("belts", "be"), ("daggers", "da
 
 
 def _small_range(e: int, t: int) -> str:
-    if e > t:
-        return ""
-    if e == t:
-        return str(e)
-    if e == 0 and t == 9:
-        return "\\d"
-    return f"[{e}-{t}]"
+    return "" if e > t else _one_range(e, t).replace(".", "\\d")
 
 
 def level_regex(lo: int, hi: int, prefix: str) -> str | None:
     if (lo == 0 and hi == 0) or (hi > 0 and lo > hi):
         return None
-    r = 99 if hi == 0 else hi
+    r = max(99, lo) if hi == 0 else hi  # blank max: up to 99, or exactly lo when lo is 100
     if lo == 0 and r == 99:
         return f"{prefix}(\\d{{1,2}})\\b"
     if lo > 0 and lo == r:
@@ -448,7 +472,7 @@ def level_regex(lo: int, hi: int, prefix: str) -> str | None:
     a = math.floor(min(max(lo, 10), r) / 10)
     o = math.floor(r / 10)
     s = [first] if first else []
-    if a <= o:
+    if r >= 10 and a <= o:  # (r <= 9 is fully covered by `first`)
         if a == o:
             s.append(f"{a}[{lo % 10 if lo > 9 else 0}-{r % 10}]")
         else:
@@ -462,40 +486,37 @@ def level_regex(lo: int, hi: int, prefix: str) -> str | None:
     return f"{prefix}({'|'.join(s)})\\b"
 
 
-def _int(v) -> int:
-    try:
-        return int(float(v))
-    except (TypeError, ValueError):
-        return 0
+def _alt(parts: list[str], suffix: str = "", prefix: str = "") -> str | None:
+    """'<prefix>a<suffix>' or '<prefix>(a|b)<suffix>'; None for no parts."""
+    if not parts:
+        return None
+    body = parts[0] if len(parts) == 1 else f"({'|'.join(parts)})"
+    return f"{prefix}{body}{suffix}"
 
 
-def vendor_group_terms(g: dict) -> list[str]:
-    terms: list[str | None] = []
-    if g.get("quality"):
-        terms.append("y: \\+")
-    if g.get("sockets"):
-        terms.append("ts: S")
-    rar = [c for c, k in (("r", "rare"), ("m", "magic"), ("n", "normal")) if g.get(k)]
-    if 0 < len(rar) < 3:
-        terms.append(f"y: ({'|'.join(rar)})" if len(rar) > 1 else f"y: {rar[0]}")
+def _level_terms(g: dict) -> list[str | None]:
     il, cl = g.get("item_level", [0, 0]), g.get("char_level", [0, 0])
-    terms.append(level_regex(_int(il[0]), _int(il[1]), "m level: "))
-    terms.append(level_regex(_int(cl[0]), _int(cl[1]), "s: level "))
-    res = [c for c, k in (("re", "res_fire"), ("ld", "res_cold"), ("ng", "res_lightning"),
-                          ("os", "res_chaos")) if g.get(k)]
-    if res:
-        terms.append(f"({'|'.join(res)}) res" if len(res) > 1 else f"{res[0]} res")
+    return [level_regex(to_int(il[0]), to_int(il[1]), "m level: "),
+            level_regex(to_int(cl[0]), to_int(cl[1]), "s: level ")]
+
+
+def _movement_term(g: dict) -> str | None:
     tens = [v for v, k in (("30", "move30"), ("20", "move20"), ("10", "move10")) if g.get(k)]
     fives = [v for v, k in (("25", "move25"), ("15", "move15")) if g.get(k)]
     count = len(tens) + len(fives)
+    if count == 0:
+        return None
     if count == 1:
-        terms.append(f"{(tens + fives)[0]}% i.+mov")
-    elif count == 5:
-        terms.append("\\d+% i.+mov")
-    elif count > 1:
-        alts = [f"[{''.join(x[0] for x in tens)}]0" if len(tens) > 1 else "|".join(tens),
-                f"[{''.join(x[0] for x in fives)}]5" if len(fives) > 1 else "|".join(fives)]
-        terms.append(f"({'|'.join(a for a in alts if a)})% i.+mov")
+        return f"{(tens + fives)[0]}% i.+mov"
+    if count == 5:
+        return "\\d+% i.+mov"
+    alts = [f"[{''.join(x[0] for x in tens)}]0" if len(tens) > 1 else "|".join(tens),
+            f"[{''.join(x[0] for x in fives)}]5" if len(fives) > 1 else "|".join(fives)]
+    return f"({'|'.join(a for a in alts if a)})% i.+mov"
+
+
+def _modifier_terms(g: dict) -> list[str]:
+    terms = []
     if g.get("elemental"):
         ele = "[cfl]"
     else:
@@ -517,9 +538,22 @@ def vendor_group_terms(g: dict) -> list[str]:
             terms.append(rx)
     if attrs:
         terms.append(f"o (all a|{attrs})")
-    cls = [c for k, c in _CLASSES if g.get(k)]
-    if cls:
-        terms.append(f"s: {cls[0]}" if len(cls) == 1 else f"s: ({'|'.join(cls)})")
+    return terms
+
+
+def vendor_group_terms(g: dict) -> list[str]:
+    terms: list[str | None] = []
+    if g.get("quality"):
+        terms.append("y: \\+")
+    if g.get("sockets"):
+        terms.append("ts: S")
+    terms.append(_rarity_term(g, _RARITY_RMN))
+    terms += _level_terms(g)
+    terms.append(_alt([c for c, k in (("re", "res_fire"), ("ld", "res_cold"), ("ng", "res_lightning"),
+                                      ("os", "res_chaos")) if g.get(k)], " res"))
+    terms.append(_movement_term(g))
+    terms += _modifier_terms(g)
+    terms.append(_alt([c for k, c in _CLASSES if g.get(k)], prefix="s: "))
     return [t for t in terms if t]
 
 

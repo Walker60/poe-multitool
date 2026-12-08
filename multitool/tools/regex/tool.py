@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import threading
 
-from PySide6.QtCore import QObject, Qt, QTimer, Signal
+from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel,
-                               QPushButton, QSlider, QTabWidget, QVBoxLayout, QWidget)
+                               QPushButton, QTabWidget, QVBoxLayout, QWidget)
 
 from multitool.core import sendkeys
 from multitool.tools.base import HotkeyAction, Tool
@@ -76,13 +76,9 @@ class RegexTool(Tool):
         self._slot_timer.stop()
 
     def open_page(self):
-        win = self.ctx.window
-        win.nav.setCurrentRow(self.ctx.tools.index(self))
+        super().open_page()
         if self._page is not None:
             self.tabs.setCurrentWidget(self.presets_page)
-        win.showNormal()
-        win.raise_()
-        win.activateWindow()
 
     def _on_setting(self, key: str):
         if key == "regex.opacity":
@@ -160,21 +156,21 @@ class RegexTool(Tool):
                     errors.append(hk.errors.get(f"regex_slot_{k}", ""))
         self._armed_with = want
         self._slot_error = errors[0] if errors else ""
-        self.overlay._default_footer()
         if self._slot_error:
-            self.overlay.footer.setText(self._slot_error)
+            self.overlay.show_message(self._slot_error, transient=False)
+        else:
+            self.overlay.refresh_footer()
 
     def paste_slot(self, n: int):
         g = self.active_group()
         if not g:
             return
         if n >= len(g["entries"]):
-            self.overlay.footer.setText(f"“{g['name']}” has no regex {SLOT_KEYS[n]}.")
-            self.overlay._footer_timer.start()
+            self.overlay.show_message(f"“{g['name']}” has no regex {SLOT_KEYS[n]}.")
             return
         e = g["entries"][n]
         QGuiApplication.clipboard().setText(e["regex"])
-        self.overlay.flash(g["id"], e["id"], f"Pasted “{e['name']}”.")
+        self.overlay.flash_entry(g["id"], e["id"], f"Pasted “{e['name']}”.")
 
         def focus_search():
             sendkeys.release_modifiers()  # otherwise the game sees Ctrl+Shift+V
@@ -228,11 +224,7 @@ class RegexTool(Tool):
     def settings_widget(self) -> QWidget:
         box = QGroupBox("Regex builder")
         form = QFormLayout(box)
-        slider = QSlider(Qt.Horizontal)
-        slider.setRange(30, 100)
-        slider.setValue(int(float(self.settings.get("regex.opacity", 0.92)) * 100))
-        slider.valueChanged.connect(lambda v: self.settings.set("regex.opacity", v / 100))
-        form.addRow("Overlay opacity", slider)
+        form.addRow("Overlay opacity", self.opacity_slider("regex", 0.92))
 
         paste = QCheckBox("Paste with modifier + number while a group is highlighted")
         paste.setChecked(bool(self.settings.get("regex.slot_paste", True)))
