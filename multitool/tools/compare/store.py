@@ -40,7 +40,16 @@ class GearStore(QObject):
         self.changed.emit()
 
     def known_characters(self) -> list[str]:
-        return sorted(c for c, slots in self.characters.items() if any(slots.values()))
+        return sorted(self.characters)
+
+    def add_character(self, name: str) -> bool:
+        """Start an empty gear list for a new character. False if the name is blank or taken."""
+        name = name.strip()
+        if not name or name in self.characters:
+            return False
+        self.characters[name] = {}
+        self._save()
+        return True
 
     def _read(self, text: str) -> ItemStats | None:
         if text not in self._parsed:

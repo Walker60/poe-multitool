@@ -139,6 +139,18 @@ def test_store_keeps_two_rings(tmp_path):
     assert reloaded.equipped("Hero", "weapon") == []
 
 
+def test_new_character_is_kept_with_no_gear(tmp_path):
+    store = GearStore(tmp_path / "gear.json")
+    assert store.add_character("  Alt  ")
+    assert not store.add_character("Alt")
+    assert not store.add_character("   ")
+    reloaded = GearStore(tmp_path / "gear.json")
+    assert reloaded.known_characters() == ["Alt"]
+    reloaded.equip("Alt", read_item(RING_A))
+    reloaded.clear("Alt")
+    assert reloaded.known_characters() == []
+
+
 def test_equipped_indexed_keeps_raw_index_past_unparsable_items(tmp_path):
     store = GearStore(tmp_path / "gear.json")
     store.characters["Hero"] = {"Rings": ["not an item", RING_A]}
