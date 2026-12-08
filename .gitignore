@@ -5,3 +5,5 @@ build/
 dist/
 *.spec
 .venv/
+/PoE MultiTool.exe
+/launcher.cfg
