@@ -5,20 +5,23 @@ refreshes PoE2 data about hourly and asks clients to cache.
 """
 from __future__ import annotations
 
-import json
 import re
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 from dataclasses import dataclass, field
+from typing import Callable
 
-from .tradeapi import USER_AGENT, TradeError
+from . import net
+from .net import TradeError
 
 BASE = "https://poe.ninja/poe2/api/economy"
-SITE = "https://poe.ninja/poe2/economy"
+SITE_URL = "https://poe.ninja/poe2/economy"
 ICON_HOST = "https://web.poecdn.com"
 CACHE_SECONDS = 20 * 60
+ICON_TIMEOUT = 10
+SITE = net.Site(name="poe.ninja", title="poe.ninja", default_retry=60)
+BUCKET, ICON_BUCKET = "ninja", "ninja-icons"
+MISSING_STATUSES = (400, 404)       # the category doesn't exist for this league
 
 # (API type, display name, URL slug)
 CATEGORIES = [
@@ -38,7 +41,6 @@ class Quote:
     name: str
     category: str                 # display name, e.g. "Currency"
     slug: str                     # url slug of the category
-    details_id: str
     image_url: str
     values: dict[str, float]      # unit name -> value of ONE of this item in that unit
     unit_names: dict[str, str]    # unit id -> display name
@@ -55,30 +57,15 @@ def league_slug(league: str) -> str:
 
 
 def page_url(league: str, slug: str) -> str:
-    return f"{SITE}/{league_slug(league)}/{slug}"
-
-
-def _get(url: str, binary: bool = False, timeout: int = 20):
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            body = r.read()
-            return body if binary else json.loads(body.decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        if e.code == 429:
-            raise TradeError("poe.ninja rate limited this app: try again in a minute", 60)
-        raise TradeError(f"poe.ninja error {e.code}")
-    except (urllib.error.URLError, TimeoutError, OSError) as e:
-        raise TradeError(f"Can't reach poe.ninja ({getattr(e, 'reason', e)})")
-    except ValueError:
-        raise TradeError("poe.ninja returned something unexpected")
+    return f"{SITE_URL}/{league_slug(league)}/{slug}"
 
 
 def fetch_icon(image: str) -> bytes | None:
     if not image:
         return None
+    url = image if image.startswith("http") else ICON_HOST + image
     try:
-        return _get(image if image.startswith("http") else ICON_HOST + image, binary=True, timeout=10)
+        return net.request(url, site=SITE, bucket=ICON_BUCKET, binary=True, timeout=ICON_TIMEOUT)
     except TradeError:
         return None
 
@@ -89,14 +76,17 @@ def build_quote(data: dict, line: dict, meta: dict, category: tuple[str, str, st
     names.update({meta["id"]: meta["name"]})
     primary = core["primary"]
     pv = float(line["primaryValue"])
-    values = {names.get(primary, primary): pv}
+    own = line["id"]
+    # Never price an item in itself ("1 Divine Orb ≈ 1 Divine Orb").
+    values = {} if primary == own else {names.get(primary, primary): pv}
     for uid, rate in core.get("rates", {}).items():
-        values[names.get(uid, uid)] = pv * float(rate)
+        if uid != own:
+            values[names.get(uid, uid)] = pv * float(rate)
     spark = line.get("sparkline") or {}
     pair = line.get("maxVolumeCurrency", "")
     return Quote(
-        id=line["id"], name=meta["name"], category=category[1], slug=category[2],
-        details_id=meta.get("detailsId", ""), image_url=meta.get("image", ""), values=values,
+        id=own, name=meta["name"], category=category[1], slug=category[2],
+        image_url=meta.get("image", ""), values=values,
         unit_names=names, volume=float(line.get("volumePrimaryValue") or 0), primary=primary,
         pair_name=names.get(pair, pair), pair_rate=float(line.get("maxVolumeRate") or 0),
         change=float(spark.get("totalChange") or 0), history=[float(x) for x in spark.get("data") or []])
@@ -104,35 +94,39 @@ def build_quote(data: dict, line: dict, meta: dict, category: tuple[str, str, st
 
 class Ninja:
     def __init__(self):
-        self._cache: dict[tuple[str, str], tuple[float, dict]] = {}
+        # (league, api type) -> (fetched at, data); data None = the category doesn't exist there
+        self._cache: dict[tuple[str, str], tuple[float, dict | None]] = {}
 
-    def category(self, league: str, api_type: str) -> dict:
+    def category(self, league: str, api_type: str, cancelled: Callable[[], bool] | None = None) -> dict | None:
         key = (league, api_type)
         hit = self._cache.get(key)
         if hit and time.time() - hit[0] < CACHE_SECONDS:
             return hit[1]
         q = urllib.parse.urlencode({"league": league, "type": api_type})
-        data = _get(f"{BASE}/exchange/current/overview?{q}")
+        try:
+            data = net.request(f"{BASE}/exchange/current/overview?{q}", site=SITE, bucket=BUCKET,
+                               cancelled=cancelled)
+        except TradeError as e:
+            if e.status not in MISSING_STATUSES:
+                raise
+            data = None
         self._cache[key] = (time.time(), data)
         return data
 
-    def lookup(self, league: str, name: str, class_hint: str = "") -> Quote | None:
+    def lookup(self, league: str, name: str, class_hint: str = "",
+               cancelled: Callable[[], bool] | None = None) -> Quote | None:
         """Find a currency-exchange item by name, fetching categories one at a time until found."""
         want = name.strip().casefold()
-        order = list(CATEGORIES)
         hint = class_hint.casefold()
-        order.sort(key=lambda c: 0 if c[1].casefold().rstrip("s") in hint else 1)   # stable
+        order = sorted(CATEGORIES, key=lambda c: 0 if c[1].casefold().rstrip("s") in hint else 1)  # stable
         for cat in order:
-            try:
-                data = self.category(league, cat[0])
-            except TradeError as e:
-                if "error 404" in str(e) or "error 400" in str(e):
-                    continue          # category doesn't exist for this league
-                raise
+            data = self.category(league, cat[0], cancelled)
+            if not data:
+                continue
             meta = next((i for i in data.get("items", []) if i["name"].casefold() == want), None)
             if not meta:
                 continue
-            line = next((l for l in data.get("lines", []) if l["id"] == meta["id"]), None)
+            line = next((ln for ln in data.get("lines", []) if ln["id"] == meta["id"]), None)
             if line:
                 return build_quote(data, line, meta, cat)
         return None
@@ -140,7 +134,7 @@ class Ninja:
 
 def history_prices(q: Quote, unit: str) -> list[float]:
     """Absolute price series in `unit`, rebuilt from the cumulative %-change samples."""
-    if not q.history:
+    if not q.history or unit not in q.values:
         return []
     now = q.values[unit]
     base = now / (1 + q.change / 100) if q.change > -100 else now
@@ -149,6 +143,8 @@ def history_prices(q: Quote, unit: str) -> list[float]:
 
 def best_unit(q: Quote) -> str:
     """The unit that gives the most readable number: smallest value that is still >= 1."""
+    if not q.values:
+        return ""
     big = [(v, n) for n, v in q.values.items() if v >= 1]
     if big:
         return min(big)[1]

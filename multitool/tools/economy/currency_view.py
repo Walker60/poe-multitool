@@ -1,25 +1,19 @@
 """Overlay panel for currency-exchange items: current value in each unit plus a 7-day price graph."""
 from __future__ import annotations
 
-from PySide6.QtCore import QPointF, QRectF, Qt, QUrl, Signal
+from PySide6.QtCore import QPointF, QRectF, Qt, QUrl
 from PySide6.QtGui import (QColor, QDesktopServices, QFont, QLinearGradient, QPainter, QPainterPath,
                            QPen, QPixmap)
 from PySide6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QToolTip, QVBoxLayout,
                                QWidget)
 
-from . import ninja
+from . import ninja, ui
+from .ui import clear_layout, fmt_value
 
-GOLD, GREEN, RED, MUTED = QColor("#f2d27a"), QColor("#6bd48a"), QColor("#e08a8a"), QColor("#8a8f98")
-
-
-def fmt_value(v: float) -> str:
-    if v >= 100:
-        return f"{v:,.0f}"
-    if v >= 10:
-        return f"{v:,.1f}"
-    if v >= 1:
-        return f"{v:,.2f}"
-    return f"{v:.3g}"
+GREEN, RED, MUTED = QColor(ui.GREEN), QColor(ui.RED), QColor(ui.MUTED)
+ICON_SIZE = 44
+AXIS_WIDTH = 44           # left margin of the chart for the value labels
+FLAT_SPAN = 0.02          # a flat series is drawn as if it moved by 2%
 
 
 class SparkChart(QWidget):
@@ -37,12 +31,12 @@ class SparkChart(QWidget):
         self.update()
 
     def _plot_rect(self) -> QRectF:
-        return QRectF(44, 8, max(10, self.width() - 54), max(10, self.height() - 26))
+        return QRectF(AXIS_WIDTH, 8, max(10, self.width() - AXIS_WIDTH - 10), max(10, self.height() - 26))
 
     def _points(self) -> list[QPointF]:
         r = self._plot_rect()
         lo, hi = min(self.values), max(self.values)
-        span = (hi - lo) or max(abs(hi), 1) * 0.02
+        span = (hi - lo) or max(abs(hi), 1) * FLAT_SPAN
         n = len(self.values)
         return [QPointF(r.left() + (r.width() * i / (n - 1) if n > 1 else r.width() / 2),
                         r.bottom() - r.height() * (v - lo) / span) for i, v in enumerate(self.values)]
@@ -59,7 +53,7 @@ class SparkChart(QWidget):
             p.drawText(self.rect(), Qt.AlignCenter, "No price history yet")
             return
         lo, hi = min(self.values), max(self.values)
-        grid = QPen(QColor("#2c3139"))
+        grid = QPen(QColor(ui.GRID))
         p.setPen(grid)
         for frac in (0, 0.5, 1):
             y = r.bottom() - r.height() * frac
@@ -119,7 +113,7 @@ class CurrencyView(QWidget):
 
         head = QHBoxLayout()
         self.icon = QLabel()
-        self.icon.setFixedSize(44, 44)
+        self.icon.setFixedSize(ICON_SIZE, ICON_SIZE)
         self.icon.setAlignment(Qt.AlignCenter)
         head.addWidget(self.icon)
         col = QVBoxLayout()
@@ -173,16 +167,18 @@ class CurrencyView(QWidget):
         self.cat.setText(f"Currency exchange · {q.category} · {league}")
         pm = QPixmap()
         if icon and pm.loadFromData(icon):
-            self.icon.setPixmap(pm.scaled(44, 44, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+            self.icon.setPixmap(pm.scaled(ICON_SIZE, ICON_SIZE, Qt.KeepAspectRatio, Qt.SmoothTransformation))
         else:
             self.icon.clear()
         unit = ninja.best_unit(q)
-        self.main.setText(f"1 {q.name} ≈ {fmt_value(q.values[unit])} {unit}")
-        self.stack.setText(f"Stack of {stack}: ≈ {fmt_value(q.values[unit] * stack)} {unit}" if stack > 1 else "")
-        while self.grid.count():
-            it = self.grid.takeAt(0)
-            if it.widget():
-                it.widget().deleteLater()
+        if unit:
+            self.main.setText(f"1 {q.name} ≈ {fmt_value(q.values[unit])} {unit}")
+            self.stack.setText(f"Stack of {stack}: ≈ {fmt_value(q.values[unit] * stack)} {unit}"
+                               if stack > 1 else "")
+        else:
+            self.main.setText("No price on poe.ninja yet")
+            self.stack.setText("")
+        clear_layout(self.grid)
         row = -1
         for name, v in sorted(q.values.items(), key=lambda kv: kv[1]):
             if name == unit:
@@ -192,14 +188,14 @@ class CurrencyView(QWidget):
             total = v * stack
             self.grid.addWidget(QLabel(fmt_value(total) + (f"  ({fmt_value(v)} each)" if stack > 1 else ""),
                                        objectName="Cell"), row, 1)
-        color = "#6bd48a" if q.change >= 0 else "#e08a8a"
+        color = ui.GREEN if q.change >= 0 else ui.RED
         facts = [f'7-day change: <span style="color:{color}">{q.change:+.1f}%</span>']
         if q.volume:
             facts.append(f"traded volume ≈ {fmt_value(q.volume)} {q.unit_names.get(q.primary, q.primary)}")
         if q.pair_rate and q.pair_name:
             facts.append(f"most traded against {q.pair_name}: 1 {q.pair_name} = {fmt_value(q.pair_rate)} {q.name}")
         self.facts.setText(" · ".join(facts))
-        self.chart_title.setText(f"PRICE, LAST 7 DAYS (IN {unit.upper()})")
+        self.chart_title.setText(f"PRICE, LAST 7 DAYS (IN {unit.upper()})" if unit else "")
         self.chart.set_data(ninja.history_prices(q, unit), unit)
 
     def _open(self):

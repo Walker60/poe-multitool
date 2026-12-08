@@ -1,0 +1,141 @@
+{
+ "core": {
+  "items": [
+   {
+    "id": "divine",
+    "name": "Divine Orb",
+    "image": "/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lNb2RWYWx1ZXMiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/2986e220b3/CurrencyModValues.png",
+    "category": "Currency",
+    "detailsId": "divine-orb"
+   },
+   {
+    "id": "exalted",
+    "name": "Exalted Orb",
+    "image": "/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lBZGRNb2RUb1JhcmUiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/ad7c366789/CurrencyAddModToRare.png",
+    "category": "Currency",
+    "detailsId": "exalted-orb"
+   },
+   {
+    "id": "chaos",
+    "name": "Chaos Orb",
+    "image": "/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lSZXJvbGxSYXJlIiwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/c0ca392a78/CurrencyRerollRare.png",
+    "category": "Currency",
+    "detailsId": "chaos-orb"
+   }
+  ],
+  "rates": {
+   "exalted": 328.1,
+   "chaos": 2.14
+  },
+  "primary": "divine",
+  "secondary": "chaos"
+ },
+ "items": [
+  {
+   "id": "alch",
+   "name": "Orb of Alchemy",
+   "image": "/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lVcGdyYWRlVG9SYXJlIiwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/9b80b44821/CurrencyUpgradeToRare.png",
+   "category": "Currency",
+   "detailsId": "orb-of-alchemy"
+  },
+  {
+   "id": "exalted",
+   "name": "Exalted Orb",
+   "image": "/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lBZGRNb2RUb1JhcmUiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/ad7c366789/CurrencyAddModToRare.png",
+   "category": "Currency",
+   "detailsId": "exalted-orb"
+  },
+  {
+   "id": "divine",
+   "name": "Divine Orb",
+   "image": "/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lNb2RWYWx1ZXMiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/2986e220b3/CurrencyModValues.png",
+   "category": "Currency",
+   "detailsId": "divine-orb"
+  },
+  {
+   "id": "chaos",
+   "name": "Chaos Orb",
+   "image": "/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lSZXJvbGxSYXJlIiwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/c0ca392a78/CurrencyRerollRare.png",
+   "category": "Currency",
+   "detailsId": "chaos-orb"
+  }
+ ],
+ "lines": [
+  {
+   "id": "alch",
+   "primaryValue": 0.01571,
+   "volumePrimaryValue": 7.33,
+   "maxVolumeCurrency": "divine",
+   "maxVolumeRate": 63.64,
+   "sparkline": {
+    "totalChange": 20.93,
+    "data": [
+     12.35,
+     5.63,
+     62.75,
+     -2.28,
+     14.08,
+     -16.63,
+     20.93
+    ]
+   }
+  },
+  {
+   "id": "exalted",
+   "primaryValue": 0.003048,
+   "volumePrimaryValue": 62.0,
+   "maxVolumeCurrency": "divine",
+   "maxVolumeRate": 328.1,
+   "sparkline": {
+    "totalChange": -45.32,
+    "data": [
+     -7.81,
+     -30.26,
+     -31.09,
+     -36.31,
+     -23.69,
+     -32.7,
+     -45.32
+    ]
+   }
+  },
+  {
+   "id": "divine",
+   "primaryValue": 1,
+   "volumePrimaryValue": 1004,
+   "maxVolumeCurrency": "chaos",
+   "maxVolumeRate": 0.4666,
+   "sparkline": {
+    "totalChange": -1.71,
+    "data": [
+     5.89,
+     13.93,
+     12.04,
+     8.04,
+     4.33,
+     -0.94,
+     -1.71
+    ]
+   }
+  },
+  {
+   "id": "chaos",
+   "primaryValue": 0.4666,
+   "volumePrimaryValue": 1004,
+   "maxVolumeCurrency": "divine",
+   "maxVolumeRate": 2.14,
+   "sparkline": {
+    "totalChange": 1.72,
+    "data": [
+     -4.73,
+     -12.19,
+     -10.71,
+     -7.44,
+     -3.96,
+     0.99,
+     1.72
+    ]
+   }
+  }
+ ]
+}
