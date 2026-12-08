@@ -9,10 +9,10 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup, QGuiApplication
-from PySide6.QtWidgets import (QFrame, QHBoxLayout, QInputDialog, QLabel, QMenu, QScrollArea,
+from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QMenu, QScrollArea,
                                QSizeGrip, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
-from multitool.ui.overlay import DragHeader, OverlayWindow
+from multitool.ui.overlay import DragHeader, OverlayWindow, ask_text
 
 from .presets import SLOT_KEYS
 
@@ -280,7 +280,7 @@ class RegexOverlay(OverlayWindow):
         m.addAction("Open MultiTool settings", self.tool.ctx.show_settings)
 
     def _ask_character(self):
-        name, ok = QInputDialog.getText(None, "Character", "Character name:")
+        name, ok = ask_text(None, "Character", "Character name:")
         if ok and name.strip():
             self.tool.set_character(name.strip())
 

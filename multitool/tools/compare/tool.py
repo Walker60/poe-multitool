@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import (QFormLayout, QGroupBox, QHBoxLayout, QInputDialog, QLabel,
+from PySide6.QtWidgets import (QFormLayout, QGroupBox, QHBoxLayout, QLabel,
                                QMessageBox, QPushButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from multitool.core import sendkeys
 from multitool.core.itemcopy import ItemCopier
 from multitool.tools.base import HotkeyAction, Tool
+from multitool.ui.overlay import ask_text
 
 from .overlay import CompareOverlay
 from .stats import ItemStats, read_item
@@ -74,7 +75,7 @@ class CompareTool(Tool):
 
     def new_character(self, parent: QWidget | None = None):
         """Ask for a name, add the character and make it the one gear is saved to."""
-        name, ok = QInputDialog.getText(parent or self._page, "New character", "Character name:")
+        name, ok = ask_text(parent or self._page, "New character", "Character name:")
         name = name.strip()
         if not ok or not name:
             return
