@@ -86,14 +86,13 @@ def _pseudo_sums(mods: list[ModLine]) -> dict[str, tuple[float, list[int]]]:
         if m.kind not in ("explicit", "implicit", "fractured", "crafted", "desecrated", "rune") \
                 or m.value is None:
             continue
-        base = m.template.replace(" (Local)", "")
-        els = _res_elements(base)
+        els = _res_elements(m.template)
         if els:
             ele = len(els & set(ELEMENTS))
             if ele:
                 add("pseudo_total_elemental_resistance", m.value * ele, i)
             add("pseudo_total_resistance", m.value * len(els), i)
-        name = _SINGLE.get(base)
+        name = _SINGLE.get(m.template)
         if name:
             add(name, m.value, i)
     return {k: (v[0], v[1]) for k, v in sums.items()}
@@ -129,7 +128,8 @@ def build_search(item: ParsedItem, data: TradeData, min_percent: int = 90) -> Se
         if name == "pseudo_total_resistance" and set(idxs) == ele_parts:
             continue   # no chaos resistance: same as total Elemental Resistance
         total = int(total) if float(total).is_integer() else round(total, 2)
-        pseudo.append(Filter(stat_id=sid, label=_LABEL.get(name, name).replace("#", f"{total:g}"), kind="pseudo", value=total,
+        label = _LABEL.get(name, name).replace("#", f"{total:g}")
+        pseudo.append(Filter(stat_id=sid, label=label, kind="pseudo", value=total,
                              enabled=item.rarity != "Unique", min=_default_min(total, min_percent),
                              parts=idxs))
     covered = {i for p in pseudo if p.enabled for i in p.parts}
@@ -142,8 +142,9 @@ def build_search(item: ParsedItem, data: TradeData, min_percent: int = 90) -> Se
             f.enabled = True
     filters = pseudo + rows_mods
 
-    unique = item.rarity == "Unique"
-    base = BaseFilters(use_base=True, base=item.base, name=item.name if unique else "",
+    # An unidentified unique shows only its base type: searching name=base would match nothing.
+    unique_name = item.name if item.rarity == "Unique" and item.name != item.base else ""
+    base = BaseFilters(use_base=True, base=item.base, name=unique_name,
                        rarity=item.rarity, ilvl=item.ilvl,
                        use_ilvl=False, corrupted="yes" if item.corrupted else "no")
     if item.rarity in ("Currency", "Gem", "Normal") and not item.mods:
@@ -176,6 +177,8 @@ def build_query(base: BaseFilters, filters: list[Filter], online_only: bool) -> 
     type_filters: dict = {}
     if base.rarity in ("Rare", "Magic") and base.use_base:
         type_filters["rarity"] = {"option": "nonunique"}
+    elif base.rarity == "Unique" and base.use_base and not base.name:
+        type_filters["rarity"] = {"option": "unique"}     # unidentified: any unique on this base
     if base.use_ilvl and base.ilvl:
         type_filters["ilvl"] = {"min": base.ilvl}
     if type_filters:

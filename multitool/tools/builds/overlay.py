@@ -3,10 +3,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QPoint, QRect, Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import (QComboBox, QFrame, QHBoxLayout, QLabel, QMenu, QScrollArea, QSizeGrip,
                                QToolButton, QVBoxLayout, QWidget)
+
+from multitool.ui.overlay import DragHeader, OverlayWindow
 
 if TYPE_CHECKING:
     from .tool import BuildsTool
@@ -85,41 +87,14 @@ def _label(text: str, name: str = "Body", wrap: bool = True) -> QLabel:
     return lbl
 
 
-class _DragHeader(QWidget):
-    def __init__(self, overlay: "BuildsOverlay"):
-        super().__init__(overlay)
-        self.overlay = overlay
-        self._drag: QPoint | None = None
-
-    def mousePressEvent(self, e):
-        if e.button() == Qt.LeftButton and not self.overlay.locked:
-            self._drag = e.globalPosition().toPoint() - self.overlay.frameGeometry().topLeft()
-
-    def mouseMoveEvent(self, e):
-        if self._drag is not None:
-            self.overlay.move(e.globalPosition().toPoint() - self._drag)
-
-    def mouseReleaseEvent(self, e):
-        if self._drag is not None:
-            self._drag = None
-            self.overlay.geometry_changed()
-
-
-class BuildsOverlay(QWidget):
-    visibility_changed = Signal(bool)
+class BuildsOverlay(OverlayWindow):
+    FOOTER_MS = 3000
 
     def __init__(self, tool: "BuildsTool"):
-        # Never takes focus, so the game keeps keyboard focus while you click here.
-        super().__init__(None, Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
-                         | Qt.WindowDoesNotAcceptFocus)
+        super().__init__(tool.settings, "builds", "Build Overlay", min_size=(280, 220),
+                         default_geometry=("right", 400, 80, 360, 560), default_opacity=0.95,
+                         style=STYLE)
         self.tool = tool
-        self.settings = tool.settings
-        self.setAttribute(Qt.WA_TranslucentBackground)
-        self.setAttribute(Qt.WA_ShowWithoutActivating)
-        self.setWindowTitle("Build Overlay")
-        self.setStyleSheet(STYLE)
-        self.setMinimumSize(280, 220)
-        self.locked = bool(self.settings.get("builds.locked"))
         self.tab = self.settings.get("builds.tab") or "gear"
         if self.tab not in dict(TABS):
             self.tab = "gear"
@@ -132,8 +107,7 @@ class BuildsOverlay(QWidget):
         root.setContentsMargins(10, 8, 10, 6)
         root.setSpacing(6)
 
-        self.header = _DragHeader(self)
-        self.header.setCursor(Qt.SizeAllCursor)
+        self.header = DragHeader(self)
         h = QHBoxLayout(self.header)
         h.setContentsMargins(0, 0, 0, 0)
         h.setSpacing(2)
@@ -189,84 +163,13 @@ class BuildsOverlay(QWidget):
         foot.addWidget(self.grip, 0, Qt.AlignBottom | Qt.AlignRight)
         root.addLayout(foot)
 
-        self._save_timer = QTimer(self, singleShot=True, interval=400)
-        self._save_timer.timeout.connect(self._save_geometry)
-        self._footer_timer = QTimer(self, singleShot=True, interval=3000)
-        self._footer_timer.timeout.connect(lambda: self.footer.setText(""))
-        self._restore_geometry()
-        self.setWindowOpacity(float(self.settings.get("builds.opacity", 0.95)))
-        self._apply_lock()
+        self.finish_setup()
         self.refresh()
 
     # ----- window plumbing -----
-    def _btn(self, text, tip, slot=None) -> QToolButton:
-        b = QToolButton()
-        b.setText(text)
-        b.setToolTip(tip)
-        b.setFocusPolicy(Qt.NoFocus)
-        b.setCursor(Qt.ArrowCursor)
-        if slot:
-            b.clicked.connect(slot)
-        return b
-
-    def _restore_geometry(self):
-        geo = self.settings.get("builds.geometry")
-        if geo and len(geo) == 4:
-            rect = QRect(*geo)
-            if any(s.availableGeometry().intersects(rect) for s in QGuiApplication.screens()):
-                self.setGeometry(rect)
-                return
-        screen = QGuiApplication.primaryScreen().availableGeometry()
-        self.setGeometry(screen.right() - 400, screen.top() + 80, 360, 560)
-
-    def geometry_changed(self):
-        self._save_timer.start()
-
-    def _save_geometry(self):
-        g = self.geometry()
-        self.settings.set("builds.geometry", [g.x(), g.y(), g.width(), g.height()])
-
-    def resizeEvent(self, e):
-        super().resizeEvent(e)
-        if self.isVisible():
-            self.geometry_changed()
-
-    def showEvent(self, e):
-        super().showEvent(e)
-        self.visibility_changed.emit(True)
-
-    def hideEvent(self, e):
-        super().hideEvent(e)
-        self.visibility_changed.emit(False)
-
-    def toggle_lock(self):
-        self.locked = not self.locked
-        self.settings.set("builds.locked", self.locked)
-        self._apply_lock()
-
-    def _apply_lock(self):
-        self.lock_btn.setChecked(self.locked)
-        self.lock_btn.setText("🔒" if self.locked else "🔓")
-        self.grip.setVisible(not self.locked)
-        self.header.setCursor(Qt.ArrowCursor if self.locked else Qt.SizeAllCursor)
-
-    def toggle_visible(self):
-        if self.isVisible():
-            self.hide()
-        else:
-            self.present()
-
     def present(self):
         self.refresh()
-        self.show()
-        self.raise_()
-
-    def set_opacity(self, value: float):
-        self.setWindowOpacity(value)
-
-    def flash(self, message: str):
-        self.footer.setText(message)
-        self._footer_timer.start()
+        super().present()
 
     # ----- menu -----
     def _build_menu(self):

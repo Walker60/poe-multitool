@@ -6,10 +6,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QPoint, QRect, QSize, Qt, QTimer
-from PySide6.QtGui import QGuiApplication, QPainter, QPixmap
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QPainter, QPixmap
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QScrollArea, QSizeGrip, QSizePolicy,
-                               QToolButton, QVBoxLayout, QWidget)
+                               QVBoxLayout, QWidget)
+
+from multitool.ui.overlay import DragHeader, OverlayWindow
 
 from .overlay import STYLE
 from .zone_images import act_tips, images_for, tips_for
@@ -54,41 +56,17 @@ class _ZoneImage(QWidget):
         p.drawPixmap((self.width() - w) // 2, 0, w, h, self.pix)
 
 
-class _Header(QWidget):
-    def __init__(self, win: "LayoutOverlay"):
-        super().__init__(win)
-        self.win = win
-        self._drag: QPoint | None = None
-
-    def mousePressEvent(self, e):
-        if e.button() == Qt.LeftButton and not self.win.locked:
-            self._drag = e.globalPosition().toPoint() - self.win.frameGeometry().topLeft()
-
-    def mouseMoveEvent(self, e):
-        if self._drag is not None:
-            self.win.move(e.globalPosition().toPoint() - self._drag)
-
-    def mouseReleaseEvent(self, e):
-        if self._drag is not None:
-            self._drag = None
-            self.win.geometry_changed()
-
-
-class LayoutOverlay(QWidget):
+class LayoutOverlay(OverlayWindow):
     """Frameless always-on-top window showing layout images and tips for the current zone."""
 
     def __init__(self, tool: "CampaignTool"):
-        super().__init__(None, Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
-                         | Qt.WindowDoesNotAcceptFocus)
+        # Shares the checklist overlay's opacity slider (campaign.opacity).
+        super().__init__(tool.settings, "layout", "Campaign Layout Guide", min_size=(260, 200),
+                         default_geometry=("right", 820, 120, 400, 560), default_opacity=0.92,
+                         style=STYLE, opacity_key="campaign.opacity")
         self.tool = tool
-        self.settings = tool.settings
-        self.setAttribute(Qt.WA_TranslucentBackground)
-        self.setAttribute(Qt.WA_ShowWithoutActivating)
-        self.setWindowTitle("Campaign Layout Guide")
-        self.setStyleSheet(STYLE)
-        self.setMinimumSize(260, 200)
-        self.locked = bool(self.settings.get("layout.locked"))
         self._zone, self._act = "", 0
+        self._shown: tuple | None = None   # what the body currently shows
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -98,7 +76,7 @@ class LayoutOverlay(QWidget):
         root.setContentsMargins(10, 8, 10, 6)
         root.setSpacing(6)
 
-        self.header = _Header(self)
+        self.header = DragHeader(self)
         h = QHBoxLayout(self.header)
         h.setContentsMargins(0, 0, 0, 0)
         h.setSpacing(2)
@@ -136,70 +114,18 @@ class LayoutOverlay(QWidget):
         foot.addWidget(self.grip, 0, Qt.AlignBottom | Qt.AlignRight)
         root.addLayout(foot)
 
-        self._save_timer = QTimer(self, singleShot=True, interval=400)
-        self._save_timer.timeout.connect(self._save_geometry)
-        self._restore_geometry()
-        self.setWindowOpacity(float(self.settings.get("campaign.opacity", 0.92)))
-        self._sync_buttons()
+        self.finish_setup()
+        self._sync_toggles()
 
     # ----- helpers -----
-    def _btn(self, text, tip, slot) -> QToolButton:
-        b = QToolButton()
-        b.setText(text)
-        b.setToolTip(tip)
-        b.setFocusPolicy(Qt.NoFocus)
-        b.clicked.connect(slot)
-        return b
-
-    def _restore_geometry(self):
-        geo = self.settings.get("layout.geometry")
-        screen = QGuiApplication.primaryScreen().availableGeometry()
-        if geo and len(geo) == 4:
-            rect = QRect(*geo)
-            if any(s.availableGeometry().intersects(rect) for s in QGuiApplication.screens()):
-                self.setGeometry(rect)
-                return
-        self.setGeometry(screen.right() - 820, screen.top() + 120, 400, 560)
-
-    def geometry_changed(self):
-        self._save_timer.start()
-
-    def _save_geometry(self):
-        g = self.geometry()
-        self.settings.set("layout.geometry", [g.x(), g.y(), g.width(), g.height()])
-
-    def resizeEvent(self, e):
-        super().resizeEvent(e)
-        if self.isVisible():
-            self.geometry_changed()
-
     def _toggle(self, key: str):
         self.settings.set(f"layout.{key}", not self.settings.get(f"layout.{key}"))
-        self._sync_buttons()
+        self._sync_toggles()
         self.show_zone(self._zone, self._act)
 
-    def toggle_lock(self):
-        self.locked = not self.locked
-        self.settings.set("layout.locked", self.locked)
-        self._sync_buttons()
-
-    def _sync_buttons(self):
+    def _sync_toggles(self):
         self.img_btn.setChecked(bool(self.settings.get("layout.show_images")))
         self.tip_btn.setChecked(bool(self.settings.get("layout.show_tips")))
-        self.lock_btn.setChecked(self.locked)
-        self.lock_btn.setText("🔒" if self.locked else "🔓")
-        self.grip.setVisible(not self.locked)
-        self.header.setCursor(Qt.ArrowCursor if self.locked else Qt.SizeAllCursor)
-
-    def toggle_visible(self):
-        if self.isVisible():
-            self.hide()
-        else:
-            self.show()
-            self.raise_()
-
-    def set_opacity(self, value: float):
-        self.setWindowOpacity(value)
 
     # ----- content -----
     def _clear(self):
@@ -219,14 +145,19 @@ class LayoutOverlay(QWidget):
 
     def show_zone(self, zone: str, act: int):
         """Show the layout images and tips for a zone (in-game zone name)."""
+        s = self.settings
+        show_img, show_tips = bool(s.get("layout.show_images")), bool(s.get("layout.show_tips"))
+        key = (zone, act, show_img, show_tips)
+        if key == self._shown:
+            return      # refresh() runs on every tick and log event: don't reload the images
+        self._shown = key
         changed = (zone, act) != (self._zone, self._act)
         self._zone, self._act = zone, act
         self.title.setText(zone or "Layout guide")
         self.sub.setText(f"Act {act}" if act else "")
         self._clear()
-        s = self.settings
-        show_img, show_tips = s.get("layout.show_images"), s.get("layout.show_tips")
-        images = images_for(zone) if show_img else []
+        zone_images = images_for(zone)
+        images = zone_images if show_img else []
         tips = tips_for(zone) if show_tips else []
         for path in images:
             self.body.addWidget(_ZoneImage(path))
@@ -234,7 +165,7 @@ class LayoutOverlay(QWidget):
             items = "".join(f"<li style='margin-bottom:3px'>{t}</li>" for t in tips)
             self.body.addWidget(self._label(f"<ul style='margin-left:-18px'>{items}</ul>"))
         general = act_tips(act) if show_tips else []
-        if show_tips and not tips and not images_for(zone):
+        if show_tips and not tips and not zone_images:
             self.body.addWidget(self._label("<i>No layout info for this zone.</i>", "color:#8a8f98;"))
         if general:
             items = "".join(f"<li>{t}</li>" for t in general)

@@ -99,8 +99,8 @@ def load(game: str) -> Guide | None:
         if p.exists():
             try:
                 g = from_dict(json.loads(p.read_text(encoding="utf-8")))
-            except (OSError, ValueError, KeyError):
-                continue
+            except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                continue                  # unreadable or malformed: try the next copy
             if g.sections:                # an empty guide is unusable: fall back to the next copy
                 return g
     return None

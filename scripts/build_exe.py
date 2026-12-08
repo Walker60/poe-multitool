@@ -21,9 +21,11 @@ WORK = ROOT / "build" / "launcher"
 def make_icon(path: Path) -> bool:
     try:
         from PySide6.QtGui import QGuiApplication
-        app = QGuiApplication.instance() or QGuiApplication([])  # noqa: F841 - needed for painting
+        app = QGuiApplication.instance() or QGuiApplication([])  # painting needs an app
         from multitool.app import _make_icon
-        return _make_icon().pixmap(256, 256).save(str(path), "ICO")
+        ok = _make_icon(256).pixmap(256, 256).save(str(path), "ICO")
+        del app
+        return ok
     except Exception as e:  # noqa: BLE001 - an icon is optional
         print(f"(no icon: {e})")
         return False

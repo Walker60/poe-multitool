@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import (QFormLayout, QGroupBox, QHBoxLayout, QLabel, QPushButton, QSlider,
+from PySide6.QtWidgets import (QFormLayout, QGroupBox, QHBoxLayout, QLabel, QPushButton,
                                QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from multitool.core import sendkeys
@@ -38,13 +38,6 @@ class CompareTool(Tool):
         return [HotkeyAction("compare_check", "Compare hovered item with equipped", self._hotkey_compare),
                 HotkeyAction("compare_equip", "Save hovered item as equipped", self._hotkey_equip),
                 HotkeyAction("compare_toggle", "Show / hide compare overlay", self.overlay.toggle_visible)]
-
-    def open_page(self):
-        win = self.ctx.window
-        win.nav.setCurrentRow(self.ctx.tools.index(self))
-        win.showNormal()
-        win.raise_()
-        win.activateWindow()
 
     def _on_setting(self, key: str):
         if key == "compare.opacity":
@@ -218,9 +211,5 @@ class CompareTool(Tool):
     def settings_widget(self) -> QWidget | None:
         box = QGroupBox("Item compare")
         form = QFormLayout(box)
-        slider = QSlider(Qt.Horizontal)
-        slider.setRange(30, 100)
-        slider.setValue(int(float(self.settings.get("compare.opacity", 0.95)) * 100))
-        slider.valueChanged.connect(lambda v: self.settings.set("compare.opacity", v / 100))
-        form.addRow("Overlay opacity", slider)
+        form.addRow("Overlay opacity", self.opacity_slider("compare", 0.95))
         return box

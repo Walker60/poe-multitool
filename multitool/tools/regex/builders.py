@@ -120,9 +120,9 @@ class _ModRow(QWidget):
         lay.addWidget(self.box, 0, Qt.AlignTop)
         self.value = None
         if self.has_value:
-            lo, hi = (int(x) for x in mod["ranges"][0][:2])
+            lo, hi = (int(x) for x in gen.roll_bounds(mod))
             self.value = QLineEdit()
-            self.value.setValidator(QIntValidator(0, 9999))
+            self.value.setValidator(QIntValidator(0, 999))
             self.value.setPlaceholderText(f"{lo}-{hi}")
             self.value.setFixedWidth(56)
             self.value.setToolTip("Minimum value (optional)")
@@ -171,8 +171,6 @@ class ModList(QWidget):
         self.host.setSpacing(2)
         lay.addLayout(self.host)
         self.rows: list[_ModRow] = []
-        self.count = QLabel()
-        self.count.setStyleSheet("color:#8a8f98;")
 
     def set_mods(self, mods: list[dict]):
         keep = self.get()
@@ -265,6 +263,7 @@ class Builder(QWidget):
     """A builder page. Subclasses add cards and implement read()/write()."""
     kind = ""
     title = ""
+    mod_kind = ""  # moddata list this builder's modifiers come from ("" = none)
     changed = Signal()
 
     def __init__(self, mods_for: Callable[[str], list[dict]]):
@@ -384,7 +383,7 @@ class Builder(QWidget):
         return gen.generate(self.kind, self.read(), self.mod_lookup())
 
     def mod_lookup(self) -> dict:
-        return {}
+        return {m["id"]: m for m in self.mods_for(self.mod_kind)} if self.mod_kind else {}
 
     def reload_mods(self):
         pass
@@ -398,13 +397,6 @@ class Builder(QWidget):
 
     def write_extra(self, cfg: dict):
         pass
-
-
-def _to_int(v, default=0) -> int:
-    try:
-        return int(v)
-    except (TypeError, ValueError):
-        return default
 
 
 # ---------------------------------------------------------------- vendor
@@ -471,7 +463,7 @@ class VendorBuilder(Builder):
             if b.isChecked():
                 g[path[0]] = True
         for key in ("item_level", "char_level"):
-            g[key] = [_to_int(self._edits[(key, i)].text()) for i in (0, 1)]
+            g[key] = [gen.to_int(self._edits[(key, i)].text()) for i in (0, 1)]
         g["condition"] = self.condition.value()
         return g
 
@@ -483,7 +475,7 @@ class VendorBuilder(Builder):
         for key in ("item_level", "char_level"):
             vals = g.get(key) or [0, 0]
             for i in (0, 1):
-                v = _to_int(vals[i]) if i < len(vals) else 0
+                v = gen.to_int(vals[i]) if i < len(vals) else 0
                 self._edits[(key, i)].setText(str(v) if v else "")
         self.condition.set_value(g.get("condition", "OR"))
         self._loading = was
@@ -559,6 +551,7 @@ class VendorBuilder(Builder):
 class WaystoneBuilder(Builder):
     kind = "waystone"
     title = "Waystone"
+    mod_kind = "waystone"
 
     def build(self):
         q = Card("Quantity & yield")
@@ -606,16 +599,13 @@ class WaystoneBuilder(Builder):
         self.reload_mods()
 
     def reload_mods(self):
-        mods = self.mods_for("waystone")
+        mods = self.mods_for(self.mod_kind)
         self.unwanted.set_mods(mods)
         self.wanted.set_mods(mods)
 
-    def mod_lookup(self):
-        return {m["id"]: m for m in self.mods_for("waystone")}
-
     def read_extra(self, cfg):
-        cfg["tier"] = [_to_int(cfg["tier"][0]), _to_int(cfg["tier"][1])]
-        cfg["revives"] = [_to_int(cfg["revives"][0]), _to_int(cfg["revives"][1])]
+        cfg["tier"] = [gen.to_int(cfg["tier"][0]), gen.to_int(cfg["tier"][1])]
+        cfg["revives"] = [gen.to_int(cfg["revives"][0]), gen.to_int(cfg["revives"][1])]
         cfg["wanted"] = self.wanted.get()
         cfg["unwanted"] = self.unwanted.get()
 
@@ -630,6 +620,7 @@ class WaystoneBuilder(Builder):
 class TabletBuilder(Builder):
     kind = "tablet"
     title = "Tablet"
+    mod_kind = "tablet"
 
     def build(self):
         r = Card("Tablet rarity")
@@ -659,13 +650,10 @@ class TabletBuilder(Builder):
         self.reload_mods()
 
     def reload_mods(self):
-        self.affixes.set_mods(self.mods_for("tablet"))
-
-    def mod_lookup(self):
-        return {m["id"]: m for m in self.mods_for("tablet")}
+        self.affixes.set_mods(self.mods_for(self.mod_kind))
 
     def read_extra(self, cfg):
-        cfg["uses_min"] = min(max(_to_int(cfg["uses_min"], 1), 1), 18)
+        cfg["uses_min"] = min(max(gen.to_int(cfg["uses_min"], 1), 1), 18)
         cfg["affixes"] = self.affixes.get()
 
     def write_extra(self, cfg):
@@ -676,6 +664,7 @@ class TabletBuilder(Builder):
 class RelicBuilder(Builder):
     kind = "relic"
     title = "Relic"
+    mod_kind = "relic"
 
     def build(self):
         self.prefixes = ModList()
@@ -692,12 +681,9 @@ class RelicBuilder(Builder):
         self.reload_mods()
 
     def reload_mods(self):
-        mods = self.mods_for("relic")
+        mods = self.mods_for(self.mod_kind)
         self.prefixes.set_mods([m for m in mods if m.get("affix") == "PREFIX"])
         self.suffixes.set_mods([m for m in mods if m.get("affix") == "SUFFIX"])
-
-    def mod_lookup(self):
-        return {m["id"]: m for m in self.mods_for("relic")}
 
     def read_extra(self, cfg):
         cfg["prefixes"] = self.prefixes.get()

@@ -1,0 +1,282 @@
+{
+ "result": [
+  {
+   "id": "pseudo",
+   "label": "Pseudo",
+   "entries": [
+    {
+     "id": "pseudo.pseudo_total_elemental_resistance",
+     "text": "+#% total Elemental Resistance",
+     "type": "pseudo"
+    },
+    {
+     "id": "pseudo.pseudo_total_resistance",
+     "text": "+#% total Resistance",
+     "type": "pseudo"
+    },
+    {
+     "id": "pseudo.pseudo_total_life",
+     "text": "+# total maximum Life",
+     "type": "pseudo"
+    }
+   ]
+  },
+  {
+   "id": "explicit",
+   "label": "Explicit",
+   "entries": [
+    {
+     "id": "explicit.stat_3299347043",
+     "text": "# to maximum Life",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_4220027924",
+     "text": "#% to Cold Resistance",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_3372524247",
+     "text": "#% to Fire Resistance",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_1671376347",
+     "text": "#% to Lightning Resistance",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_3917489142",
+     "text": "#% increased Rarity of Items found",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_2923486259",
+     "text": "#% to Chaos Resistance",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_3703496511",
+     "text": "Intimidate Enemies on Block for # second",
+     "type": "explicit"
+    }
+   ]
+  },
+  {
+   "id": "implicit",
+   "label": "Implicit",
+   "entries": [
+    {
+     "id": "implicit.stat_3917489142",
+     "text": "#% increased Rarity of Items found",
+     "type": "implicit"
+    },
+    {
+     "id": "implicit.stat_2923486259",
+     "text": "#% to Chaos Resistance",
+     "type": "implicit"
+    },
+    {
+     "id": "implicit.stat_4220027924",
+     "text": "#% to Cold Resistance",
+     "type": "implicit"
+    },
+    {
+     "id": "implicit.stat_1671376347",
+     "text": "#% to Lightning Resistance",
+     "type": "implicit"
+    },
+    {
+     "id": "implicit.stat_3372524247",
+     "text": "#% to Fire Resistance",
+     "type": "implicit"
+    },
+    {
+     "id": "implicit.stat_3299347043",
+     "text": "# to maximum Life",
+     "type": "implicit"
+    }
+   ]
+  },
+  {
+   "id": "fractured",
+   "label": "Fractured",
+   "entries": [
+    {
+     "id": "fractured.stat_3917489142",
+     "text": "#% increased Rarity of Items found",
+     "type": "fractured"
+    },
+    {
+     "id": "fractured.stat_3299347043",
+     "text": "# to maximum Life",
+     "type": "fractured"
+    },
+    {
+     "id": "fractured.stat_4220027924",
+     "text": "#% to Cold Resistance",
+     "type": "fractured"
+    },
+    {
+     "id": "fractured.stat_1671376347",
+     "text": "#% to Lightning Resistance",
+     "type": "fractured"
+    },
+    {
+     "id": "fractured.stat_3372524247",
+     "text": "#% to Fire Resistance",
+     "type": "fractured"
+    },
+    {
+     "id": "fractured.stat_2923486259",
+     "text": "#% to Chaos Resistance",
+     "type": "fractured"
+    }
+   ]
+  },
+  {
+   "id": "crafted",
+   "label": "Crafted",
+   "entries": [
+    {
+     "id": "crafted.stat_3917489142",
+     "text": "#% increased Rarity of Items found",
+     "type": "crafted"
+    },
+    {
+     "id": "crafted.stat_1671376347",
+     "text": "#% to Lightning Resistance",
+     "type": "crafted"
+    },
+    {
+     "id": "crafted.stat_4220027924",
+     "text": "#% to Cold Resistance",
+     "type": "crafted"
+    },
+    {
+     "id": "crafted.stat_3372524247",
+     "text": "#% to Fire Resistance",
+     "type": "crafted"
+    },
+    {
+     "id": "crafted.stat_2923486259",
+     "text": "#% to Chaos Resistance",
+     "type": "crafted"
+    },
+    {
+     "id": "crafted.stat_3299347043",
+     "text": "# to maximum Life",
+     "type": "crafted"
+    }
+   ]
+  },
+  {
+   "id": "enchant",
+   "label": "Enchant",
+   "entries": [
+    {
+     "id": "enchant.stat_1671376347",
+     "text": "#% to Lightning Resistance",
+     "type": "enchant"
+    },
+    {
+     "id": "enchant.stat_4220027924",
+     "text": "#% to Cold Resistance",
+     "type": "enchant"
+    },
+    {
+     "id": "enchant.stat_3372524247",
+     "text": "#% to Fire Resistance",
+     "type": "enchant"
+    },
+    {
+     "id": "enchant.stat_2923486259",
+     "text": "#% to Chaos Resistance",
+     "type": "enchant"
+    },
+    {
+     "id": "enchant.stat_3299347043",
+     "text": "# to maximum Life",
+     "type": "enchant"
+    },
+    {
+     "id": "enchant.stat_3917489142",
+     "text": "#% increased Rarity of Items found",
+     "type": "enchant"
+    }
+   ]
+  },
+  {
+   "id": "rune",
+   "label": "Augment",
+   "entries": [
+    {
+     "id": "rune.stat_3372524247",
+     "text": "#% to Fire Resistance",
+     "type": "augment"
+    },
+    {
+     "id": "rune.stat_1671376347",
+     "text": "#% to Lightning Resistance",
+     "type": "augment"
+    },
+    {
+     "id": "rune.stat_4220027924",
+     "text": "#% to Cold Resistance",
+     "type": "augment"
+    },
+    {
+     "id": "rune.stat_2923486259",
+     "text": "#% to Chaos Resistance",
+     "type": "augment"
+    },
+    {
+     "id": "rune.stat_3299347043",
+     "text": "# to maximum Life",
+     "type": "augment"
+    },
+    {
+     "id": "rune.stat_3917489142",
+     "text": "#% increased Rarity of Items found",
+     "type": "augment"
+    }
+   ]
+  },
+  {
+   "id": "desecrated",
+   "label": "Desecrated",
+   "entries": [
+    {
+     "id": "desecrated.stat_3299347043",
+     "text": "# to maximum Life",
+     "type": "desecrated"
+    },
+    {
+     "id": "desecrated.stat_4220027924",
+     "text": "#% to Cold Resistance",
+     "type": "desecrated"
+    },
+    {
+     "id": "desecrated.stat_1671376347",
+     "text": "#% to Lightning Resistance",
+     "type": "desecrated"
+    },
+    {
+     "id": "desecrated.stat_3372524247",
+     "text": "#% to Fire Resistance",
+     "type": "desecrated"
+    },
+    {
+     "id": "desecrated.stat_3917489142",
+     "text": "#% increased Rarity of Items found",
+     "type": "desecrated"
+    },
+    {
+     "id": "desecrated.stat_2923486259",
+     "text": "#% to Chaos Resistance",
+     "type": "desecrated"
+    }
+   ]
+  }
+ ]
+}

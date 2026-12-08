@@ -1,0 +1,27 @@
+{
+ "result": [
+  {
+   "id": "accessory",
+   "entries": [
+    {
+     "type": "Iron Ring"
+    },
+    {
+     "type": "Gold Ring"
+    },
+    {
+     "type": "Ruby Ring"
+    },
+    {
+     "type": "Sapphire Ring"
+    },
+    {
+     "type": "Amethyst Ring"
+    },
+    {
+     "type": "Ring"
+    }
+   ]
+  }
+ ]
+}

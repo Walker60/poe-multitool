@@ -34,9 +34,8 @@ DEFAULTS: dict[str, Any] = {
         "show_notes": True,
         "profile": "",              # "" = follow character from log
     },
-    "layout": {
+    "layout": {                     # opacity: shares campaign.opacity
         "geometry": None,
-        "opacity": 0.92,
         "locked": False,
         "show_images": True,
         "show_tips": True,
@@ -78,8 +77,10 @@ DEFAULTS: dict[str, Any] = {
 def _merge(base: dict, over: dict) -> dict:
     out = copy.deepcopy(base)
     for k, v in over.items():
-        if isinstance(v, dict) and isinstance(out.get(k), dict):
-            out[k] = _merge(out[k], v)
+        if isinstance(out.get(k), dict):
+            if isinstance(v, dict):
+                out[k] = _merge(out[k], v)
+            # else: a section of the wrong type (e.g. "hotkeys": null) keeps the defaults
         else:
             out[k] = v
     return out
@@ -91,12 +92,27 @@ class Settings(QObject):
     def __init__(self, path=None):
         super().__init__()
         self.path = path or (paths.app_data_dir() / "settings.json")
+        self.save_error = ""            # last failed save, for display; "" when fine
         data = {}
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+        except FileNotFoundError:
             pass
-        self.data = _merge(DEFAULTS, data if isinstance(data, dict) else {})
+        except (OSError, ValueError):
+            self._back_up_unreadable()
+        if not isinstance(data, dict):
+            self._back_up_unreadable()
+            data = {}
+        self.data = _merge(DEFAULTS, data)
+        if self.data.get("game") not in paths.GAMES:
+            self.data["game"] = DEFAULTS["game"]
+
+    def _back_up_unreadable(self) -> None:
+        """Keep a copy of a settings file we couldn't use, before the next save replaces it."""
+        try:
+            self.path.replace(self.path.with_suffix(".json.bad"))
+        except OSError:
+            pass
 
     def get(self, key: str, default: Any = None) -> Any:
         node: Any = self.data
@@ -104,24 +120,35 @@ class Settings(QObject):
             if not isinstance(node, dict) or part not in node:
                 return default
             node = node[part]
-        return node
+        # Copies of lists and dicts, so a caller changing one can't skip set()'s save and signal.
+        return copy.deepcopy(node) if isinstance(node, (dict, list)) else node
 
     def set(self, key: str, value: Any, save: bool = True) -> None:
         parts = key.split(".")
         node = self.data
         for part in parts[:-1]:
-            node = node.setdefault(part, {})
+            if not isinstance(node.get(part), dict):
+                node[part] = {}
+            node = node[part]
         if node.get(parts[-1]) == value:
             return
-        node[parts[-1]] = value
+        node[parts[-1]] = copy.deepcopy(value)
         if save:
             self.save()
         self.changed.emit(key)
 
-    def save(self) -> None:
+    def save(self) -> bool:
+        """Write the settings file. A failure (file locked by antivirus or a sync tool) keeps the
+        change in memory, records it in save_error and is retried by the next save."""
         tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(self.data, indent=2), encoding="utf-8")
-        tmp.replace(self.path)
+        try:
+            tmp.write_text(json.dumps(self.data, indent=2), encoding="utf-8")
+            tmp.replace(self.path)
+        except OSError as e:
+            self.save_error = f"Couldn't save settings: {e}"
+            return False
+        self.save_error = ""
+        return True
 
     def log_path(self, game: str | None = None) -> str:
         game = game or self.get("game")

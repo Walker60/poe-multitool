@@ -16,8 +16,22 @@ def app_data_dir() -> Path:
     return p
 
 
+def _steam_root_from_registry() -> Path | None:
+    """Steam's install folder as Steam records it (finds installs outside Program Files)."""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam") as k:
+            value, _ = winreg.QueryValueEx(k, "SteamPath")
+    except (ImportError, OSError):
+        return None
+    return Path(value) if isinstance(value, str) and value else None
+
+
 def _steam_libraries() -> list[Path]:
     roots = [Path(r"C:\Program Files (x86)\Steam"), Path(r"C:\Program Files\Steam")]
+    reg = _steam_root_from_registry()
+    if reg is not None and all(str(reg).lower() != str(r).lower() for r in roots):
+        roots.insert(0, reg)
     libs: list[Path] = []
     for root in roots:
         if not root.exists():
@@ -33,7 +47,9 @@ def _steam_libraries() -> list[Path]:
 
 
 def candidate_log_paths(game: str) -> list[Path]:
-    folder = GAMES[game]
+    folder = GAMES.get(game)
+    if folder is None:
+        return []
     cands = [lib / "steamapps" / "common" / folder / "logs" / "Client.txt" for lib in _steam_libraries()]
     for pf in (r"C:\Program Files (x86)", r"C:\Program Files"):
         cands.append(Path(pf) / "Grinding Gear Games" / folder / "logs" / "Client.txt")

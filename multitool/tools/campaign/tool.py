@@ -3,10 +3,9 @@ from __future__ import annotations
 
 import threading
 
-from PySide6.QtCore import QObject, QTimer, Signal
+from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtWidgets import (QFormLayout, QGroupBox, QHBoxLayout, QLabel, QMessageBox,
-                               QPushButton, QSlider, QVBoxLayout, QWidget)
-from PySide6.QtCore import Qt
+                               QPushButton, QVBoxLayout, QWidget)
 
 from multitool.core import paths
 from multitool.core.logparse import act_from_area_code
@@ -49,6 +48,7 @@ class CampaignTool(Tool):
         self.char_name = ""
         self.char_level: int | None = None
         self.live_zone: str | None = None
+        self.live_act: int | None = None
         self.live_area_level = 0
         self.live_section: int | None = None
         self.overlay = CampaignOverlay(self)
@@ -96,8 +96,14 @@ class CampaignTool(Tool):
             self.progress.save()
         self.progress = Progress(self.game, self._profile_name())
         self.tracker = Tracker(self.guide, self.progress.is_done, self.progress.cursor) if self.guide else None
+        self._reenter_live_zone()
+
+    def _reenter_live_zone(self):
+        """Point the (new) tracker at the zone the character is in, keeping its act."""
+        self.live_section = None
         if self.tracker and self.live_zone:
-            self.tracker.enter_zone(self.live_zone, None)
+            sec = self.tracker.enter_zone(self.live_zone, self.live_act)
+            self.live_section = sec.index if sec else None
 
     def known_profiles(self) -> list[str]:
         names = set(Progress.profiles(self.game))
@@ -121,8 +127,9 @@ class CampaignTool(Tool):
     def on_zone_entered(self, name: str, code: str, level: int, _backfill: bool):
         self.live_zone = name
         self.live_area_level = level
+        self.live_act = act_from_area_code(code)
         if self.tracker:
-            sec = self.tracker.enter_zone(name, act_from_area_code(code))
+            sec = self.tracker.enter_zone(name, self.live_act)
             self.live_section = sec.index if sec else None
             self.progress.cursor = self.tracker.cursor
             self.progress.save()
@@ -255,11 +262,7 @@ class CampaignTool(Tool):
     def settings_widget(self) -> QWidget:
         box = QGroupBox("Campaign overlay")
         form = QFormLayout(box)
-        slider = QSlider(Qt.Horizontal)
-        slider.setRange(30, 100)
-        slider.setValue(int(float(self.settings.get("campaign.opacity", 0.92)) * 100))
-        slider.valueChanged.connect(lambda v: self.settings.set("campaign.opacity", v / 100))
-        form.addRow("Overlay opacity", slider)
+        form.addRow("Overlay opacity", self.opacity_slider("campaign", 0.92))
 
         row = QHBoxLayout()
         self._update_btn = QPushButton("Update guide from website")
@@ -290,11 +293,16 @@ class CampaignTool(Tool):
         if data is None:
             self._update_status.setText(f"Update failed, kept existing guide: {error}")
             return
-        guide_mod.save_user_guide("poe2", data)
+        try:
+            guide_mod.save_user_guide("poe2", data)
+        except OSError as e:
+            self._update_status.setText(f"Downloaded, but couldn't save the guide: {e}")
+            return
         n = len(data["sections"])
         self._update_status.setText(f"Updated: {n} zones. Using downloaded copy.")
         if self.game == "poe2":
             cursor = self.tracker.cursor if self.tracker else 0
             self.guide = guide_mod.load("poe2")
             self.tracker = Tracker(self.guide, self.progress.is_done, cursor) if self.guide else None
+            self._reenter_live_zone()      # section indexes may differ in the new guide
             self.refresh()

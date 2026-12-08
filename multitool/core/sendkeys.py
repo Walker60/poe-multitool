@@ -68,7 +68,7 @@ def ctrl_alt_chord(letter: str) -> bool:
 
 def clipboard_sequence() -> int:
     """Changes every time the clipboard content changes (0 when unavailable)."""
-    return int(ctypes.windll.user32.GetClipboardSequenceNumber()) if _user32 else 0
+    return int(_user32.GetClipboardSequenceNumber()) if _user32 else 0
 
 
 def foreground_title() -> str:

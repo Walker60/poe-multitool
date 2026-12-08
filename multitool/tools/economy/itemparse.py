@@ -7,8 +7,8 @@ from dataclasses import dataclass, field
 from .tradedata import normalise
 
 SEP = "--------"
-SUFFIX_KIND = {"implicit": "implicit", "rune": "rune", "enchant": "enchant", "crafted": "crafted",
-               "fractured": "fractured", "desecrated": "desecrated"}
+HEADER_KINDS = ("implicit", "desecrated", "fractured", "crafted", "enchant", "rune")
+QUOTED_RE = re.compile(r'"[^"]*"')
 RANGE_RE = re.compile(r"(-?\d+(?:\.\d+)?)\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)")
 SUFFIX_RE = re.compile(r"\s*\((implicit|rune|enchant|crafted|fractured|desecrated)\)\s*$", re.I)
 PROPERTY_RE = re.compile(r"^[A-Za-z][A-Za-z '\-]{0,40}:\s")
@@ -22,7 +22,6 @@ class ModLine:
     values: list[float]
     kind: str = "explicit"        # explicit / implicit / rune / enchant / crafted / fractured / desecrated
     tier: int | None = None
-    ranges: list[tuple[float, float]] = field(default_factory=list)
     stat_id: str | None = None    # filled in by the query builder
 
     @property
@@ -49,13 +48,14 @@ class ParsedItem:
 
 
 def _header_kind(header: str) -> tuple[str, int | None]:
+    """'Prefix Modifier "Hale" (Tier: 3) — Life' -> ('explicit', 3).
+
+    Only the words before the dash describe the mod; the quoted affix name is ignored so a name that
+    happens to contain 'rune' or 'crafted' doesn't change the kind."""
     low = header.lower()
     tier = re.search(r"\(tier:\s*(\d+)\)", low)
-    kind = "explicit"
-    for word in ("implicit", "desecrated", "fractured", "crafted", "enchant", "rune"):
-        if word in low.split("—")[0].split("–")[0]:
-            kind = word
-            break
+    desc = QUOTED_RE.sub("", low.split("—")[0].split("–")[0])
+    kind = next((word for word in HEADER_KINDS if word in desc), "explicit")
     return kind, int(tier.group(1)) if tier else None
 
 
@@ -101,13 +101,11 @@ def _parse_mod_section(sec: list[str], item: ParsedItem) -> None:
         if ln.lower() in SKIP_LINES or ln.startswith(("Requires", "Requirements")):
             continue
         suffix = SUFFIX_RE.search(ln)
-        line_kind = SUFFIX_KIND[suffix.group(1).lower()] if suffix else kind
+        line_kind = suffix.group(1).lower() if suffix else kind
         if suffix:
             ln = ln[:suffix.start()]
         if not braced and not suffix and (PROPERTY_RE.match(ln) or not re.search(r"\d", ln)):
             continue
-        ranges = [(float(a), float(b)) for _, a, b in RANGE_RE.findall(ln)]
-        ln = RANGE_RE.sub(lambda m: m.group(1), ln)
+        ln = RANGE_RE.sub(lambda m: m.group(1), ln)     # '+25(20-30)' -> '+25'
         template, values = normalise(ln)
-        item.mods.append(ModLine(raw=ln, template=template, values=values, kind=line_kind,
-                                 tier=tier, ranges=ranges))
+        item.mods.append(ModLine(raw=ln, template=template, values=values, kind=line_kind, tier=tier))

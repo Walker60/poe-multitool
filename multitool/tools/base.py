@@ -4,7 +4,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Callable
 
-from PySide6.QtWidgets import QWidget
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QSlider, QWidget
 
 if TYPE_CHECKING:
     from multitool.app import AppContext
@@ -49,3 +50,17 @@ class Tool:
 
     def shutdown(self) -> None:
         pass
+
+    # ----- helpers for tools -----
+    def open_page(self) -> None:
+        """Bring the main window up on this tool's page."""
+        self.ctx.window.nav.setCurrentRow(self.ctx.tools.index(self))
+        self.ctx.show_window()
+
+    def opacity_slider(self, prefix: str, default: float) -> QSlider:
+        """A 30-100% slider bound to the "<prefix>.opacity" setting."""
+        slider = QSlider(Qt.Horizontal)
+        slider.setRange(30, 100)
+        slider.setValue(int(float(self.settings.get(f"{prefix}.opacity", default)) * 100))
+        slider.valueChanged.connect(lambda v: self.settings.set(f"{prefix}.opacity", v / 100))
+        return slider

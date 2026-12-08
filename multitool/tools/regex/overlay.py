@@ -7,10 +7,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QPoint, QRect, Qt, QTimer, Signal
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup, QGuiApplication
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QInputDialog, QLabel, QMenu, QScrollArea,
                                QSizeGrip, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
+
+from multitool.ui.overlay import DragHeader, OverlayWindow
 
 from .presets import SLOT_KEYS
 
@@ -49,6 +51,13 @@ QMenu::item:selected { background: #2c3139; }
 """
 
 
+def _plain(text: str, name: str) -> QLabel:
+    """A label that shows user text literally (QLabel would otherwise guess at rich text)."""
+    lbl = QLabel(text, objectName=name)
+    lbl.setTextFormat(Qt.PlainText)
+    return lbl
+
+
 def _repolish(w: QWidget):
     w.style().unpolish(w)
     w.style().polish(w)
@@ -74,7 +83,7 @@ class _Entry(QFrame):
         lay.addWidget(badge, 0, Qt.AlignTop)
         col = QVBoxLayout()
         col.setSpacing(0)
-        name = QLabel(entry["name"] or "(unnamed)", objectName="EntryName")
+        name = _plain(entry["name"] or "(unnamed)", "EntryName")
         name.setWordWrap(True)
         col.addWidget(name)
         self.preview = QLabel(objectName="EntryRegex")
@@ -130,7 +139,7 @@ class _GroupBox(QFrame):
         head.clicked.connect(lambda gid=group["id"]: tool.toggle_active(gid))
         h = QHBoxLayout(head)
         h.setContentsMargins(2, 1, 0, 1)
-        h.addWidget(QLabel(("▶ " if active else "") + group["name"], objectName="GroupName"), 1)
+        h.addWidget(_plain(("▶ " if active else "") + group["name"], "GroupName"), 1)
         rm = QToolButton()
         rm.setText("✕")
         rm.setToolTip("Remove this group from the overlay (the preset is kept)")
@@ -149,41 +158,14 @@ class _GroupBox(QFrame):
             self.entries[entry["id"]] = row
 
 
-class _DragHeader(QWidget):
-    def __init__(self, overlay: "RegexOverlay"):
-        super().__init__(overlay)
-        self.overlay = overlay
-        self._drag: QPoint | None = None
-
-    def mousePressEvent(self, e):
-        if e.button() == Qt.LeftButton and not self.overlay.locked:
-            self._drag = e.globalPosition().toPoint() - self.overlay.frameGeometry().topLeft()
-
-    def mouseMoveEvent(self, e):
-        if self._drag is not None:
-            self.overlay.move(e.globalPosition().toPoint() - self._drag)
-
-    def mouseReleaseEvent(self, e):
-        if self._drag is not None:
-            self._drag = None
-            self.overlay.geometry_changed()
-
-
-class RegexOverlay(QWidget):
-    visibility_changed = Signal(bool)
+class RegexOverlay(OverlayWindow):
+    FOOTER_MS = 2500
 
     def __init__(self, tool: "RegexTool"):
-        # Never takes focus, so the game keeps keyboard focus while you click here.
-        super().__init__(None, Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
-                         | Qt.WindowDoesNotAcceptFocus)
+        super().__init__(tool.settings, "regex", "Regex Overlay", min_size=(220, 160),
+                         default_geometry=("left", 40, 120, 300, 420), default_opacity=0.92,
+                         style=STYLE)
         self.tool = tool
-        self.settings = tool.settings
-        self.setAttribute(Qt.WA_TranslucentBackground)
-        self.setAttribute(Qt.WA_ShowWithoutActivating)
-        self.setWindowTitle("Regex Overlay")
-        self.setStyleSheet(STYLE)
-        self.setMinimumSize(220, 160)
-        self.locked = bool(self.settings.get("regex.locked"))
         self._boxes: dict[str, _GroupBox] = {}
 
         outer = QVBoxLayout(self)
@@ -194,15 +176,14 @@ class RegexOverlay(QWidget):
         root.setContentsMargins(10, 8, 10, 6)
         root.setSpacing(6)
 
-        self.header = _DragHeader(self)
-        self.header.setCursor(Qt.SizeAllCursor)
+        self.header = DragHeader(self)
         h = QHBoxLayout(self.header)
         h.setContentsMargins(0, 0, 0, 0)
         h.setSpacing(2)
         titles = QVBoxLayout()
         titles.setSpacing(0)
         titles.addWidget(QLabel("Regex presets", objectName="Title"))
-        self.sub = QLabel(objectName="Sub")
+        self.sub = _plain("", "Sub")
         titles.addWidget(self.sub)
         h.addLayout(titles, 1)
         self.menu_btn = self._btn("☰", "Options")
@@ -240,84 +221,20 @@ class RegexOverlay(QWidget):
 
         foot = QHBoxLayout()
         foot.setContentsMargins(0, 0, 0, 0)
-        self.footer = QLabel(objectName="Footer")
+        self.footer = _plain("", "Footer")
         self.footer.setWordWrap(True)
         foot.addWidget(self.footer, 1)
         self.grip = QSizeGrip(self)
         foot.addWidget(self.grip, 0, Qt.AlignBottom | Qt.AlignRight)
         root.addLayout(foot)
 
-        self._save_timer = QTimer(self, singleShot=True, interval=400)
-        self._save_timer.timeout.connect(self._save_geometry)
-        self._footer_timer = QTimer(self, singleShot=True, interval=2500)
-        self._footer_timer.timeout.connect(self._default_footer)
-        self._restore_geometry()
-        self.setWindowOpacity(float(self.settings.get("regex.opacity", 0.92)))
-        self._apply_lock()
+        self.finish_setup()
         self.refresh()
 
     # ----- helpers -----
-    def _btn(self, text, tip, slot=None) -> QToolButton:
-        b = QToolButton()
-        b.setText(text)
-        b.setToolTip(tip)
-        b.setFocusPolicy(Qt.NoFocus)
-        b.setCursor(Qt.ArrowCursor)
-        if slot:
-            b.clicked.connect(slot)
-        return b
-
-    def _restore_geometry(self):
-        geo = self.settings.get("regex.geometry")
-        if geo and len(geo) == 4:
-            rect = QRect(*geo)
-            if any(s.availableGeometry().intersects(rect) for s in QGuiApplication.screens()):
-                self.setGeometry(rect)
-                return
-        screen = QGuiApplication.primaryScreen().availableGeometry()
-        self.setGeometry(screen.left() + 40, screen.top() + 120, 300, 420)
-
-    def geometry_changed(self):
-        self._save_timer.start()
-
-    def _save_geometry(self):
-        g = self.geometry()
-        self.settings.set("regex.geometry", [g.x(), g.y(), g.width(), g.height()])
-
-    def resizeEvent(self, e):
-        super().resizeEvent(e)
-        if self.isVisible():
-            self.geometry_changed()
-
-    def showEvent(self, e):
-        super().showEvent(e)
-        self.visibility_changed.emit(True)
-
-    def hideEvent(self, e):
-        super().hideEvent(e)
-        self.visibility_changed.emit(False)
-
-    def toggle_lock(self):
-        self.locked = not self.locked
-        self.settings.set("regex.locked", self.locked)
-        self._apply_lock()
-
-    def _apply_lock(self):
-        self.lock_btn.setChecked(self.locked)
-        self.lock_btn.setText("🔒" if self.locked else "🔓")
-        self.grip.setVisible(not self.locked)
-        self.header.setCursor(Qt.ArrowCursor if self.locked else Qt.SizeAllCursor)
-
-    def toggle_visible(self):
-        if self.isVisible():
-            self.hide()
-        else:
-            self.refresh()
-            self.show()
-            self.raise_()
-
-    def set_opacity(self, value: float):
-        self.setWindowOpacity(value)
+    def present(self):
+        self.refresh()
+        super().present()
 
     # ----- menus -----
     def _build_add_menu(self):
@@ -368,7 +285,20 @@ class RegexOverlay(QWidget):
             self.tool.set_character(name.strip())
 
     # ----- content -----
-    def _default_footer(self):
+    def show_message(self, text: str, transient: bool = True):
+        """Show text in the footer; a transient message reverts to the usage hint after a while."""
+        if transient:
+            self.flash(text)
+        else:
+            self._footer_timer.stop()
+            self.footer.setText(text)
+
+    def footer_idle(self):
+        self.refresh_footer()
+
+    def refresh_footer(self):
+        """Show the usage hint for the current group and key state."""
+        self._footer_timer.stop()
         active = self.tool.active_group()
         mod = self.tool.slot_modifier()
         if not active:
@@ -405,7 +335,7 @@ class RegexOverlay(QWidget):
             self.list_layout.addWidget(box)
             self._boxes[g["id"]] = box
         self.list_layout.addStretch(1)
-        self._default_footer()
+        self.refresh_footer()
 
     def copy_entry(self, gid: str, eid: str):
         g = self.tool.presets.group(gid)
@@ -413,13 +343,13 @@ class RegexOverlay(QWidget):
         if not e:
             return
         QGuiApplication.clipboard().setText(e["regex"])
-        self.flash(gid, eid, f"Copied “{e['name']}”. Paste it with Ctrl+V.")
+        self.flash_entry(gid, eid, f"Copied “{e['name']}”. Paste it with Ctrl+V.")
         if self.settings.get("regex.hide_after_copy"):
             QTimer.singleShot(250, self.hide)
 
-    def flash(self, gid: str, eid: str, message: str):
+    def flash_entry(self, gid: str, eid: str, message: str):
+        """Highlight an entry briefly and show `message` in the footer."""
         box = self._boxes.get(gid)
         if box and eid in box.entries:
             box.entries[eid].flash()
-        self.footer.setText(message)
-        self._footer_timer.start()
+        self.show_message(message)

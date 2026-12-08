@@ -1,27 +1,37 @@
 """Application bootstrap: settings, log watcher, hotkeys, tools, tray."""
 from __future__ import annotations
 
+import os
 import signal
 import sys
 
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtGui import QAction, QColor, QFont, QIcon, QPainter, QPixmap
+from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from multitool.core.hotkeys import HotkeyManager
 from multitool.core.log_watcher import LogWatcher
 from multitool.core.settings import Settings
 
+LOG_REDETECT_MS = 10_000        # while no Client.txt is found, look for one this often
+_INSTANCE_NAME = "PoEMultiTool-" + "".join(
+    c if c.isalnum() else "_" for c in os.environ.get("USERNAME", "user"))
 
-def _make_icon() -> QIcon:
-    pm = QPixmap(64, 64)
+
+def _make_icon(size: int = 64) -> QIcon:
+    """The app's "M" icon, drawn at `size` pixels (the exe build asks for 256)."""
+    s = size / 64
+    pm = QPixmap(size, size)
     pm.fill(Qt.transparent)
     p = QPainter(pm)
     p.setRenderHint(QPainter.Antialiasing)
     p.setBrush(QColor("#1c1f24"))
     p.setPen(QColor("#f2d27a"))
-    p.drawRoundedRect(2, 2, 60, 60, 12, 12)
-    f = QFont("Segoe UI", 26, QFont.Bold)
+    p.drawRoundedRect(round(2 * s), round(2 * s), round(60 * s), round(60 * s), 12 * s, 12 * s)
+    f = QFont("Segoe UI")
+    f.setPixelSize(round(35 * s))
+    f.setBold(True)
     p.setFont(f)
     p.drawText(pm.rect(), Qt.AlignCenter, "M")
     p.end()
@@ -36,7 +46,11 @@ class AppContext:
         self.hotkeys = HotkeyManager()
         self.tools = []
         self.window = None
+        self.tray: QSystemTrayIcon | None = None
         self.quitting = False
+        self.instance_server: QLocalServer | None = None
+        self._log_redetect = QTimer(interval=LOG_REDETECT_MS)
+        self._log_redetect.timeout.connect(self._redetect_log)
         self._tools_shut_down = False
         self.tray_available = QSystemTrayIcon.isSystemTrayAvailable()
         self._tray_notified = False
@@ -46,6 +60,12 @@ class AppContext:
     # Called by tools
     def show_settings(self):
         self.window.show_settings()
+
+    def show_window(self):
+        if self.window:
+            self.window.showNormal()
+            self.window.raise_()
+            self.window.activateWindow()
 
     def register_hotkeys(self):
         self.hotkeys.unregister_all()
@@ -59,7 +79,17 @@ class AppContext:
             self.window.settings_page.refresh_hotkey_errors()
 
     def restart_log(self):
-        self.log.start(self.settings.log_path())
+        path = self.settings.log_path()
+        self.log.start(path)
+        # Auto-detect found nothing (game not installed yet, drive not mounted): keep looking.
+        if path:
+            self._log_redetect.stop()
+        else:
+            self._log_redetect.start()
+
+    def _redetect_log(self):
+        if self.settings.log_path():
+            self.restart_log()
 
     def on_setting_changed(self, key: str):
         if key.startswith("hotkeys."):
@@ -88,6 +118,8 @@ class AppContext:
 
     def quit(self):
         self.quitting = True
+        if self.instance_server is not None:
+            self.instance_server.close()     # a relaunched copy must not find this one
         self.shutdown_tools()
         self.hotkeys.unregister_all()
         if self.tray:
@@ -97,14 +129,13 @@ class AppContext:
         self.app.quit()
 
     def build_tray(self):
-        self.tray = None
         if not self.tray_available:
             return
         tray = QSystemTrayIcon(self.icon)
         tray.setToolTip("PoE MultiTool")
         menu = QMenu()
         open_a = QAction("Open MultiTool", menu)
-        open_a.triggered.connect(lambda: (self.window.showNormal(), self.window.activateWindow()))
+        open_a.triggered.connect(self.show_window)
         menu.addAction(open_a)
         for t in self.tools:
             for action in t.hotkey_actions()[:1]:
@@ -116,10 +147,35 @@ class AppContext:
         q.triggered.connect(self.quit)
         menu.addAction(q)
         tray.setContextMenu(menu)
-        tray.activated.connect(lambda r: (self.window.showNormal(), self.window.activateWindow())
-                               if r == QSystemTrayIcon.DoubleClick else None)
+        tray.activated.connect(lambda r: self.show_window() if r == QSystemTrayIcon.DoubleClick else None)
         tray.show()
         self.tray, self._tray_menu = tray, menu
+
+
+def _signal_running_instance() -> bool:
+    """True if MultiTool is already running (it is asked to show its window)."""
+    sock = QLocalSocket()
+    sock.connectToServer(_INSTANCE_NAME)
+    if not sock.waitForConnected(300):
+        return False
+    sock.write(b"show")
+    sock.waitForBytesWritten(300)
+    sock.disconnectFromServer()
+    return True
+
+
+def _listen_for_instances(ctx: AppContext) -> None:
+    server = QLocalServer()
+    QLocalServer.removeServer(_INSTANCE_NAME)     # a stale pipe from a crashed run
+    if not server.listen(_INSTANCE_NAME):
+        return                                    # not fatal: just no single-instance guard
+
+    def on_connection():
+        while server.hasPendingConnections():
+            server.nextPendingConnection().deleteLater()
+            ctx.show_window()
+    server.newConnection.connect(on_connection)
+    ctx.instance_server = server
 
 
 def main() -> int:
@@ -128,6 +184,8 @@ def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("PoE MultiTool")
     app.setQuitOnLastWindowClosed(False)
+    if _signal_running_instance():
+        return 0      # a second launch just brings the running copy to the front
 
     from multitool.tools.builds.tool import BuildsTool
     from multitool.tools.campaign.tool import CampaignTool
@@ -140,6 +198,7 @@ def main() -> int:
     ctx.tools = [CampaignTool(ctx), RegexTool(ctx), EconomyTool(ctx), CompareTool(ctx),
                  BuildsTool(ctx)]   # future tools get appended here
     ctx.window = MainWindow(ctx)
+    _listen_for_instances(ctx)
     ctx.build_tray()
     ctx.settings.changed.connect(ctx.on_setting_changed)
     ctx.register_hotkeys()
@@ -155,6 +214,4 @@ def main() -> int:
     tick.start(250)
     tick.timeout.connect(lambda: None)
 
-    code = app.exec()
-    ctx.tray and ctx.tray.hide()
-    return code
+    return app.exec()

@@ -1,23 +1,32 @@
 """Price Check tool: hover an item, press the hotkey, see live PoE2 trade listings in an overlay."""
 from __future__ import annotations
 
-from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QTimer, Signal
+import queue
+import threading
+
+from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtWidgets import (QComboBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QPushButton,
-                               QSlider, QVBoxLayout, QWidget)
+                               QVBoxLayout, QWidget)
 
 from multitool.core import sendkeys
 from multitool.core.itemcopy import ItemCopier
 from multitool.tools.base import HotkeyAction, Tool
 
 from . import tradeapi
-from .ninja import Ninja, fetch_icon
 from .itemparse import parse
+from .net import Cancelled, TradeError
+from .ninja import Ninja, fetch_icon
 from .overlay import EconomyOverlay
-from .query import build_search, build_query  # noqa: F401  (build_query re-exported for tests)
+from .query import build_search
 from .tradedata import TradeData
 
 MIN_PERCENTS = [100, 95, 90, 80, 70, 50]
 RESULT_COUNTS = [10, 20, 30]
+DEFAULT_MIN_PERCENT = 90
+DEFAULT_RESULT_COUNT = 20
+DEFAULT_OPACITY = 0.95
+START_REFRESH_MS = 1500         # refresh leagues and trade data this long after start
+HOTKEY_DELAY_MS = 30            # leave the native hotkey handler before copying the item
 
 
 class _Signals(QObject):
@@ -26,22 +35,42 @@ class _Signals(QObject):
     currency_done = Signal(int, object, object, object, str)   # gen, item, quote, icon, error
 
 
-class _Job(QRunnable):
-    closing = False           # set at shutdown: late results are dropped, not emitted
+class _Worker:
+    """Runs blocking jobs one at a time, in order, on a daemon thread.
 
-    def __init__(self, fn, on_done):
-        super().__init__()
-        self.fn, self.on_done = fn, on_done
+    One request at a time keeps us inside the trade site's rate limits, and a daemon thread never holds
+    up exit even when a request is stuck waiting for its timeout. Jobs raise net.Cancelled when they
+    were superseded before sending anything; those finish silently."""
 
-    def run(self):
-        try:
-            result, error = self.fn(), ""
-        except tradeapi.TradeError as e:
-            result, error = None, str(e)
-        except Exception as e:  # unexpected shape of a response
-            result, error = None, f"Unexpected trade site response: {e}"
-        if not _Job.closing:
-            self.on_done(result, error)
+    def __init__(self):
+        self._jobs: queue.Queue = queue.Queue()
+        self.closing = False
+        threading.Thread(target=self._loop, name="economy-net", daemon=True).start()
+
+    def start(self, fn, on_done):
+        if not self.closing:
+            self._jobs.put((fn, on_done))
+
+    def close(self):
+        self.closing = True       # a request still running drops its result instead of emitting
+        self._jobs.put(None)
+
+    def _loop(self):
+        while True:
+            job = self._jobs.get()
+            if job is None or self.closing:
+                return
+            fn, on_done = job
+            try:
+                result, error = fn(), ""
+            except Cancelled:
+                continue
+            except TradeError as e:
+                result, error = None, str(e)
+            except Exception as e:  # unexpected shape of a response
+                result, error = None, f"Unexpected trade site response: {e}"
+            if not self.closing:
+                on_done(result, error)
 
 
 EXCHANGE_CLASS_WORDS = ("currency", "socket", "rune", "core", "omen", "essence", "fragment", "bone", "gem",
@@ -66,8 +95,7 @@ class EconomyTool(Tool):
     def __init__(self, ctx):
         super().__init__(ctx)
         self.data = TradeData()
-        self.pool = QThreadPool()
-        self.pool.setMaxThreadCount(1)          # one request at a time keeps us inside the rate limits
+        self.worker = _Worker()
         self.signals = _Signals()
         self.signals.search_done.connect(self._on_search_done)
         self.signals.data_done.connect(self._on_data_done)
@@ -80,30 +108,22 @@ class EconomyTool(Tool):
         self.copier = ItemCopier()
         self._page: QWidget | None = None
         self._header: QWidget | None = None
+        self._status_text = ""
         self._shut_down = False
         self.settings.changed.connect(self._on_setting)
         # Always refresh leagues and trade data on start; the cache covers the gap until it lands.
-        QTimer.singleShot(1500, self.refresh_data)
+        QTimer.singleShot(START_REFRESH_MS, self.refresh_data)
 
     # ----- Tool interface -----
     def hotkey_actions(self):
         return [HotkeyAction("economy_check", "Price check hovered item", self._hotkey_check),
                 HotkeyAction("economy_toggle", "Show / hide price overlay", self.overlay.toggle_visible)]
 
-    def open_page(self):
-        win = self.ctx.window
-        win.nav.setCurrentRow(self.ctx.tools.index(self))
-        win.showNormal()
-        win.raise_()
-        win.activateWindow()
-
     def shutdown(self):
         if self._shut_down:
             return
         self._shut_down = True
-        _Job.closing = True       # a request still running drops its result instead of emitting
-        self.pool.clear()
-        self.pool.waitForDone(2000)
+        self.worker.close()
 
     def _on_setting(self, key: str):
         if key == "economy.opacity":
@@ -130,7 +150,7 @@ class EconomyTool(Tool):
 
     # ----- reading the hovered item -----
     def _hotkey_check(self):
-        QTimer.singleShot(30, self.check_item)   # leave the native hotkey handler first
+        QTimer.singleShot(HOTKEY_DELAY_MS, self.check_item)
 
     def check_item(self):
         if not sendkeys.game_is_foreground():
@@ -165,19 +185,26 @@ class EconomyTool(Tool):
         else:
             self._trade_search(item)
 
-    def _trade_search(self, item):
-        pct = int(self.settings.get("economy.min_percent", 90))
-        self.overlay.load_search(build_search(item, self.data, pct))
+    def _trade_search(self, item, note: str = ""):
+        pct = int(self.settings.get("economy.min_percent", DEFAULT_MIN_PERCENT))
+        self.overlay.load_search(build_search(item, self.data, pct), note)
 
     # ----- network jobs -----
+    def search_wait(self) -> float:
+        """Seconds until the trade site's rate limits allow another search."""
+        return tradeapi.search_wait()
+
     def search(self, gen: int, league: str, query: dict, count: int):
+        def stale():                  # checked before each request: a newer search makes this one moot
+            return not self.overlay.is_current(gen)
+
         def work():
-            res = tradeapi.search(league, query)
+            res = tradeapi.search(league, query, stale)
             ids = res.get("result", [])[:count]
-            listings = tradeapi.fetch_listings(res["id"], ids) if ids else []
+            listings = tradeapi.fetch_listings(res["id"], ids, stale) if ids else []
             return {"id": res["id"], "total": res.get("total", len(ids)), "listings": listings}
 
-        self.pool.start(_Job(work, lambda r, e: self.signals.search_done.emit(gen, r, e)))
+        self.worker.start(work, lambda r, e: self.signals.search_done.emit(gen, r, e))
 
     def _on_search_done(self, gen: int, result, error: str):
         self.overlay.on_result(gen, result, error)
@@ -186,14 +213,15 @@ class EconomyTool(Tool):
         league = self.league()
 
         def work():
-            quote = self.ninja.lookup(league, item.name or item.base, item.item_class)
+            quote = self.ninja.lookup(league, item.name or item.base, item.item_class,
+                                      lambda: gen != self._price_gen)
             return quote, (fetch_icon(quote.image_url) if quote else None)
 
         def done(res, err):
             quote, icon = res if res else (None, None)
             self.signals.currency_done.emit(gen, item, quote, icon, err)
 
-        self.pool.start(_Job(work, done))
+        self.worker.start(work, done)
 
     def _on_currency_done(self, gen: int, item, quote, icon, error: str):
         if gen != self._price_gen:
@@ -203,29 +231,41 @@ class EconomyTool(Tool):
         elif error and self.data.ready and not item.mods and item.rarity == "Currency":
             self.overlay.show_message(error, error=True)
         else:
-            self._trade_search(item)              # not on the exchange: it trades on the market
+            # Not on the exchange (or poe.ninja is unreachable): it trades on the market.
+            self._trade_search(item, f"poe.ninja: {error}. Showing trade listings instead." if error else "")
 
     def refresh_data(self):
         if self._downloading:
             return
         self._downloading = True
-        if self._page is not None:
-            self.status.setText("Downloading league list and item data…")
+        self._set_status("Downloading league list and item data…")
         if self._header is not None:
             self.refresh_btn.setEnabled(False)
-        self.pool.start(_Job(self.data.download, lambda r, e: self.signals.data_done.emit(r, e)))
+        self.worker.start(self.data.download, lambda r, e: self.signals.data_done.emit(r, e))
+
+    def _set_status(self, text: str):
+        """Status line on the tool page; remembered so a page opened later still shows it."""
+        self._status_text = text
+        if self._page is not None:
+            self.status.setText(text)
 
     def _on_data_done(self, payload, error: str):
         self._downloading = False
         old_league = self.league()
+        warning = ""
         if payload is not None:
-            self.data.apply_download(payload)
+            try:
+                warning = self.data.apply_download(payload)
+            except Exception as e:      # keep the UI usable whatever the payload held
+                payload, error = None, f"Unexpected trade site response: {e}"
         if self._header is not None:
             self.refresh_btn.setEnabled(True)
             self._fill_leagues()
-        if self._page is not None:
-            self.status.setText(f"Trade data update failed: {error}" if error else
-                                f"Trade data ready ({len(self.data.leagues)} leagues).")
+        if error:
+            self._set_status(f"Trade data update failed: {error}")
+        else:
+            self._set_status(f"Trade data ready ({len(self.data.leagues)} leagues)."
+                             + (f" Note: {warning}." if warning else ""))
         if self._pending_text:
             text, self._pending_text = self._pending_text, ""
             if payload is not None:
@@ -248,7 +288,7 @@ class EconomyTool(Tool):
         desc.setWordWrap(True)
         lay.addWidget(desc)
 
-        self.status = QLabel()
+        self.status = QLabel(self._status_text)
         self.status.setWordWrap(True)
         lay.addWidget(self.status)
 
@@ -314,21 +354,17 @@ class EconomyTool(Tool):
     def settings_widget(self) -> QWidget | None:
         box = QGroupBox("Price check")
         form = QFormLayout(box)
-        slider = QSlider(Qt.Horizontal)
-        slider.setRange(30, 100)
-        slider.setValue(int(float(self.settings.get("economy.opacity", 0.95)) * 100))
-        slider.valueChanged.connect(lambda v: self.settings.set("economy.opacity", v / 100))
-        form.addRow("Overlay opacity", slider)
+        form.addRow("Overlay opacity", self.opacity_slider("economy", DEFAULT_OPACITY))
         pct = QComboBox()
         for p in MIN_PERCENTS:
             pct.addItem("exact roll" if p == 100 else f"{p}% of the roll", p)
-        pct.setCurrentIndex(max(0, pct.findData(int(self.settings.get("economy.min_percent", 90)))))
+        pct.setCurrentIndex(max(0, pct.findData(int(self.settings.get("economy.min_percent", DEFAULT_MIN_PERCENT)))))
         pct.currentIndexChanged.connect(lambda: self.settings.set("economy.min_percent", pct.currentData()))
         form.addRow("Default minimum", pct)
         count = QComboBox()
         for n in RESULT_COUNTS:
             count.addItem(f"{n} listings", n)
-        count.setCurrentIndex(max(0, count.findData(int(self.settings.get("economy.result_count", 20)))))
+        count.setCurrentIndex(max(0, count.findData(int(self.settings.get("economy.result_count", DEFAULT_RESULT_COUNT)))))
         count.currentIndexChanged.connect(lambda: self.settings.set("economy.result_count", count.currentData()))
         form.addRow("Show", count)
         return box

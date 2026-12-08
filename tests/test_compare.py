@@ -137,3 +137,24 @@ def test_store_keeps_two_rings(tmp_path):
     assert reloaded.known_characters() == ["Hero"]
     reloaded.remove("Hero", "weapon", 0)
     assert reloaded.equipped("Hero", "weapon") == []
+
+
+def test_equipped_indexed_keeps_raw_index_past_unparsable_items(tmp_path):
+    store = GearStore(tmp_path / "gear.json")
+    store.characters["Hero"] = {"Rings": ["not an item", RING_A]}
+    assert [(i, it.name) for i, it in store.equipped_indexed("Hero", "Rings")] == [(1, read_item(RING_A).name)]
+
+
+def test_higher_mana_cost_is_a_loss():
+    from multitool.tools.compare.stats import LOWER_IS_BETTER_MODS
+    assert LOWER_IS_BETTER_MODS.search("#% increased Mana Cost of Skills")
+    assert not LOWER_IS_BETTER_MODS.search("#% reduced Mana Cost of Skills")
+    assert not LOWER_IS_BETTER_MODS.search("#% increased Physical Damage")
+
+
+def test_weapon_against_item_without_attack_damage_shows_zero_old_dps():
+    mace, helm = read_item(MACE_NEW), read_item(HELMET)
+    rows = compare(mace, helm).dps
+    total = next(r for r in rows if r.label == "Total DPS")
+    assert total.old == "0" or float(total.old) == 0
+    assert total.change

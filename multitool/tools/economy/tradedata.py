@@ -2,14 +2,15 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 
 from multitool.core import paths
 
 from . import tradeapi
+from .net import TradeError
 
-KINDS = ("explicit", "implicit", "fractured", "crafted", "enchant", "rune", "desecrated")
 # Item classes whose "(Local)" stat variants apply (weapons, armour); jewellery uses the global ones.
 GLOBAL_CLASSES = {"Amulets", "Rings", "Belts", "Jewels", "Waystones", "Tablets", "Relics", "Charms",
                   "Flasks", "Idols"}
@@ -29,37 +30,64 @@ def _cache(name: str):
 
 def _load(name: str):
     try:
-        d = json.loads(_cache(name).read_text(encoding="utf-8"))
-        return d["data"], float(d["time"])
-    except (OSError, ValueError, KeyError):
-        return None, 0.0
+        return json.loads(_cache(name).read_text(encoding="utf-8"))["data"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 def _store(name: str, data) -> None:
-    _cache(name).write_text(json.dumps({"time": time.time(), "data": data}), encoding="utf-8")
+    """Write atomically, so a crash mid-write never leaves a truncated cache behind."""
+    path = _cache(name)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"time": time.time(), "data": data}), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _index_bases(items: dict) -> set[str]:
+    return {e["type"] for g in items["result"] for e in g["entries"] if e.get("type")}
+
+
+def check_payload(payload: dict) -> None:
+    """Raise TradeError unless a download has the shape the indexers expect."""
+    try:
+        ok = all(isinstance(e.get("id"), str) and isinstance(e.get("text"), str)
+                 for g in payload["stats"]["result"] for e in g["entries"])
+        ok = ok and bool(_index_bases(payload["items"])) and isinstance(payload["leagues"], list)
+    except (KeyError, TypeError, AttributeError):
+        ok = False
+    if not ok:
+        raise TradeError("The trade site returned reference data in an unexpected format")
 
 
 class TradeData:
     def __init__(self):
         self.stats: dict[tuple[str, str], str] = {}     # (kind, text) -> id
         self.stats_loose: dict[tuple[str, str], str] = {}   # (kind, _loose(text)) -> id
-        self.stat_text: dict[str, str] = {}             # id -> text
+        self.stat_ids: set[str] = set()
         self.bases: set[str] = set()
         self.leagues: list[str] = []
-        self.loaded_at = 0.0
         self.reload()
 
     # ----- loading -----
     def reload(self) -> None:
-        stats, t1 = _load("stats")
-        items, t2 = _load("items")
-        leagues, _ = _load("leagues")
-        self.loaded_at = min(t1, t2) if stats and items else 0.0
-        if stats:
-            self._index_stats(stats)
-        if items:
-            self.bases = {e["type"] for g in items["result"] for e in g["entries"] if e.get("type")}
-        self.leagues = leagues or []
+        """Load the on-disk cache. A cache in the wrong shape counts as missing (it is re-downloaded)."""
+        self._apply(_load("stats"), _load("items"), _load("leagues"))
+
+    def _apply(self, stats, items, leagues) -> None:
+        try:
+            if stats:
+                self._index_stats(stats)
+        except (KeyError, TypeError, AttributeError):
+            self.stats.clear()
+            self.stats_loose.clear()
+            self.stat_ids.clear()
+        try:
+            if items:
+                self.bases = _index_bases(items)
+        except (KeyError, TypeError, AttributeError):
+            self.bases = set()
+        if isinstance(leagues, list):
+            self.leagues = leagues
 
     @property
     def ready(self) -> bool:
@@ -68,25 +96,30 @@ class TradeData:
     def _index_stats(self, raw: dict) -> None:
         self.stats.clear()
         self.stats_loose.clear()
-        self.stat_text.clear()
+        self.stat_ids.clear()
         for group in raw["result"]:
             for e in group["entries"]:
                 kind = e["id"].split(".", 1)[0]
                 self.stats.setdefault((kind, e["text"]), e["id"])
                 self.stats_loose.setdefault((kind, _loose(e["text"])), e["id"])
-                self.stat_text[e["id"]] = e["text"]
+                self.stat_ids.add(e["id"])
 
     def download(self) -> dict:
         """Blocking: fetch everything, raising TradeError on failure. Returns raw payloads."""
-        return {"stats": tradeapi.fetch_stats(), "items": tradeapi.fetch_items(),
-                "leagues": tradeapi.fetch_leagues()}
+        payload = {"stats": tradeapi.fetch_stats(), "items": tradeapi.fetch_items(),
+                   "leagues": tradeapi.fetch_leagues()}
+        check_payload(payload)
+        return payload
 
-    def apply_download(self, payload: dict) -> None:
-        _store("stats", payload["stats"])
-        _store("items", payload["items"])
-        _store("leagues", payload["leagues"])
-        self.reload()
-        self.leagues = payload["leagues"]
+    def apply_download(self, payload: dict) -> str:
+        """Use a checked download now and cache it. Returns a warning if the cache couldn't be written."""
+        self._apply(payload["stats"], payload["items"], payload["leagues"])
+        try:
+            for name in ("stats", "items", "leagues"):
+                _store(name, payload[name])
+        except OSError as e:
+            return f"couldn't save the trade data cache ({e})"
+        return ""
 
     # ----- matching -----
     def lookup(self, kind: str, template: str, item_class: str = "") -> str | None:
@@ -109,7 +142,7 @@ class TradeData:
 
     def pseudo_id(self, name: str) -> str | None:
         sid = f"pseudo.{name}"
-        return sid if sid in self.stat_text else None
+        return sid if sid in self.stat_ids else None
 
     def find_base(self, line: str) -> str:
         """Base type contained in a magic/normal item name ('Hale Gold Ring of Haste')."""

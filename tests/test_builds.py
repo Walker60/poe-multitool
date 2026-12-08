@@ -203,3 +203,24 @@ def test_store_roundtrip(build, tmp_path, qapp):
     assert again.active()["slug"] == SLUG and again.variant_index(again.active()) == 2
     again.remove(SLUG)
     assert BuildStore(path).builds == [] and BuildStore(path).active_slug == ""
+
+
+def test_store_fills_missing_fields(tmp_path):
+    f = tmp_path / "builds.json"
+    f.write_text(json.dumps({"builds": [
+        {"slug": "a", "variants": [{"id": "v", "gear": [{"name": "Ring"}], "gems": [{"level": "21"}]}]},
+        {"slug": "no-variants"}, "junk", {"variants": [{}]},
+    ], "active": 5}), encoding="utf-8")
+    s = BuildStore(f)
+    assert [b["slug"] for b in s.builds] == ["a"]
+    b = s.active()
+    assert b["name"] == "" and b["overview"] == []
+    v = b["variants"][0]
+    assert v["gear"][0]["runes"] == [] and v["gear"][0]["name"] == "Ring"
+    assert v["gems"][0]["level"] == "21" and v["gems"][0]["supports"] == []
+    assert v["notes"]["tree"] == [] and v["passives"]["points"] == 0
+
+
+def test_store_keeps_a_parsed_build_unchanged(build, tmp_path):
+    from multitool.tools.builds.store import normalize_build
+    assert normalize_build(json.loads(json.dumps(build))) == build
