@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import (QFormLayout, QGroupBox, QHBoxLayout, QLabel, QPushButton,
-                               QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QFormLayout, QGroupBox, QHBoxLayout, QInputDialog, QLabel,
+                               QMessageBox, QPushButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from multitool.core import sendkeys
 from multitool.core.itemcopy import ItemCopier
@@ -71,6 +71,15 @@ class CompareTool(Tool):
 
     def set_character(self, name: str):
         self.settings.set("compare.character", name)
+
+    def new_character(self, parent: QWidget | None = None):
+        """Ask for a name, add the character and make it the one gear is saved to."""
+        name, ok = QInputDialog.getText(parent or self._page, "New character", "Character name:")
+        name = name.strip()
+        if not ok or not name:
+            return
+        self.store.add_character(name)             # an existing name just switches to it
+        self.set_character(name)
 
     def compare_hotkey(self) -> str:
         return self.settings.get("hotkeys.compare_check") or "the compare hotkey"
@@ -142,8 +151,15 @@ class CompareTool(Tool):
         row = QHBoxLayout()
         self.remove_btn = QPushButton("Remove selected")
         self.remove_btn.clicked.connect(self._remove_selected)
-        self.clear_btn = QPushButton("Clear character")
+        self.clear_btn = QPushButton("Delete character")
         self.clear_btn.clicked.connect(self._clear_selected)
+        self.use_btn = QPushButton("Use this character")
+        self.use_btn.setToolTip("Save and compare gear for this character instead of following the game log.")
+        self.use_btn.clicked.connect(self._use_selected)
+        new_btn = QPushButton("New character…")
+        new_btn.clicked.connect(lambda: self.new_character())
+        row.addWidget(new_btn)
+        row.addWidget(self.use_btn)
         row.addWidget(self.remove_btn)
         row.addWidget(self.clear_btn)
         row.addStretch(1)
@@ -197,6 +213,12 @@ class CompareTool(Tool):
         sel = self._selected()
         self.remove_btn.setEnabled(bool(sel and sel[1] is not None))
         self.clear_btn.setEnabled(bool(sel))
+        self.use_btn.setEnabled(bool(sel and sel[0] != self.character()))
+
+    def _use_selected(self):
+        sel = self._selected()
+        if sel:
+            self.set_character(sel[0])
 
     def _remove_selected(self):
         sel = self._selected()
@@ -205,8 +227,15 @@ class CompareTool(Tool):
 
     def _clear_selected(self):
         sel = self._selected()
-        if sel:
-            self.store.clear(sel[0])
+        if not sel:
+            return
+        char = sel[0]
+        if QMessageBox.question(self._page, "Delete character",
+                                f"Delete {char} and all the gear saved for them?") != QMessageBox.Yes:
+            return
+        if self.settings.get("compare.character") == char:
+            self.set_character("")                 # back to following the game log
+        self.store.clear(char)
 
     def settings_widget(self) -> QWidget | None:
         box = QGroupBox("Item compare")
