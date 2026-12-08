@@ -16,6 +16,14 @@ GLOBAL_CLASSES = {"Amulets", "Rings", "Belts", "Jewels", "Waystones", "Tablets",
                   "Flasks", "Idols"}
 
 
+_PLURAL_AFTER_NUM = re.compile(r"(# \w+?)s\b")
+
+
+def _loose(text: str) -> str:
+    """Key that ignores case, a leading '+', and plurals after a number ('# seconds' ~ '# second')."""
+    return _PLURAL_AFTER_NUM.sub(r"\1", text.lower().lstrip("+"))
+
+
 def _cache(name: str):
     return paths.app_data_dir() / f"trade_{name}.json"
 
@@ -35,6 +43,7 @@ def _store(name: str, data) -> None:
 class TradeData:
     def __init__(self):
         self.stats: dict[tuple[str, str], str] = {}     # (kind, text) -> id
+        self.stats_loose: dict[tuple[str, str], str] = {}   # (kind, _loose(text)) -> id
         self.stat_text: dict[str, str] = {}             # id -> text
         self.bases: set[str] = set()
         self.leagues: list[str] = []
@@ -63,11 +72,13 @@ class TradeData:
 
     def _index_stats(self, raw: dict) -> None:
         self.stats.clear()
+        self.stats_loose.clear()
         self.stat_text.clear()
         for group in raw["result"]:
             for e in group["entries"]:
                 kind = e["id"].split(".", 1)[0]
                 self.stats.setdefault((kind, e["text"]), e["id"])
+                self.stats_loose.setdefault((kind, _loose(e["text"])), e["id"])
                 self.stat_text[e["id"]] = e["text"]
 
     def download(self) -> dict:
@@ -90,6 +101,13 @@ class TradeData:
         for k in (kind, "explicit"):
             for text in variants:
                 sid = self.stats.get((k, text)) or self.stats.get((k, "+" + text))
+                if sid:
+                    return sid
+        # Fallback: the trade site's wording sometimes differs in case or plurals
+        # ('Intimidate Enemies on Block for # second' vs the item's '... enemies on block for # seconds').
+        for k in (kind, "explicit"):
+            for text in variants:
+                sid = self.stats_loose.get((k, _loose(text)))
                 if sid:
                     return sid
         return None

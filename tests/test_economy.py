@@ -38,7 +38,7 @@ def data(tmp_path_factory):
     if not (STATS.exists() and ITEMS.exists()):
         pytest.skip("trade data snapshot not available")
     d = tradedata.TradeData.__new__(tradedata.TradeData)
-    d.stats, d.stat_text, d.bases, d.leagues, d.loaded_at = {}, {}, set(), ["Standard"], 0
+    d.stats, d.stats_loose, d.stat_text, d.bases, d.leagues, d.loaded_at = {}, {}, {}, set(), ["Standard"], 0
     d._index_stats(json.loads(STATS.read_text()))
     d.bases = {e["type"] for g in json.loads(ITEMS.read_text())["result"] for e in g["entries"] if e.get("type")}
     return d
@@ -103,3 +103,14 @@ def test_ninja_quote():
     hist = ninja.history_prices(q, "Exalted Orb")
     assert len(hist) == len(q.history) and hist[-1] == pytest.approx(q.values["Exalted Orb"])
     assert ninja.page_url("Forbidden Rites", "currency") == "https://poe.ninja/poe2/economy/forbiddenrites/currency"
+
+
+def test_loose_stat_match():
+    """Item text can differ from the trade site's in case and plurals."""
+    d = tradedata.TradeData.__new__(tradedata.TradeData)
+    d.stats, d.stats_loose, d.stat_text = {}, {}, {}
+    d._index_stats({"result": [{"entries": [
+        {"id": "explicit.stat_3703496511", "text": "Intimidate Enemies on Block for # second"}]}]})
+    t, vals = tradedata.normalise("Intimidate enemies on block for 8 seconds")
+    assert vals == [8.0]
+    assert d.lookup("explicit", t, "Shields") == "explicit.stat_3703496511"
