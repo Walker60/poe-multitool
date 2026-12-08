@@ -85,7 +85,8 @@ class MainWindow(QMainWindow):
     def _on_update_available(self, info):
         self._manual = False
         n = info.behind
-        self.update_btn.setText(f"⬇ Update available ({n} change{'s' if n != 1 else ''})")
+        label = f"v{info.version}" if info.version else f"{n} change{'s' if n != 1 else ''}"
+        self.update_btn.setText(f"⬇ Update available ({label})")
         self.update_btn.setToolTip("Download and restart:\n" + "\n".join(f"• {s}" for s in info.subjects))
         self.update_btn.setEnabled(True)
         self.update_btn.show()

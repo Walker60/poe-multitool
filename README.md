@@ -59,7 +59,24 @@ The game must run in **Windowed** or **Windowed Fullscreen** mode, because overl
 
 The tools only read the log file and never read game memory. The only input sent to the game is the Ctrl+F / Ctrl+V of a regex preset key, which happens once for each key press.
 
-## Run
+## Install
+
+Download [PoEMultiTool.exe](https://github.com/Walker60/poe-multitool/releases/latest/download/PoEMultiTool.exe) from the latest release and run it. It is self-contained: no Python or git needed. The exe is unsigned, so Windows SmartScreen may ask you to confirm the first launch (More info → Run anyway). Keep the exe in a folder you can write to (not Program Files), because it replaces itself when it updates.
+
+The app checks GitHub for a newer release at startup and every 30 minutes (**File → Check for updates** checks right away). When there is one, an **⬇ Update available** button appears at the top right; hover it for the release notes. Clicking it downloads the new exe, checks its SHA-256, replaces the old one and restarts the app.
+
+### Publishing a release
+
+Merging to `main` does not update installed copies. To ship, push a version tag:
+
+```
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+The **Release** workflow (`.github/workflows/release.yml`) runs the tests, builds `PoEMultiTool.exe`, and publishes it with a checksum and auto-generated notes. Installed copies see it within 30 minutes.
+
+## Run from source
 
 ```
 pip install -e .[dev]
@@ -76,9 +93,9 @@ python scripts/build_exe.py
 
 This builds `PoE MultiTool.exe` in the repo folder; double-click it (or pin it to the taskbar / Start menu) to start the app without a terminal. The exe is a small launcher that runs the code in this folder with the Python it was built with (or `.venv` if there is one), so you only need to rebuild it if you move or reinstall Python. Keep it inside the repo folder.
 
-### Updates
+### Updates from source
 
-The app checks GitHub for new commits on its branch at startup and every 30 minutes (**File → Check for updates** checks right away). When there are any, an **⬇ Update available** button appears at the top right; hover it to see what changed. Clicking it pulls the new code (`git pull --ff-only`), installs any new dependencies and restarts the app. This needs `git` on PATH and a clone of the repo; if you have local commits or edits that conflict, the update stops and shows git's message without changing anything.
+A source checkout updates from git instead of releases. The app checks GitHub for new commits on its branch at startup and every 30 minutes (**File → Check for updates** checks right away). When there are any, an **⬇ Update available** button appears at the top right; hover it to see what changed. Clicking it pulls the new code (`git pull --ff-only`), installs any new dependencies and restarts the app. This needs `git` on PATH and a clone of the repo; if you have local commits or edits that conflict, the update stops and shows git's message without changing anything.
 
 ## Test
 
@@ -97,14 +114,6 @@ python scripts/scrape_poe2_guide.py --from-fixtures
 
 ```
 python scripts/update_regex_data.py
-```
-
-## Package as a standalone .exe
-
-To give the app to someone without Python, freeze everything into one exe. A frozen exe can't use the Update button, so rebuild it to update.
-
-```
-pyinstaller --onefile --windowed --name PoEMultiTool --add-data "multitool/data;multitool/data" multitool/__main__.py
 ```
 
 ## Adding a tool

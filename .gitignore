@@ -7,3 +7,4 @@ dist/
 .venv/
 /PoE MultiTool.exe
 /launcher.cfg
+/multitool/_version.py

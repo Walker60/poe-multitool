@@ -181,7 +181,21 @@ def _listen_for_instances(ctx: AppContext) -> None:
     ctx.instance_server = server
 
 
+def _wait_for_previous_instance() -> None:
+    """After an update the old process starts us with `--relaunch-after <pid>`: let it finish
+    exiting (and release the single-instance pipe) before we start."""
+    from multitool.core.relaunch import _wait_for_exit
+    from multitool.core.updater import RELAUNCH_ARG
+    if RELAUNCH_ARG in sys.argv:
+        i = sys.argv.index(RELAUNCH_ARG)
+        pid = sys.argv[i + 1] if i + 1 < len(sys.argv) else ""
+        del sys.argv[i:i + 2]
+        if pid.isdigit():
+            _wait_for_exit(int(pid))
+
+
 def main() -> int:
+    _wait_for_previous_instance()
     # Qt WebEngine (the Builds tool's browser window, loaded on demand) needs this set first.
     QApplication.setAttribute(Qt.AA_ShareOpenGLContexts)
     app = QApplication(sys.argv)
