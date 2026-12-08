@@ -4,6 +4,8 @@ A build page is server-rendered with its whole guide embedded as JSON in
 `window.__PRELOADED_STATE__` (a react-query dump), so no API is needed: fetch the page,
 cut that object out, find the user-generated document and flatten it into a plain,
 JSON-serialisable dict (see `parse_document`) that the overlay can render offline.
+The exception is a community build linked by its id (the author never named it): the site
+doesn't embed those, so they come from the site's GraphQL API instead (`fetch_by_id`).
 
 Everything here blocks on the network, so callers run `load` on a worker thread.
 """
@@ -17,6 +19,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 
 SITE = "https://mobalytics.gg"
 # A plain browser-like agent: the site serves the full server-rendered page to it.
@@ -25,6 +28,10 @@ USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) MultiTool/0.1"
 _URL_RE = re.compile(r"^(?:https?://)?(?:www\.)?mobalytics\.gg/poe-2/"
                      r"(?:profile/([A-Za-z0-9._~%-]+)/)?builds/([A-Za-z0-9._~%-]+)", re.I)
 _SLUG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._~%-]*$")
+# A community build the author never named is linked by its document id instead of a slug.
+_ID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
+API_URL = f"{SITE}/api/poe-2/v1/graphql/query"
+_BY_ID_QUERY = Path(__file__).resolve().parents[2] / "data" / "mobalytics_document_by_id.graphql"
 
 # Display order + labels for the gear slots (keys are Mobalytics' own).
 SLOTS = [("helmet", "Helmet"), ("body", "Body armour"), ("gloves", "Gloves"), ("boots", "Boots"),
@@ -68,7 +75,33 @@ def profile_url(user: str, slug: str) -> str:
 
 # ----- fetching -----
 def fetch_page(url: str, timeout: int = 25) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html"})
+    return _download(urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html"}),
+                     timeout)
+
+
+def fetch_by_id(doc_id: str, timeout: int = 25) -> dict:
+    """A community build whose link ends in its id (the author never named it), from the site's API.
+
+    The site doesn't embed those builds in the page; its page script asks the API for them with
+    the same query, so this does too."""
+    body = json.dumps({"query": _BY_ID_QUERY.read_text(encoding="utf-8"),
+                       "operationName": "Poe2UgNormalDocumentByIdQuery",
+                       "variables": {"input": {"id": doc_id, "widgetsOverride": []}}}).encode()
+    req = urllib.request.Request(API_URL, data=body, method="POST",
+                                 headers={"User-Agent": USER_AGENT, "Content-Type": "application/json",
+                                          "Accept": "application/json"})
+    try:
+        reply = json.loads(_download(req, timeout))
+        found = reply["data"]["game"]["documents"]["userGeneratedDocumentById"]
+    except (ValueError, KeyError, TypeError):
+        raise BuildError("Mobalytics sent back something unexpected for that build (did the site change?).")
+    doc = (found or {}).get("data")
+    if not isinstance(doc, dict) or not doc.get("content"):
+        raise BuildError("Mobalytics has no build at that address (it may have been deleted or made private).")
+    return doc
+
+
+def _download(req: urllib.request.Request, timeout: int) -> str:
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.read().decode("utf-8", errors="replace")
@@ -151,7 +184,7 @@ def _identify(doc: dict, url: str) -> tuple[str, str]:
     if ref is None:
         featured = ((doc.get("featured") or {}).get("slug") or "").strip()
         user = (((doc.get("author") or {}).get("user") or {}).get("username") or "").strip()
-        named = (doc.get("slugifiedName") or "").strip()
+        named = (doc.get("slugifiedName") or doc.get("id") or "").strip()     # unnamed builds go by id
         if featured:
             ref = (featured, build_url(featured))
         elif user and named:
@@ -205,6 +238,9 @@ def load(text: str) -> dict:
         raise BuildError("That doesn't look like a Mobalytics PoE2 build link "
                          "(mobalytics.gg/poe-2/builds/…).")
     key, url = ref
+    user, _, slug = key.rpartition("/")
+    if user and _ID_RE.match(slug):
+        return parse_document(fetch_by_id(slug), key, url)
     return parse_document(find_document(extract_state(fetch_page(url))), key, url)
 
 

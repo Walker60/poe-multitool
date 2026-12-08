@@ -1,0 +1,2443 @@
+# The query mobalytics.gg's own build page sends for a community build whose link ends in an id
+# (one the author never named), copied from the site. The site doesn't embed those builds in the
+# page, so `mobalytics.load` asks for them with this. Variables: {"input": {"id": ..., "widgetsOverride": []}}
+query Poe2UgNormalDocumentByIdQuery($input: Poe2UserGeneratedDocumentInputById!) {
+    game: poe2 {
+      documents {
+        userGeneratedDocumentById(input: $input) {
+          error
+          data {
+            ...NgfUgDocumentFragment
+            ...Poe2UgDocumentFragment
+          }
+        }
+        userGeneratedDocumentTypes {
+          error
+          data {
+            ...NgfDocumentTypeFragment
+            ...NgfDocumentSpecificWidgetsSettingsFragment
+          }
+        }
+        wikiDocumentType {
+          error
+          data {
+            ...NgfWikiDocumentTypeFragment
+          }
+        }
+      }
+      permissions {
+        ...NgfPermissionsFragment
+      }
+      settings {
+        ...NgfGameSettingsFragment
+      }
+    }
+  }
+
+fragment NgfDocumentTypeFragment on NgfDocumentType {
+    slug
+    name
+    pluralName
+    description
+    index
+    creationIsAllowed
+    aiGuideMakerEnabled
+    tagGroups {
+      ...NgfDocumentTagGroupFragment
+    }
+    displayMetadata {
+      iconTagGroupSlug
+      subTitleTagGroupSlug
+    }
+  }
+
+fragment NgfDocumentTagGroupFragment on NgfDocumentTagGroup {
+    archived
+    isHidden
+    defaultSlug
+    inputProhibitedForRegularUser
+    useGroupName
+    multiselect
+    name
+    noValue {
+      description
+      iconUrl
+      name
+    }
+    required
+    slug
+    values {
+      groupSlug
+      archived
+      description
+      iconUrl
+      imageUrl
+      name
+      pluralName
+      slug
+      linkUrl
+      linkedTags {
+        groupSlug
+        slugs
+      }
+    }
+  }
+
+fragment NgfPermissionsFragment on NgfUserPermissions {
+    user {
+      ...NgfUserFragment
+    }
+  }
+
+fragment NgfUserFragment on NgfUser {
+    id
+    role
+  }
+
+fragment NgfWikiDocumentTypeFragment on NgfWikiDocumentType {
+    staticDataTypes {
+      slug
+      name
+      pluralName
+      subcategoryTagGroupSlug
+      sortFields {
+        slug
+        name
+      }
+      tagGroups {
+        ...NgfDocumentTagGroupFragment
+      }
+    }
+  }
+
+fragment NgfDocumentSpecificWidgetsSettingsFragment on NgfDocumentType {
+    specificWidgetsSettings: specificWidgets {
+      NgfDocumentUgWidgetBuilderV1 {
+        validSlots {
+          slug
+        }
+      }
+    }
+  }
+
+fragment NgfGameSettingsFragment on NgfGameSettings {
+    availableColors {
+      ...NgfGameSettingsColorFragment
+    }
+  }
+
+fragment NgfGameSettingsColorFragment on NgfGameSettingsColor {
+    slug
+    hex
+  }
+
+fragment NgfUgDocumentFragment on NgfUserGeneratedDocument {
+    id
+    category
+    slugifiedName
+    type
+    typeData {
+      slug
+      displayMetadata {
+        coverImageUrlPattern
+      }
+    }
+    content: contentV2 {
+      ...NgfDocumentContentFragment
+    }
+    data {
+      ...NgfUgDocumentDataFragment
+    }
+    version
+    status
+    author {
+      ...NgfDocumentAuthorFragment
+    }
+    seo {
+      ...NgfDocumentSeoFragment
+    }
+    localization {
+      languages
+    }
+    favorites {
+      ...NgfDocumentFavoritesFragment
+    }
+    comments {
+      ...NgfDocumentCommentsFragment
+    }
+    featured {
+      ...NgfDocumentFeaturedFragment
+    }
+    tags {
+      data {
+        ...NgfDocumentTagFragment
+      }
+    }
+    createdAt
+    updatedAt
+    firstPublishedAt
+  }
+
+fragment NgfDocumentTagFragment on NgfDocumentTag {
+    groupSlug
+    archived
+    description
+    iconUrl
+    imageUrl
+    pluralName
+    name
+    slug
+    linkUrl
+    linkedTags {
+      groupSlug
+      slugs
+    }
+  }
+
+fragment NgfDocumentAuthorFragment on NgfDocumentAuthor {
+    id
+    name
+    isCreator
+    links {
+      url
+      network {
+        id
+        name
+        iconUrl
+      }
+    }
+    twitchLive {
+      live
+      login
+    }
+    user {
+      username
+      displayName
+    }
+  }
+
+fragment NgfDocumentSeoFragment on NgfDocumentSeo {
+    title
+    description
+    ogImage
+    schemaMarkup
+    canonicalUrl
+    noIndex
+  }
+
+fragment NgfDocumentFavoritesFragment on NgfDocumentFavorites {
+    isFavorite
+    favoritesCount
+  }
+
+fragment NgfDocumentCommentsFragment on NgfDocumentComments {
+    stats {
+      totalComments
+    }
+  }
+
+fragment NgfDocumentFeaturedFragment on NgfDocumentFeatured {
+    slug
+    status
+  }
+
+fragment NgfUgDocumentDataFragment on NgfUserGeneratedDocumentData {
+    name
+    childrenIds
+    backgroundImage
+    previewVariantId
+    aiGenerated
+    tierLists {
+      ...NgfDocumentDataTierListsFragment
+    }
+    ...NgfUgDocumentDataBuildVariantsFragment
+  }
+
+fragment NgfDocumentDataTierListsFragment on NgfDocumentTierListData {
+    values {
+      id
+      tierSections {
+        name
+        color
+        description
+        ugDataItems {
+          id
+          iconUrl
+          linkUrl
+          title
+          subTitle
+          tags {
+            groupSlug
+            slug
+          }
+        }
+        staticDataItems {
+          iconUrl
+          linkUrl
+          name
+          slug
+          type
+        }
+      }
+      ugDocSources {
+        iconStyle
+        slug
+        tags {
+          slug
+          groupSlug
+        }
+        uiCapabilities {
+          tagFilters {
+            groupSlug
+            ui {
+              enabled
+              type
+            }
+          }
+        }
+      }
+      staticDataSources {
+        showTitles
+        iconStyle
+        slug
+        tags {
+          slug
+          groupSlug
+        }
+        uiCapabilities {
+          tagFilters {
+            groupSlug
+            ui {
+              enabled
+              type
+            }
+          }
+        }
+      }
+    }
+  }
+
+fragment NgfUgDocumentDataBuildVariantsFragment on NgfUserGeneratedDocumentData {
+    buildVariants {
+      values {
+        id
+        genericBuilder {
+          slots {
+            gameSlotSlug
+            gameEntity {
+              ...NgfDocumentGameEntityFragment
+            }
+          }
+        }
+        ...NgfUgBuildVariantCustomDataFragment
+      }
+    }
+  }
+
+fragment NgfDocumentGameEntityFragment on NGFEntityObject {
+    slug
+    title
+    type
+    iconUrl
+    color
+  }
+
+fragment NgfUgBuildVariantCustomDataFragment on NgfUserGeneratedDocumentDataBuildVariant {
+    customTrees {
+      values {
+        variation
+        trees {
+          slug
+          data {
+            subTrees {
+              ...NgfDocumentGameEntityFragment
+            }
+            steps {
+              node {
+                ...NgfDocumentGameEntityFragment
+              }
+              action
+            }
+            nodeStates {
+              node {
+                ...NgfDocumentGameEntityFragment
+              }
+              choice {
+                ...NgfDocumentGameEntityFragment
+              }
+              socket {
+                ...NgfBuildVariantCustomBuilderSlotFragment
+              }
+            }
+          }
+        }
+      }
+    }
+    customBuilders {
+      values {
+        variation
+        data {
+          slots {
+            ...NgfBuildVariantCustomBuilderSlotFragment
+          }
+        }
+      }
+    }
+  }
+
+fragment NgfBuildVariantCustomBuilderSlotFragment on NgfBuildVariantCustomBuilderSlot {
+    gameSlotSlug
+    gameEntity {
+      ...NgfDocumentGameEntityFragment
+    }
+    params {
+      key
+      value
+    }
+    innerSlots {
+      gameSlotSlug
+      gameEntity {
+        ...NgfDocumentGameEntityFragment
+      }
+      params {
+        key
+        value
+      }
+    }
+  }
+
+fragment NgfDocumentContentFragment on NgfDocumentContent {
+    # Document Cm
+    ...NgfDocumentContentCommonFragment
+    ... on NgfDocumentCmWidgetDocumentsFeedV2 {
+      data {
+        title
+        optionalSubTitleV2: subTitle
+        buttonLinkUrl
+        openButtonLinkInNewTab
+        optionalButtonTitle: buttonTitle
+        discovery {
+          ...NgfDocumentContentDiscoveryFragment
+        }
+      }
+    }
+    ... on NgfDocumentCmWidgetUGTierListV2 {
+      __typename
+      id
+      data {
+        title
+        optionalSubTitleV2: subTitle
+        childrenIds
+        searchByAuthor {
+          enabled
+        }
+        searchByName {
+          enabled
+        }
+        tagFilters {
+          groupSlug
+          ui {
+            enabled
+            type
+          }
+        }
+        iconStyle
+        discovery {
+          ...NgfDocumentContentDiscoveryFragment
+        }
+      }
+    }
+    ... on NgfDocumentStWidgetLinksGridManualV2 {
+      data {
+        title
+        optionalSubTitleV2: subTitle
+        items {
+          title
+          subTitle
+          requiredLinkUrl: linkUrl
+          openLinkInNewTab
+          backgroundCss
+          backgroundImageMask
+          position
+        }
+      }
+    }
+    ... on NgfDocumentCmSectionAuto1V1 {
+      data {
+        childrenIds
+      }
+    }
+    ... on NgfDocumentCmSectionAuto3V1 {
+      data {
+        childrenIds
+      }
+    }
+    ... on NgfDocumentCmSectionAuto400V1 {
+      data {
+        childrenIds
+      }
+    }
+    ... on NgfDocumentCmSectionVideoAdV1 {
+      data {
+        childrenIds
+      }
+    }
+    ... on NgfDocumentCmWidgetErrorV1 {
+      data {
+        error
+      }
+    }
+    ... on NgfDocumentCmWidgetRichTextSimplifiedV2 {
+      ...NgfDocumentCmWidgetRichTextSimplifiedV2Fragment
+    }
+    ... on NgfDocumentCmWidgetRichTextV2 {
+      data {
+        title
+        optionalSubTitleV2: subTitle
+        contentV2: content
+      }
+    }
+    ... on NgfDocumentCmWidgetCardGridV2 {
+      data {
+        title
+        optionalDescriptionV2: description {
+          charLimit
+          placeholder
+          value
+        }
+        optionalSubTitleV2: subTitle
+        cardLayoutV2: cardLayout
+        items {
+          title
+          subtitle
+          imageUrl
+          linkUrl
+          openLinkInNewTab
+        }
+      }
+    }
+    ... on NgfDocumentCmWidgetPromoBannerHorizontalV1 {
+      data {
+        title
+        subTitle
+        buttonColor
+        buttonTitle
+        buttonTextColor
+        backgroundCss
+        backgroundImageMask
+        linkUrl
+        openLinkInNewTab
+        platforms
+        userLevels
+        mixpanelSlug
+      }
+    }
+    ... on NgfDocumentCmWidgetGameDataCardGridV2 {
+      data {
+        title
+        optionalDescriptionV2: description {
+          charLimit
+          placeholder
+          value
+        }
+        optionalSubTitleV2: subTitle
+        iconStyle
+        layoutV2: layout
+        items {
+          slug
+          groupSlug
+          title
+          subTitle
+          linkUrl
+          openLinkInNewTab
+          imageUrl
+          iconStyle
+        }
+      }
+    }
+    ... on NgfDocumentCmWidgetVideoV2 {
+      data {
+        title
+        optionalSubTitleV2: subTitle
+        autoplay
+        loop
+        videoUrl
+      }
+    }
+    ... on NgfDocumentCmWidgetDisplayAdsV1 {
+      data {
+        title
+        platform {
+          type
+          size
+        }
+        isStickyInEditingMode
+        isStickyInViewMode
+      }
+    }
+    ... on NgfDocumentCmWidgetPromoBannerNetboardV1 {
+      data {
+        title
+        subTitle
+        buttonColor
+        buttonTitle
+        buttonTextColor
+        backgroundCss
+        backgroundImageMask
+        linkUrl
+        openLinkInNewTab
+        platforms
+        userLevels
+        mixpanelSlug
+      }
+    }
+    ... on NgfDocumentCmWidgetDiscoveryPreviewV2 {
+      data {
+        title
+        optionalSubTitleV2: subTitle
+        optionalButtonTitle: buttonTitle
+        buttonLinkUrl
+        openButtonLinkInNewTab
+        discovery {
+          ...NgfDocumentContentDiscoveryFragment
+        }
+      }
+    }
+    ... on NgfDocumentCmWidgetDiscoveryPersonalFeedV1 {
+      data {
+        title
+        optionalSubTitleV2: subTitle
+        optionalButtonTitle: buttonTitle
+        buttonLinkUrl
+        openButtonLinkInNewTab
+        visualV2: visual
+        discovery {
+          ...NgfDocumentContentDiscoveryFragment
+        }
+      }
+    }
+    ... on NgfDocumentCmWidgetDiscoveryPreviewCompactV2 {
+      data {
+        title
+        optionalSubTitleV2: subTitle
+        optionalButtonTitle: buttonTitle
+        buttonLinkUrl
+        openButtonLinkInNewTab
+        visualV2: visual
+        discovery {
+          ...NgfDocumentContentDiscoveryFragment
+        }
+      }
+    }
+    ... on NgfDocumentCmWidgetCommentsV1 {
+      ...NgfDocumentCmWidgetCommentsV1Fragment
+    }
+    ... on NgfDocumentCmWidgetContentVariantsV1 {
+      ...NgfDocumentCmWidgetContentVariantsV1Fragment
+    }
+    ... on NgfDocumentCmWidgetCrossPageTabBarV1 {
+      data {
+        items {
+          title
+          path
+          tag
+        }
+      }
+    }
+    ... on NgfDocumentCmWidgetTableOfContentV1 {
+      ...NgfDocumentCmWidgetTableOfContentV1Fragment
+    }
+    ... on NgfDocumentCmWidgetWikiDiscoveryDetailedV1 {
+      data {
+        discovery {
+          ...NgfWikiDocumentsDiscoveryFragment
+        }
+        uiCapabilities {
+          ...NgfDocumentDiscoveryUiCapabilitiesFragment
+        }
+      }
+    }
+    ... on NgfDocumentCmWidgetStrengthsAndWeaknessesV1 {
+      ...NgfDocumentCmWidgetStrengthsAndWeaknessesV1Fragment
+    }
+    # Document UG
+    ... on NgfDocumentUgWidgetHeaderV1 {
+      data {
+        title
+      }
+    }
+    # Document St
+    ... on NgfDocumentStWidgetHeaderV2 {
+      data {
+        title
+        optionalSubTitleV2: subTitle
+        backgroundCss
+        backgroundImageMask
+      }
+    }
+    ... on NgfDocumentStWidgetHomePageHeaderV2 {
+      data {
+        title
+        optionalSubTitleV2: subTitle
+        backgroundCss
+        backgroundImageMask
+      }
+    }
+    ... on NgfDocumentStWidgetDocumentsDiscoveryV1 {
+      data {
+        discovery {
+          ...NgfDocumentContentDiscoveryFragment
+        }
+        uiCapabilities {
+          ...NgfDocumentDiscoveryUiCapabilitiesFragment
+        }
+      }
+    }
+    ... on NgfDocumentCmWidgetTierListMakerV1 {
+      data {
+        title
+        isStickyInViewMode
+        isStickyInEditingMode
+        descriptionPlaceholder
+        descriptionCharacterLimit
+        descriptionMap: description
+        filtersEnabled
+        searchByName {
+          enabled
+        }
+        tierListMakerTagFilters: tagFilters {
+          groupSlug
+          ui {
+            enabled
+            type
+          }
+        }
+      }
+    }
+    # Document Wk
+    ... on NgfDocumentWkSectionSlotV1 {
+      data {
+        childrenIds
+      }
+    }
+    ...NgfDocumentCmWidgetMapV1Fragment
+    ...NgfDocumentUgWidgetBuilderV1Fragment
+    ...NgfDocumentUgWidgetVariationV1Fragment
+  }
+
+fragment NgfDocumentCmWidgetTableOfContentV1Fragment on NgfDocumentCmWidgetTableOfContentV1 {
+    data {
+      stub
+    }
+  }
+
+fragment NgfDocumentContentDiscoveryFragment on NgfUserGeneratedDocumentsDiscovery {
+    ...NgfDocumentContentDiscoveryBaseFragment
+    items {
+      error
+      pageInfo {
+        hasMoreItems
+        cursor
+        total
+      }
+      documents {
+        ...NgfDocumentContentDiscoveryDocumentItemBaseFragment
+        data {
+          ...NgfDiscoveryDocumentDataFragment
+        }
+      }
+    }
+  }
+
+fragment NgfDocumentContentDiscoveryBaseFragment on NgfUserGeneratedDocumentsDiscovery {
+    cursor
+    limit
+    ids
+    slugs
+    authorId
+    type
+    name
+    seasonSlug
+    tierSlug
+    tags {
+      groupSlug
+      slug
+    }
+    initialState {
+      tags {
+        groupSlug
+        slug
+      }
+    }
+    documentStatus
+    featuredStatuses
+    isFavorite
+    isFollowing
+    publishedTimeframe
+    sortBy
+  }
+
+fragment NgfDocumentContentDiscoveryDocumentItemBaseFragment on NgfUserGeneratedDocument {
+    id
+    category
+    slugifiedName
+    tags {
+      data {
+        ...NgfDocumentTagFragment
+      }
+    }
+    data {
+      ...NgfDiscoveryDocumentDataFragment
+    }
+    type
+    typeData {
+      slug
+      displayMetadata {
+        coverImageUrlPattern
+      }
+    }
+    version
+    status
+    author {
+      ...NgfDocumentAuthorFragment
+    }
+    seo {
+      ...NgfDocumentSeoFragment
+    }
+    favorites {
+      ...NgfDocumentFavoritesFragment
+    }
+    comments {
+      ...NgfDocumentCommentsFragment
+    }
+    featured {
+      ...NgfDocumentFeaturedFragment
+    }
+    createdAt
+    updatedAt
+    firstPublishedAt
+  }
+
+fragment NgfDiscoveryDocumentDataFragment on NgfUserGeneratedDocumentData {
+    name
+    childrenIds
+    backgroundImage
+    previewVariantId
+    tierLists {
+      ...NgfDocumentDataTierListsFragment
+    }
+  }
+
+fragment NgfDocumentDiscoveryUiCapabilitiesFragment on NgfDocumentStWidgetDocumentsDiscoveryV1UICapabilities {
+    sorting {
+      defaultSortingOption
+      enabled
+    }
+    searchByName {
+      enabled
+    }
+    searchByAuthor {
+      enabled
+    }
+    publishedTimeframe {
+      defaultTimeFrame
+      enabled
+    }
+    tagFilters {
+      groupSlug
+      ui {
+        enabled
+        type
+      }
+    }
+    loadingBehaviour
+  }
+
+fragment NgfDocumentCmWidgetRichTextSimplifiedV2Fragment on NgfDocumentCmWidgetRichTextSimplifiedV2 {
+    data {
+      title
+      optionalSubTitleV2: subTitle
+      simplifiedContent: content {
+        value
+        charLimit
+        placeholder
+      }
+    }
+  }
+
+fragment NgfDocumentContentCommonFragment on NgfDocumentContent {
+    __typename
+    id
+    data {
+      isStickyInEditingMode
+      isStickyInViewMode
+      focusMode {
+        enabled
+      }
+    }
+  }
+
+fragment NgfDocumentCmWidgetContentVariantsV1Fragment on NgfDocumentCmWidgetContentVariantsV1 {
+    id
+    data {
+      title
+      childrenVariants {
+        id
+        title
+        description {
+          value
+          placeholder
+          charLimit
+        }
+        childrenIds
+      }
+    }
+  }
+
+fragment NgfDocumentCmWidgetCommentsV1Fragment on NgfDocumentCmWidgetCommentsV1 {
+    data {
+      isDisabled
+      payload {
+        ...NgfCommentsPayloadFieldsFragment
+      }
+      commentsUiCapabilities: uiCapabilities {
+        loadingBehaviour
+        sorting {
+          enabled
+          defaultSortingOption
+        }
+      }
+    }
+  }
+
+fragment NgfCommentsPayloadFieldsFragment on CommentsPayload {
+    resourceId
+    commentId
+    cutoffDate
+    locked
+    viewerCanLock
+    error {
+      code
+      message
+      retryAfterSeconds
+    }
+    page {
+      hasMoreItems
+      nextCursor
+    }
+    pinned {
+      ...NgfCommentFieldsFragment
+    }
+    data {
+      parentId
+      sortBy
+      limit
+      comments {
+        ...NgfCommentFieldsFragment
+      }
+    }
+  }
+
+fragment NgfCommentFieldsFragment on CommentsComment {
+    id
+    parentId
+    resourceId
+    depth
+    accountId
+    content
+    plainTextContent
+    status
+    createdAt
+    updatedAt
+    deletedAt
+    deletedByModerator
+    deletedReason
+    publishedAt
+    isSpoiler
+    spoilerLabel
+    isBeforeCutoff
+    isPinned
+    score
+    upvotes
+    downvotes
+    viewerVote
+    replyCount
+    profile {
+      user {
+        id
+        username
+        displayName
+      }
+      avatar {
+        id
+        name
+        iconUrl
+      }
+      avatarFrame {
+        id
+        name
+        iconUrl
+      }
+      title {
+        id
+        name
+      }
+      commentator {
+        stats {
+          totalComments
+        }
+      }
+    }
+  }
+
+fragment NgfWikiDocumentsDiscoveryFragment on NgfWikiDocumentsDiscovery {
+    ...NgfWikiDocumentsDiscoveryBaseFragment
+    items {
+      error
+      pageInfo {
+        cursor
+        hasMoreItems
+        total
+      }
+      documents {
+        ...NgfWikiDocumentLiteFragment
+      }
+    }
+  }
+
+fragment NgfWikiDocumentsDiscoveryBaseFragment on NgfWikiDocumentsDiscovery {
+    cursor
+    limit
+    name
+    staticDataType
+    tags {
+      groupSlug
+      slug
+    }
+    initialState {
+      tags {
+        groupSlug
+        slug
+      }
+    }
+    wikiSortBy: sortBy
+  }
+
+fragment NgfWikiDocumentLiteFragment on NgfWikiDocument {
+    id
+    category
+    version
+    createdAt
+    updatedAt
+    slug
+    type
+    seo {
+      ...NgfDocumentSeoFragment
+    }
+    tags {
+      data {
+        ...NgfDocumentTagFragment
+      }
+    }
+    data {
+      ...NgfWikiDocumentDataFragment
+    }
+  }
+
+fragment NgfWikiDocumentDataFragment on NgfWikiDocumentData {
+    name
+    childrenIds
+    tierLists {
+      ...NgfDocumentDataTierListsFragment
+    }
+  }
+
+fragment NgfDocumentCmWidgetStrengthsAndWeaknessesV1Fragment on NgfDocumentCmWidgetStrengthsAndWeaknessesV1 {
+    data {
+      title
+      subTitleStrengthsAndWeaknesses: subTitle {
+        value
+        charLimit
+        placeholder
+      }
+      pointsLimit
+      layoutStrengthsAndWeaknesses: layout
+      strengths {
+        value
+        charLimit
+        placeholder
+      }
+      weaknesses {
+        value
+        charLimit
+        placeholder
+      }
+    }
+  }
+
+fragment NgfDocumentUgWidgetBuilderV1Fragment on NgfDocumentUgWidgetBuilderV1 {
+    data {
+      title
+      optionalSubTitleV2: subTitle
+      simplifiedContent: description {
+        value
+        charLimit
+        placeholder
+      }
+      theme
+      showEmptyGroups
+      showEmptySlots
+      groups {
+        title
+        slug
+        slotView
+        slotIconFill
+        slotIconStyle
+        slotsPerRow
+        displayTitle
+        dependableTags {
+          groupSlug
+          slug
+        }
+        slots {
+          title
+          gameSlotSlug
+          allowedGameDataGroups {
+            groupName
+          }
+          dependableTags {
+            groupSlug
+            slug
+          }
+        }
+      }
+    }
+  }
+
+fragment NgfDocumentUgWidgetVariationV1Fragment on NgfDocumentUgWidgetVariationV1 {
+    data {
+      variation
+      title
+      optionalSubTitleV2: subTitle
+      simplifiedContent: description {
+        value
+        charLimit
+        placeholder
+      }
+    }
+  }
+
+fragment NgfDocumentCmWidgetMapV1Fragment on NgfDocumentCmWidgetMapV1 {
+    data {
+      title
+      optionalSubTitleV2: subTitle
+      simplifiedContent: description {
+        value
+        charLimit
+        placeholder
+      }
+      mapConfig
+      featureEntities {
+        featureId
+        gameEntity {
+          ...NgfDocumentGameEntityFragment
+        }
+      }
+    }
+  }
+
+fragment Poe2UgDocumentFragment on Poe2UserGeneratedDocument {
+    author {
+      isCreator
+    }
+    matchingInfo {
+      ...Poe2UgDocumentMatchingInfoFragment
+    }
+    data {
+      ...Poe2UgDocumentDataFragment
+    }
+    content: contentV2 {
+      ...Poe2DocumentContentFragment
+    }
+  }
+
+fragment Poe2UgDocumentMatchingInfoFragment on NgfMatchingInfo {
+    id
+
+    autoSyncInterval
+
+    error
+    errorMessage
+
+    nextItems {
+      ...NgfMatchableEntityFragment
+      children {
+        ...NgfMatchableEntityFragment
+        children {
+          ...NgfMatchableEntityFragment
+        }
+      }
+    }
+    items {
+      ...NgfMatchableEntityFragment
+      children {
+        ...NgfMatchableEntityFragment
+        children {
+          ...NgfMatchableEntityFragment
+          children {
+            ...NgfMatchableEntityFragment
+          }
+        }
+      }
+    }
+
+    matchingTarget {
+      key
+      ... on Poe2MatchingTarget {
+        build {
+          equipment {
+            items {
+              set
+              slot
+              slug
+              isUnique
+              explicits {
+                description
+              }
+              prefixes {
+                slug
+              }
+              suffixes {
+                slug
+              }
+            }
+          }
+          passiveTree {
+            allNodes {
+              selectedSlugs
+            }
+            attributeOverrides {
+              attribute
+              selectedSlugs
+            }
+            jewels {
+              slug
+              nodeID
+              isUnique
+              baseItemClassSlug
+            }
+            weaponSet1Nodes {
+              selectedSlugs
+            }
+            weaponSet2Nodes {
+              selectedSlugs
+            }
+          }
+        }
+        character {
+          class {
+            ascendancy
+            name
+          }
+          league
+          level
+          name
+        }
+      }
+    }
+    variantId
+  }
+
+fragment NgfMatchableEntityFragment on NgfMatchableEntity {
+    id
+    slug
+    name
+    isNext
+    matchRate
+    matched
+    type
+    targetName
+    targetSlug
+  }
+
+fragment Poe2DocumentContentFragment on NgfDocumentContent {
+    ...NgfDocumentContentFragment
+    ...Poe2DocumentUgWidgetEquipmentV1Fragment
+    ...Poe2DocumentUgWidgetPassiveTreeV1Fragment
+    ...Poe2DocumentUgWidgetAtlasTreeV1Fragment
+    ...Poe2DocumentUgWidgetSkillGemsV1Fragment
+    ...Poe2DocumentStWidgetDocumentsDiscoveryV1Fragment
+    ...Poe2DocumentStWidgetTopCharactersV1Fragment
+    ...Poe2DocumentUgWidgetLiveCharactersV1Fragment
+    ...Poe2DocumentUgWidgetPoeNinjaLinkV1Fragment
+    ...Poe2DocumentUgWidgetPoBImportV1Fragment
+    ...Poe2DocumentUgWidgetQuestRewardsV1Fragment
+    ...Poe2DocumentUgWidgetLootFilterV1Fragment
+    ...Poe2DocumentUgWidgetImportCharacterV1Fragment
+    ...Poe2DocumentUgWidgetTrackingV1Fragment
+    ...Poe2DocumentUgWidgetBuildPlannerExportV1Fragment
+    ...Poe2DocumentCmWidgetWikiDiscoveryDetailedV1Fragment
+    ...Poe2DocumentCmWidgetRelatedDiscoveryPreviewCompactV1Fragment
+    ...Poe2DocumentStWidgetRelatedDocumentsDiscoveryV1Fragment
+    ...Poe2DocumentCmWidgetDiscoveryTopCharactersV1Fragment
+  }
+
+fragment Poe2DocumentUgWidgetEquipmentV1Fragment on Poe2DocumentUgWidgetEquipmentV1 {
+    ... on Poe2DocumentUgWidgetEquipmentV1 {
+      data {
+        descriptionPoeEquipment: description {
+          charLimit
+          placeholder
+          value
+        }
+        subTitlePoeEquipment: subTitle {
+          charLimit
+          placeholder
+          value
+        }
+        title
+        isPriorityEnabled
+      }
+    }
+  }
+
+fragment Poe2DocumentUgWidgetSkillGemsV1Fragment on Poe2DocumentUgWidgetSkillGemsV1 {
+    ... on Poe2DocumentUgWidgetSkillGemsV1 {
+      data {
+        descriptionPoeSkillGems: description {
+          charLimit
+          placeholder
+          value
+        }
+        subTitlePoeSkillGems: subTitle {
+          charLimit
+          placeholder
+          value
+        }
+        title
+        isPriorityEnabled
+      }
+    }
+  }
+
+fragment Poe2DocumentUgWidgetPassiveTreeV1Fragment on Poe2DocumentUgWidgetPassiveTreeV1 {
+    data {
+      descriptionPoe2PassiveTree: description {
+        charLimit
+        placeholder
+        value
+      }
+      subTitlePoe2PassiveTree: subTitle {
+        charLimit
+        placeholder
+        value
+      }
+      title
+      isPriorityEnabled
+    }
+  }
+
+fragment Poe2DocumentUgWidgetAtlasTreeV1Fragment on Poe2DocumentUgWidgetAtlasTreeV1 {
+    data {
+      descriptionPoe2AtlasTree: description {
+        charLimit
+        placeholder
+        value
+      }
+      subTitlePoe2AtlasTree: subTitle {
+        charLimit
+        placeholder
+        value
+      }
+      title
+    }
+  }
+
+fragment Poe2DocumentStWidgetDocumentsDiscoveryV1Fragment on NgfDocumentStWidgetDocumentsDiscoveryV1 {
+    data {
+      discovery {
+        items {
+          error
+          pageInfo {
+            hasMoreItems
+            cursor
+            total
+          }
+          documents {
+            data {
+              ... on Poe2UserGeneratedDocumentData {
+                ...Poe2UgDocumentDiscoveryFragment
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+fragment Poe2UgDocumentDiscoveryFragment on Poe2UserGeneratedDocumentData {
+    buildVariants {
+      values {
+        id
+        equipment {
+          mainHand {
+            set1 {
+              providedSkill {
+                gemSlug
+                iconURL
+              }
+            }
+          }
+          offHand {
+            set1 {
+              providedSkill {
+                gemSlug
+                iconURL
+              }
+            }
+          }
+        }
+        skillGems {
+          gems {
+            grantedByWeaponSet
+            activeSkill {
+              gemIconURL
+              gemSlug
+              iconURL
+              name
+            }
+          }
+        }
+      }
+    }
+  }
+
+fragment Poe2DocumentStWidgetTopCharactersV1Fragment on Poe2DocumentStWidgetTopCharactersV1 {
+    data {
+      title
+      isStickyInViewMode
+      isStickyInEditingMode
+      focusMode {
+        enabled
+      }
+    }
+  }
+
+fragment Poe2DocumentUgWidgetLiveCharactersV1Fragment on Poe2DocumentUgWidgetLiveCharactersV1 {
+    data {
+      title
+      isStickyInViewMode
+      isStickyInEditingMode
+    }
+  }
+
+fragment Poe2DocumentUgWidgetPoeNinjaLinkV1Fragment on Poe2DocumentUgWidgetPoeNinjaLinkV1 {
+    ... on Poe2DocumentUgWidgetPoeNinjaLinkV1 {
+      data {
+        subTitlePoeNinjaLink: subTitle {
+          charLimit
+          placeholder
+          value
+        }
+        title
+        link
+      }
+    }
+  }
+
+fragment Poe2DocumentUgWidgetPoBImportV1Fragment on Poe2DocumentUgWidgetPoBImportV1 {
+    ... on Poe2DocumentUgWidgetPoBImportV1 {
+      data {
+        subTitlePoePoBImport: subTitle {
+          charLimit
+          placeholder
+          value
+        }
+        title
+      }
+    }
+  }
+
+fragment Poe2DocumentUgWidgetQuestRewardsV1Fragment on Poe2DocumentUgWidgetQuestRewardsV1 {
+    ... on Poe2DocumentUgWidgetQuestRewardsV1 {
+      data {
+        subTitlePoe2QuestRewards: subTitle {
+          charLimit
+          placeholder
+          value
+        }
+        descriptionPoe2QuestRewards: description {
+          charLimit
+          placeholder
+          value
+        }
+        title
+      }
+    }
+  }
+
+fragment Poe2DocumentUgWidgetLootFilterV1Fragment on Poe2DocumentUgWidgetLootFilterV1 {
+    ... on Poe2DocumentUgWidgetLootFilterV1 {
+      data {
+        subTitlePoeLootFilter: subTitle {
+          charLimit
+          placeholder
+          value
+        }
+        title
+      }
+    }
+  }
+
+fragment Poe2DocumentUgWidgetImportCharacterV1Fragment on Poe2DocumentUgWidgetImportCharacterV1 {
+    ... on Poe2DocumentUgWidgetImportCharacterV1 {
+      data {
+        subTitlePoe2CharacterImport: subTitle {
+          charLimit
+          placeholder
+          value
+        }
+        title
+      }
+    }
+  }
+
+fragment Poe2DocumentUgWidgetTrackingV1Fragment on Poe2DocumentUgWidgetTrackingV1 {
+    ... on Poe2DocumentUgWidgetTrackingV1 {
+      data {
+        subTitlePoe2Tracking: subTitle {
+          charLimit
+          placeholder
+          value
+        }
+        title
+      }
+    }
+  }
+
+fragment Poe2DocumentUgWidgetBuildPlannerExportV1Fragment on Poe2DocumentUgWidgetBuildPlannerExportV1 {
+    ... on Poe2DocumentUgWidgetBuildPlannerExportV1 {
+      data {
+        subTitlePoeBuildPlannerExport: subTitle {
+          charLimit
+          placeholder
+          value
+        }
+        title
+      }
+    }
+  }
+
+fragment Poe2DocumentCmWidgetWikiDiscoveryDetailedV1Fragment on NgfDocumentCmWidgetWikiDiscoveryDetailedV1 {
+    data {
+      discovery {
+        items {
+          documents {
+            data {
+              ...Poe2WikiDocumentBaseDataFragment
+            }
+          }
+        }
+      }
+    }
+  }
+
+fragment Poe2WikiDocumentBaseDataFragment on Poe2WikiDocumentData {
+    staticDataEntityV2 {
+      type
+      slug
+      entity {
+        __typename
+        ... on Poe2Weapon {
+          ...Poe2StaticDataWeaponsFragment
+          baseItemTypeSlug
+          baseItemType {
+            name
+            tags
+            prefixes
+            suffixes
+            corruptedAffixes
+            runeforgedFromSlug
+          }
+        }
+        ... on Poe2Armour {
+          ...Poe2StaticDataArmorsFragment
+          baseItemTypeSlug
+          baseItemType {
+            name
+            tags
+            prefixes
+            suffixes
+            corruptedAffixes
+            runeforgedFromSlug
+          }
+        }
+        ... on Poe2Ring {
+          ...Poe2StaticDataRingsFragment
+          baseItemTypeSlug
+          baseItemType {
+            name
+            tags
+            prefixes
+            suffixes
+            corruptedAffixes
+            runeforgedFromSlug
+          }
+        }
+        ... on Poe2Amulet {
+          ...Poe2StaticDataAmuletsFragment
+          baseItemTypeSlug
+          baseItemType {
+            name
+            tags
+            prefixes
+            suffixes
+            corruptedAffixes
+            runeforgedFromSlug
+          }
+        }
+        ... on Poe2Belt {
+          ...Poe2StaticDataBeltsFragment
+          baseItemTypeSlug
+          baseItemType {
+            name
+            tags
+            prefixes
+            suffixes
+            corruptedAffixes
+            runeforgedFromSlug
+          }
+        }
+        ... on Poe2Quiver {
+          ...Poe2StaticDataQuiversFragment
+          baseItemTypeSlug
+          baseItemType {
+            name
+            tags
+            prefixes
+            suffixes
+            corruptedAffixes
+            runeforgedFromSlug
+          }
+        }
+        ... on Poe2Jewel {
+          ...Poe2StaticDataJewelsFragment
+          baseItemTypeSlug
+          baseItemType {
+            name
+            tags
+            prefixes
+            suffixes
+            corruptedAffixes
+            runeforgedFromSlug
+          }
+        }
+        ... on Poe2Flask {
+          ...Poe2StaticDataFlasksFragment
+          baseItemTypeSlug
+          effectBakedDescriptions
+          stats: flaskStats {
+            slug
+            value
+            stat {
+              name
+            }
+          }
+          baseItemType {
+            name
+            tags
+            prefixes
+            suffixes
+            corruptedAffixes
+            runeforgedFromSlug
+          }
+        }
+        ... on Poe2Gem {
+          ...Poe2StaticDataGemsFragment
+          isLineage
+          supportTier
+          supportFamilies {
+            slug
+            name
+          }
+          statsPerLevel {
+            level
+            requiredSkillLevelStats {
+              slug
+              value
+            }
+          }
+        }
+        ... on Poe2SoulCore {
+          ...Poe2StaticDataSoulCoresFragment
+          baseItemType {
+            tags
+          }
+          categories {
+            slug
+            name
+          }
+          bondedBakedDescriptions
+          bondedCategorySlugs
+          bondedCategories {
+            slug
+            name
+          }
+        }
+      }
+    }
+  }
+
+fragment Poe2StaticDataWeaponsFragment on Poe2Weapon {
+    slug
+    urlSlug
+    icon
+    name
+    stats: weaponStats {
+      value
+      slug
+      stat {
+        name
+      }
+    }
+    baseItemType {
+      name
+      bakedDescriptions
+      itemClass {
+        name
+        slug
+      }
+      itemRequiredStats {
+        value
+        slug
+        stat {
+          name
+        }
+      }
+    }
+    isUnique
+    deprecated
+    flavourText
+    bakedDescriptions
+  }
+
+fragment Poe2StaticDataArmorsFragment on Poe2Armour {
+    slug
+    urlSlug
+    icon
+    name
+    isUnique
+    deprecated
+    flavourText
+    bakedDescriptions
+
+    baseItemType {
+      name
+      bakedDescriptions
+      itemClass {
+        name
+        slug
+      }
+      itemRequiredStats {
+        value
+        slug
+        stat {
+          name
+        }
+      }
+    }
+
+    stats: armourStats {
+      value
+      slug
+      stat {
+        name
+      }
+    }
+  }
+
+fragment Poe2StaticDataRingsFragment on Poe2Ring {
+    slug
+    urlSlug
+    icon
+    name
+    isUnique
+    flavourText
+    bakedDescriptions
+    baseItemType {
+      name
+      bakedDescriptions
+      itemClass {
+        name
+        slug
+      }
+      itemRequiredStats {
+        value
+        slug
+        stat {
+          name
+        }
+      }
+    }
+  }
+
+fragment Poe2StaticDataAmuletsFragment on Poe2Amulet {
+    slug
+    urlSlug
+    icon
+    name
+    isUnique
+    bakedDescriptions
+    flavourText
+    baseItemType {
+      name
+      bakedDescriptions
+      itemClass {
+        name
+        slug
+      }
+      itemRequiredStats {
+        value
+        slug
+        stat {
+          name
+        }
+      }
+    }
+  }
+
+fragment Poe2StaticDataBeltsFragment on Poe2Belt {
+    slug
+    urlSlug
+    icon
+    name
+    isUnique
+    flavourText
+    bakedDescriptions
+    baseItemType {
+      name
+      bakedDescriptions
+      itemClass {
+        name
+        slug
+      }
+      itemRequiredStats {
+        value
+        slug
+        stat {
+          name
+        }
+      }
+    }
+  }
+
+fragment Poe2StaticDataQuiversFragment on Poe2Quiver {
+    slug
+    urlSlug
+    icon
+    name
+    isUnique
+    flavourText
+    bakedDescriptions
+    baseItemType {
+      name
+      bakedDescriptions
+      itemClass {
+        name
+        slug
+      }
+      itemRequiredStats {
+        value
+        slug
+        stat {
+          name
+        }
+      }
+    }
+  }
+
+fragment Poe2StaticDataJewelsFragment on Poe2Jewel {
+    name
+    slug
+    urlSlug
+    isUnique
+    icon
+    equippedIcon
+    radiusSlug
+    flavourText
+    bakedDescriptions
+    baseItemTypeSlug
+    baseItemType {
+      name
+      bakedDescriptions
+      itemClass {
+        name
+        slug
+      }
+      itemRequiredStats {
+        value
+        slug
+        stat {
+          name
+        }
+      }
+      slug
+      prefixes
+      suffixes
+    }
+    prefixes
+    suffixes
+  }
+
+fragment Poe2StaticDataFlasksFragment on Poe2Flask {
+    slug
+    urlSlug
+    icon
+    name
+    isUnique
+    flavourText
+    bakedDescriptions
+    flaskStats {
+      slug
+      value
+      stat {
+        name
+      }
+    }
+    baseItemType {
+      name
+      bakedDescriptions
+      itemClass {
+        name
+        slug
+      }
+      itemRequiredStats {
+        value
+        slug
+        stat {
+          name
+        }
+      }
+    }
+  }
+
+fragment Poe2StaticDataGemsFragment on Poe2Gem {
+    id
+    isSupport
+    mainDescription
+    name
+    slug
+    urlSlug
+    deprecated
+    icon
+    hoverImage
+    bakedDescriptions
+    isWeaponGranted
+    supportTier
+    supportFamilySlugs
+    gemsTags {
+      slug
+      name
+      backedName
+    }
+    weaponRestrictions {
+      name
+      slug
+    }
+    qualityBakedDescriptions
+    bakedMinMaxStatsDescriptions {
+      value
+      description {
+        name
+      }
+    }
+    backedMinMaxRequires {
+      slug
+      value
+      description {
+        name
+      }
+    }
+    gemStats {
+      value
+      slug
+    }
+    statsPerLevel {
+      bakedDescriptions
+      skillLevelStats {
+        value
+        slug
+      }
+    }
+    baseItem {
+      slug
+      icon
+      itemClass {
+        name
+        slug
+      }
+    }
+  }
+
+fragment Poe2StaticDataSoulCoresFragment on Poe2SoulCore {
+    id
+    name
+    slug
+    urlSlug
+    typeSlug
+    deprecated
+    icon
+    equippedIcon
+    bakedDescriptions
+    categorySlugs
+    baseItemType {
+      dropLevel
+    }
+  }
+
+fragment Poe2DocumentCmWidgetRelatedDiscoveryPreviewCompactV1Fragment on Poe2DocumentCmWidgetRelatedDiscoveryPreviewCompactV1 {
+    data {
+      title
+      optionalSubTitleV2: subTitle
+      optionalButtonTitle: buttonTitle
+      buttonLinkUrl
+      openButtonLinkInNewTab
+      visualV2: visual
+      relatedTo {
+        staticDataType
+        slug
+      }
+      discovery {
+        ...NgfDocumentContentDiscoveryBaseFragment
+        items {
+          error
+          pageInfo {
+            hasMoreItems
+            cursor
+            total
+          }
+          documents {
+            ...NgfDocumentContentDiscoveryDocumentItemBaseFragment
+            data {
+              ...NgfDiscoveryDocumentDataFragment
+            }
+          }
+        }
+      }
+    }
+  }
+
+fragment Poe2DocumentStWidgetRelatedDocumentsDiscoveryV1Fragment on Poe2DocumentStWidgetRelatedDocumentsDiscoveryV1 {
+    data {
+      isStickyInViewMode
+      isStickyInEditingMode
+      focusMode {
+        enabled
+      }
+      relatedTo {
+        staticDataType
+        slug
+        tags {
+          groupSlug
+          slug
+        }
+      }
+      listSettings {
+        type
+        tags {
+          groupSlug
+          slug
+        }
+        sortBy
+        publishedTimeframe
+        limit
+      }
+      uiCapabilities {
+        ...NgfDocumentDiscoveryUiCapabilitiesFragment
+      }
+    }
+  }
+
+fragment Poe2DocumentCmWidgetDiscoveryTopCharactersV1Fragment on Poe2DocumentCmWidgetDiscoveryTopCharactersV1 {
+    data {
+      title
+      isStickyInViewMode
+      isStickyInEditingMode
+      focusMode {
+        enabled
+      }
+    }
+  }
+
+fragment Poe2UgDocumentDataFragment on Poe2UserGeneratedDocumentData {
+    pobCode
+    lootFilter
+    buildSubscriptionLink
+    questRewards {
+      ...Poe2UgDocumentDataQuestRewardsV1Fragment
+    }
+    buildVariants {
+      values {
+        id
+        equipment {
+          ...Poe2UGDocumentDataBuildVariantEquipmentV1Fragment
+        }
+        skillGems {
+          ...Poe2UserGeneratedDocumentBuildVariantSkillGemsV1Fragment
+        }
+        passiveTree {
+          ...Poe2UgDocumentBuildVariantPassiveTreeV1Fragment
+        }
+        atlasTree {
+          ...Poe2UgDocumentBuildVariantAtlasTreeV1Fragment
+        }
+      }
+    }
+  }
+
+fragment Poe2UGDocumentDataBuildVariantEquipmentV1Fragment on Poe2UserGeneratedDocumentBuildVariantEquipment {
+    amulet {
+      commonItem {
+        ...Poe2DocumentUgWidgetEquipmentCommonV1Fragment
+      }
+      anointment {
+        slug
+      }
+    }
+    belt {
+      commonItem {
+        ...Poe2DocumentUgWidgetEquipmentCommonV1Fragment
+      }
+    }
+    body {
+      commonItem {
+        ...Poe2DocumentUgWidgetEquipmentCommonV1Fragment
+      }
+      runes {
+        ...Poe2DocumentUgWidgetEquipmentRuneV1Fragment
+      }
+    }
+    boots {
+      commonItem {
+        ...Poe2DocumentUgWidgetEquipmentCommonV1Fragment
+      }
+      runes {
+        ...Poe2DocumentUgWidgetEquipmentRuneV1Fragment
+      }
+    }
+    flask1 {
+      commonItem {
+        ...Poe2DocumentUgWidgetEquipmentCommonV1Fragment
+      }
+    }
+    flask2 {
+      commonItem {
+        ...Poe2DocumentUgWidgetEquipmentCommonV1Fragment
+      }
+    }
+    charm1 {
+      commonItem {
+        ...Poe2DocumentUgWidgetEquipmentCommonV1Fragment
+      }
+    }
+    charm2 {
+      commonItem {
+        ...Poe2DocumentUgWidgetEquipmentCommonV1Fragment
+      }
+    }
+    charm3 {
+      commonItem {
+        ...Poe2DocumentUgWidgetEquipmentCommonV1Fragment
+      }
+    }
+    gloves {
+      commonItem {
+        ...Poe2DocumentUgWidgetEquipmentCommonV1Fragment
+      }
+      runes {
+        ...Poe2DocumentUgWidgetEquipmentRuneV1Fragment
+      }
+    }
+    helmet {
+      commonItem {
+        ...Poe2DocumentUgWidgetEquipmentCommonV1Fragment
+      }
+      runes {
+        ...Poe2DocumentUgWidgetEquipmentRuneV1Fragment
+      }
+    }
+    leftRing {
+      commonItem {
+        ...Poe2DocumentUgWidgetEquipmentCommonV1Fragment
+      }
+    }
+    extraRing {
+      commonItem {
+        ...Poe2DocumentUgWidgetEquipmentCommonV1Fragment
+      }
+    }
+    mainHand {
+      set1 {
+        commonItem {
+          ...Poe2DocumentUgWidgetEquipmentCommonV1Fragment
+        }
+        blocksOffHand
+        providedSkill {
+          ...Poe2DocumentUgWidgetEquipmentWeaponProvidedSkillFragment
+        }
+        runes {
+          ...Poe2DocumentUgWidgetEquipmentRuneV1Fragment
+        }
+      }
+      set2 {
+        commonItem {
+          ...Poe2DocumentUgWidgetEquipmentCommonV1Fragment
+        }
+        blocksOffHand
+        providedSkill {
+          ...Poe2DocumentUgWidgetEquipmentWeaponProvidedSkillFragment
+        }
+        runes {
+          ...Poe2DocumentUgWidgetEquipmentRuneV1Fragment
+        }
+      }
+    }
+    offHand {
+      set1 {
+        commonItem {
+          ...Poe2DocumentUgWidgetEquipmentCommonV1Fragment
+        }
+        providedSkill {
+          ...Poe2DocumentUgWidgetEquipmentWeaponProvidedSkillFragment
+        }
+        runes {
+          ...Poe2DocumentUgWidgetEquipmentRuneV1Fragment
+        }
+      }
+      set2 {
+        commonItem {
+          ...Poe2DocumentUgWidgetEquipmentCommonV1Fragment
+        }
+        providedSkill {
+          ...Poe2DocumentUgWidgetEquipmentWeaponProvidedSkillFragment
+        }
+        runes {
+          ...Poe2DocumentUgWidgetEquipmentRuneV1Fragment
+        }
+      }
+    }
+    rightRing {
+      commonItem {
+        ...Poe2DocumentUgWidgetEquipmentCommonV1Fragment
+      }
+    }
+    priorityList {
+      iconURL
+      isExcluded
+      type
+      slug
+      description
+      notes {
+        charLimit
+        placeholder
+        value
+      }
+      name
+    }
+    chakras {
+      ...Poe2DocumentUgWidgetEquipmentRuneV1Fragment
+    }
+  }
+
+fragment Poe2DocumentUgWidgetEquipmentCommonV1Fragment on Poe2DocumentUgWidgetEquipmentCommonV1 {
+    slug
+    isUnique
+    isImported
+    iconURL
+    name
+    itemClassSlug
+    modifiers
+    explicitDescriptions {
+      description
+      modifiers
+      mustHave
+    }
+    prefixes {
+      mustHave
+      slug
+    }
+
+    suffixes {
+      modifiers
+      mustHave
+      slug
+    }
+    requirements {
+      name
+      value
+    }
+    stats {
+      name
+      value
+    }
+    poe2TradeRequest {
+      query
+      currentLeague
+    }
+  }
+
+fragment Poe2DocumentUgWidgetEquipmentWeaponProvidedSkillFragment on Poe2DocumentUgWidgetEquipmentWeaponProvidedSkill {
+    iconURL
+    gemIconURL
+    gemSlug
+    name
+  }
+
+fragment Poe2DocumentUgWidgetEquipmentRuneV1Fragment on Poe2DocumentUgWidgetEquipmentRuneV1 {
+    slug
+    iconUrl
+  }
+
+fragment Poe2UserGeneratedDocumentBuildVariantSkillGemsV1Fragment on Poe2UserGeneratedDocumentBuildVariantSkillGems {
+    gemRequirements {
+      dex
+      str
+      int
+    }
+    gems {
+      activeSkill {
+        gemIconURL
+        gemSlug
+        iconURL
+        name
+        level
+      }
+      grantedByWeaponSet
+      subSkills {
+        gemSlug
+        iconURL
+        gemType
+        parentActiveSkillGemSlug
+      }
+      weaponSet
+    }
+    priorityGems {
+      gemSlug
+      iconURL
+      gemType
+      description
+      name
+      parentActiveSkillGemSlug
+    }
+  }
+
+fragment Poe2UgDocumentBuildVariantPassiveTreeV1Fragment on Poe2UserGeneratedDocumentBuildVariantPassiveTree {
+    mainTree {
+      selectedSlugs
+      priorityList {
+        slug
+        name
+        type
+        iconURL
+        description
+      }
+    }
+    set1Tree {
+      selectedSlugs
+    }
+    set2Tree {
+      selectedSlugs
+    }
+    ascendancyTree {
+      selectedSlugs
+      priorityList {
+        slug
+        name
+        type
+        iconURL
+        description
+      }
+    }
+    attributeNodes {
+      attribute
+      nodeSlug
+    }
+    jewels {
+      iconURL
+      isUnique
+      jewelSlug
+      nodeSlug
+      prefixSlugs
+      suffixSlugs
+      poe2TradeRequest {
+        query
+        currentLeague
+      }
+    }
+  }
+
+fragment Poe2UgDocumentBuildVariantAtlasTreeV1Fragment on Poe2UserGeneratedDocumentBuildVariantAtlasTree {
+    mainTree {
+      selectedSlugs
+    }
+    breachTree {
+      selectedSlugs
+    }
+    expeditionTree {
+      selectedSlugs
+    }
+    deliriumTree {
+      selectedSlugs
+    }
+    ritualTree {
+      selectedSlugs
+    }
+    bossTree {
+      selectedSlugs
+    }
+    pinnacleBossTree {
+      selectedSlugs
+    }
+    abyssalTree {
+      selectedSlugs
+    }
+    incursionTree {
+      selectedSlugs
+    }
+    keystoneNodes {
+      nodeSlug
+      nodeName
+      nodeIcon
+      selectionSlug
+      selectionName
+      selectionDescription
+    }
+    masters {
+      slug
+      name
+      icon
+      skills {
+        slug
+        name
+        icon
+      }
+    }
+  }
+
+fragment Poe2UgDocumentDataQuestRewardsV1Fragment on Poe2UserGeneratedDocumentQuestRewards {
+    quests {
+      quest {
+        slug
+        name
+        act
+        area
+        rewards
+      }
+      reward {
+        slug
+        name
+        bakedDescription
+        modifiers
+      }
+    }
+  }
