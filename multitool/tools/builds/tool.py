@@ -1,4 +1,5 @@
-"""Builds tool: paste a Mobalytics PoE2 build link, then read the build in an in-game overlay."""
+"""Builds tool: paste a Mobalytics PoE2 build link or a Path of Building code, then read the build in an
+in-game overlay."""
 from __future__ import annotations
 
 from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QUrl, Signal
@@ -8,7 +9,7 @@ from PySide6.QtWidgets import (QFileDialog, QFormLayout, QGroupBox, QHBoxLayout,
 
 from multitool.tools.base import HotkeyAction, Tool
 
-from . import mobalytics
+from . import mobalytics, pob
 from .icons import IconCache
 from .overlay import BuildsOverlay
 from .store import BuildStore
@@ -42,7 +43,7 @@ class _Job(QRunnable):
 class BuildsTool(Tool):
     id = "builds"
     name = "Builds"
-    description = ("Paste a Mobalytics PoE2 build guide link and read the build (gear, skills, passives and "
+    description = ("Paste a Mobalytics PoE2 build guide link or a Path of Building code and read the build (gear, skills, passives and "
                    "notes for each stage of the guide) in an overlay while you play.")
 
     def __init__(self, ctx):
@@ -88,14 +89,24 @@ class BuildsTool(Tool):
 
     # ----- loading builds -----
     def load_build(self, text: str):
-        """Download and save the build behind a Mobalytics link (or slug), then show it."""
+        """Download and save the build behind a Mobalytics link (or slug), then show it.
+
+        A Path of Building code is imported directly instead."""
+        if pob.looks_like_code(text):
+            self.import_code(text)
+            return
         if not mobalytics.parse_link(text):
-            self._status("That doesn't look like a Mobalytics PoE2 build link "
-                         "(mobalytics.gg/poe-2/builds/…).", error=True)
+            self._status("That isn't a Mobalytics PoE2 build link (mobalytics.gg/poe-2/builds/…) "
+                         "or a Path of Building code.", error=True)
             return
         self._status("Downloading build…")
         self.overlay.flash("Downloading build…")
         self.pool.start(_Job(lambda: mobalytics.load(text), self.signals, link=text))
+
+    def import_code(self, code: str):
+        """Save the build in a Path of Building export code, then show it."""
+        self._status("Reading Path of Building code…")
+        self.pool.start(_Job(lambda: pob.parse_code(code), self.signals))
 
     def load_page(self, html: str, problem: str = ""):
         """Load a build from a saved Mobalytics page (for when the site refuses direct downloads)."""
@@ -154,17 +165,24 @@ class BuildsTool(Tool):
 
     def reload_build(self, slug: str):
         b = self.store.get(slug)
-        if b:
+        if b and not b["url"]:
+            msg = ("This build came from a Path of Building code. To update it, export the build again "
+                   "and import the new code.")
+            self._status(msg, error=True)
+            self.overlay.flash(msg)
+        elif b:
             self.load_build(b["url"])
 
     def add_from_clipboard(self):
         text = QGuiApplication.clipboard().text()
-        if mobalytics.looks_like_page(text):
+        if pob.looks_like_code(text):
+            self.import_code(text)
+        elif mobalytics.looks_like_page(text):
             self.load_page(text)
         elif mobalytics.parse_link(text, allow_bare=False):   # a stray word isn't a build
             self.load_build(text)
         else:
-            self.overlay.flash("The clipboard doesn't hold a Mobalytics PoE2 build link.")
+            self.overlay.flash("The clipboard doesn't hold a Mobalytics PoE2 build link or a Path of Building code.")
 
     def select_build(self, slug: str):
         self.store.set_active(slug)
@@ -200,8 +218,9 @@ class BuildsTool(Tool):
         v = QVBoxLayout(box)
         row = QHBoxLayout()
         self.url_edit = QLineEdit()
-        self.url_edit.setPlaceholderText("https://mobalytics.gg/poe-2/builds/…")
+        self.url_edit.setPlaceholderText("Mobalytics link (https://mobalytics.gg/poe-2/builds/…) or Path of Building code")
         self.url_edit.setClearButtonEnabled(True)
+        self.url_edit.setMaxLength(1 << 24)     # PoB codes can be longer than the 32767 default
         self.url_edit.returnPressed.connect(self._submit)
         self.load_btn = QPushButton("Load build")
         self.load_btn.clicked.connect(self._submit)
@@ -213,8 +232,9 @@ class BuildsTool(Tool):
         file_btn.setToolTip("If Mobalytics refuses the download: open the guide in your browser, save it "
                             "(Ctrl+S) as “Webpage, HTML only”, then pick the file here. A page source (Ctrl+U) saved as a .txt file works too.")
         file_btn.clicked.connect(self.load_file)
-        clip_btn = QPushButton("Load page source from clipboard")
-        clip_btn.setToolTip("In the browser press Ctrl+U on the guide, then Ctrl+A and Ctrl+C; then press this.")
+        clip_btn = QPushButton("Load from clipboard")
+        clip_btn.setToolTip("Loads a Mobalytics link, a Path of Building code, or a guide's page source (in the "
+                            "browser press Ctrl+U on the guide, then Ctrl+A and Ctrl+C; then press this).")
         clip_btn.clicked.connect(self.add_from_clipboard)
         alt.addWidget(file_btn)
         alt.addWidget(clip_btn)
@@ -292,8 +312,10 @@ class BuildsTool(Tool):
 
     def _open_selected(self):
         b = self.store.get(self._selected_slug())
-        if b:
+        if b and b["url"]:
             QDesktopServices.openUrl(QUrl(b["url"]))
+        elif b:
+            self._status("This build came from a Path of Building code, so it has no web page.", error=True)
 
     def _remove_selected(self):
         slug = self._selected_slug()
@@ -305,13 +327,16 @@ class BuildsTool(Tool):
         self.hint.setText(
             f"<b>How to use:</b> press <b>{hk}</b> in game to show or hide the overlay. Pick a stage of the "
             "guide (for example “Act 3” or “Mid-Endgame”) at the top, and switch between its gear, skills, "
-            "passives and notes. The ☰ menu switches builds, or adds one from a link on your clipboard. "
+            "passives and notes. The ☰ menu switches builds, or adds one from a link or Path of Building code on "
+            "your clipboard. "
             "Builds are saved, so they work offline. Use <b>Update</b> after the author changes the guide.<br>"
+            "<b>Path of Building:</b> in PoB use Import/Export Build → Generate, copy the code and paste it "
+            "above. PoB doesn't store passive names, so the Passives tab shows only the point count.<br>"
             "<b>If the site refuses the download</b>, the guide opens in a small browser window instead and "
             "the build is read from it once it has loaded (confirm you're human there if the site asks). "
             "You can also save the guide from your own browser (Ctrl+S, file type <b>Webpage, HTML only</b>) "
             "and use <b>Load saved page…</b>, or copy its page source (Ctrl+U) and use "
-            "<b>Load page source from clipboard</b>.")
+            "<b>Load from clipboard</b>.")
 
     def settings_widget(self) -> QWidget | None:
         box = QGroupBox("Builds")
