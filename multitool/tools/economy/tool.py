@@ -79,6 +79,7 @@ class EconomyTool(Tool):
         self._downloading = False
         self.copier = ItemCopier()
         self._page: QWidget | None = None
+        self._header: QWidget | None = None
         self._shut_down = False
         self.settings.changed.connect(self._on_setting)
         if not self.data.ready or self.data.stale:
@@ -210,6 +211,7 @@ class EconomyTool(Tool):
         self._downloading = True
         if self._page is not None:
             self.status.setText("Downloading league list and item data…")
+        if self._header is not None:
             self.refresh_btn.setEnabled(False)
         self.pool.start(_Job(self.data.download, lambda r, e: self.signals.data_done.emit(r, e)))
 
@@ -218,9 +220,10 @@ class EconomyTool(Tool):
         old_league = self.league()
         if payload is not None:
             self.data.apply_download(payload)
-        if self._page is not None:
+        if self._header is not None:
             self.refresh_btn.setEnabled(True)
             self._fill_leagues()
+        if self._page is not None:
             self.status.setText(f"Trade data update failed: {error}" if error else
                                 f"Trade data ready ({len(self.data.leagues)} leagues).")
         if self._pending_text:
@@ -245,28 +248,9 @@ class EconomyTool(Tool):
         desc.setWordWrap(True)
         lay.addWidget(desc)
 
-        box = QGroupBox("League")
-        form = QFormLayout(box)
-        row = QHBoxLayout()
-        self.league_combo = QComboBox()
-        self.league_combo.setMinimumWidth(220)
-        self.league_combo.activated.connect(
-            lambda _i: self.set_league(self.league_combo.currentData()))
-        self.refresh_btn = QPushButton("Refresh leagues && trade data")
-        self.refresh_btn.clicked.connect(self.refresh_data)
-        row.addWidget(self.league_combo)
-        row.addWidget(self.refresh_btn)
-        row.addStretch(1)
-        form.addRow("Playing in", row)
-        note = QLabel("Every price check searches this league. The list comes from the official trade "
-                      "site, so new leagues show up after a refresh.")
-        note.setWordWrap(True)
-        note.setStyleSheet("color:gray;")
-        form.addRow("", note)
         self.status = QLabel()
         self.status.setWordWrap(True)
-        form.addRow("", self.status)
-        lay.addWidget(box)
+        lay.addWidget(self.status)
 
         self.hint = QLabel()
         self.hint.setWordWrap(True)
@@ -278,8 +262,31 @@ class EconomyTool(Tool):
         self._update_hint()
         return w
 
+    def header_widget(self) -> QWidget:
+        """League selector, shown in the main window's header bar."""
+        if self._header is not None:
+            return self._header
+        w = QWidget()
+        row = QHBoxLayout(w)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(QLabel("League:"))
+        self.league_combo = QComboBox()
+        self.league_combo.setMinimumWidth(220)
+        self.league_combo.setToolTip("Every price check searches this league. The list comes from the "
+                                     "official trade site, so new leagues show up after a refresh.")
+        self.league_combo.activated.connect(
+            lambda _i: self.set_league(self.league_combo.currentData()))
+        self.refresh_btn = QPushButton("Refresh leagues && trade data")
+        self.refresh_btn.setEnabled(not self._downloading)
+        self.refresh_btn.clicked.connect(self.refresh_data)
+        row.addWidget(self.league_combo)
+        row.addWidget(self.refresh_btn)
+        self._header = w
+        self._fill_leagues()
+        return w
+
     def _fill_leagues(self):
-        if self._page is None:
+        if self._header is None:
             return
         self.league_combo.blockSignals(True)
         self.league_combo.clear()
@@ -289,7 +296,7 @@ class EconomyTool(Tool):
         self._sync_league_combo()
 
     def _sync_league_combo(self):
-        if self._page is None:
+        if self._header is None:
             return
         i = self.league_combo.findData(self.league())
         if i >= 0:

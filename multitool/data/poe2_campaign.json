@@ -84,11 +84,6 @@
      "html": "<span class=\"label\">0.5.5 Verisium Anvil</span>In <strong>Forbidden Rites</strong> (and Standard), the Anvil is <strong>not</strong> unlocked here — you unlock it by completing <strong>The Runeseeker quest in Act 4</strong>. After that, <span class=\"npc\">Farrow</span> can be placed in your <strong>Hideout in all leagues</strong>, and Farrow / Dannig / Expedition become core Atlas content. See the Act 4 guide."
     },
     {
-     "kind": "note",
-     "note": "league",
-     "html": "In that league the unlock is an <strong>Act 1 chain</strong> instead: collect <strong>3 Runestones</strong> → <span class=\"loc\">Lost Catacombs</span> → return to <span class=\"loc\">Clearfell</span>. Runeforging then spends <strong>Verisium</strong> to add <strong>Runic Ward</strong>, a regenerating layer that absorbs damage at 1 life. The per-act ladder (Armour Runeforging → Runic Inscriptions → Unique Runeforging → Ancient Runes) is league-only."
-    },
-    {
      "kind": "step",
      "id": "poe2-act1-v05#8",
      "html": "Kill <span class=\"boss\">Beira of the Rotten Pack</span> (north) <span class=\"reward-tag\">+10% Cold Res</span>",
@@ -822,11 +817,6 @@
      "id": "poe2-act2-v05#6",
      "html": "Talk to <span class=\"npc\">Hooded One</span> + <span class=\"npc\">Sekhema Asala</span> (×2)",
      "optional": false
-    },
-    {
-     "kind": "note",
-     "note": "league",
-     "html": "That league adds an <strong>Ezomyte Remnant</strong> in every zone (inscribe runes → fight waves → claim a reward), plus <strong>Runestones</strong> in the Bone Pits, Keth and Deshar that summon Farrow. Its Deshar chain (Runestone → caravan to the <strong>Skull of the Titan</strong> → cave mouth → <strong>Runic Vault</strong>) unlocks Runic Inscriptions. <strong>None of this appears in Forbidden Rites</strong> — there the Verisium Anvil is unlocked in Act 4 instead."
     },
     {
      "kind": "step",
@@ -1778,11 +1768,6 @@
      "kind": "note",
      "note": "cue",
      "html": "<span class=\"label\">Visual cue</span><strong class=\"cue-title\">Explorer camps.</strong> The jungle's <strong>explorer camps</strong> are no longer just vendors. <strong>Talk to the explorers</strong> — they point you toward the next area, and the destination is <strong>revealed on your minimap</strong>. Cuts most of the wandering out of the act."
-    },
-    {
-     "kind": "note",
-     "note": "league",
-     "html": "That league puts <span class=\"npc\">Farrow</span> at the start of any zone holding a Runestone — <strong>three in Act 3</strong> (Jungle Ruins, Venom Crypts, Azak Bog). Collecting all three opens the <strong>Mystic Refuge</strong> in the Infested Barrens → clear it → unlock <strong>Unique Verisium Runeforging</strong>. On Uniques <strong>level 55 and below</strong>, weapons gain increased base damage + defence and armour gains <strong>Runic Ward</strong> with no trade-off; best value is on Kalguuran uniques. <strong>Not present in Forbidden Rites</strong> — see Act 4 for the Verisium Anvil unlock."
     },
     {
      "kind": "note",
@@ -2742,11 +2727,6 @@
      "kind": "note",
      "note": "tip",
      "html": "<span class=\"label\">Heads-up</span><span class=\"npc\">Farrow</span> does nothing further here — the quest only completes later at the Plunder's Point <strong>Deserted Post</strong>."
-    },
-    {
-     "kind": "note",
-     "note": "league",
-     "html": "The per-act Runeforging ladder — Armour Runeforging → Runic Inscriptions → Unique Runeforging → <strong>Ancient Runes</strong> — is league-only. Act 4 has no Runestones; the gate here is the <strong>Torn Map Pieces (4 in total)</strong>."
     },
     {
      "kind": "step",
