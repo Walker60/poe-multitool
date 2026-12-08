@@ -172,6 +172,58 @@ def test_refusal_is_its_own_error(monkeypatch):
         mobalytics.load("https://mobalytics.gg/poe-2/builds/x")
 
 
+BY_ID_FIXTURE = Path(__file__).parent / "fixtures" / "mobalytics_build_by_id.json"
+DOC_ID = "3d81a8e7-b199-42fe-b2d2-dc6a2591b029"
+BY_ID_URL = f"https://mobalytics.gg/poe-2/profile/hungryboots-w0irpe/builds/{DOC_ID}"
+
+
+class _Reply:
+    def __init__(self, body: bytes):
+        self.body = body
+
+    def read(self):
+        return self.body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_a):
+        return False
+
+
+def test_build_linked_by_id_comes_from_the_api(monkeypatch):
+    # the site doesn't embed builds the author never named; the page asks its API for them by id
+    sent = []
+
+    def answer(req, timeout=0):
+        sent.append(req)
+        return _Reply(BY_ID_FIXTURE.read_bytes())
+
+    monkeypatch.setattr(mobalytics.urllib.request, "urlopen", answer)
+    b = mobalytics.load(BY_ID_URL + "?ref=x")
+    assert len(sent) == 1 and sent[0].full_url == mobalytics.API_URL and sent[0].get_method() == "POST"
+    body = json.loads(sent[0].data)
+    assert body["variables"]["input"]["id"] == DOC_ID and "userGeneratedDocumentById" in body["query"]
+    assert b["slug"] == f"hungryboots-w0irpe/{DOC_ID}" and b["url"] == BY_ID_URL
+    assert b["name"] == "[Lv.80-100] Ward Spellicopter (0.5.5)" and b["author"] == "HungryBoots"
+    assert b["ascendancy"] == "Infernalist" and len(b["variants"]) == 2
+    v = b["variants"][0]
+    assert v["gear"] and v["gems"] and v["passives"]["points"] > 0
+
+
+def test_unnamed_build_without_a_link_is_named_by_its_id():
+    reply = json.loads(BY_ID_FIXTURE.read_text(encoding="utf-8"))
+    doc = reply["data"]["game"]["documents"]["userGeneratedDocumentById"]["data"]
+    assert mobalytics._identify(doc, "") == (f"hungryboots-w0irpe/{DOC_ID}", BY_ID_URL)
+
+
+def test_missing_build_by_id_says_so(monkeypatch):
+    empty = b'{"data":{"game":{"documents":{"userGeneratedDocumentById":{"error":"NOT_FOUND","data":null}}}}}'
+    monkeypatch.setattr(mobalytics.urllib.request, "urlopen", lambda *_a, **_k: _Reply(empty))
+    with pytest.raises(mobalytics.BuildError, match="no build at that address"):
+        mobalytics.load(BY_ID_URL)
+
+
 def test_browser_window_only_loads_the_guides_site():
     browser = pytest.importorskip("multitool.tools.builds.browser")
     assert browser.allowed("https", "mobalytics.gg")
