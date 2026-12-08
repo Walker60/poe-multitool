@@ -108,4 +108,4 @@ pyinstaller --onefile --windowed --name PoEMultiTool --add-data "multitool/data;
 ## Adding a tool
 1. Subclass `multitool.tools.base.Tool`.
 2. Implement `page()`. Optionally implement `hotkey_actions()`, `settings_widget()` and `on_game_changed()`.
-3. Append the tool to `ctx.tools` in `multitool/app.py`. The Settings page lists its hotkeys automatically.
+3. Append the tool to `ctx.tools` in `multitool/app.py`. The Settings window (File → Settings…) lists its hotkeys automatically.

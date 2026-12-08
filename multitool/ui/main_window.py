@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (QHBoxLayout, QListWidget, QMainWindow, QMessageBo
 
 from multitool.core.updater import UpdateError, Updater, install_pending_deps, schedule_relaunch
 
-from .settings_page import SettingsPage
+from .settings_page import SettingsDialog
 
 if TYPE_CHECKING:
     from multitool.app import AppContext
@@ -49,18 +49,21 @@ class MainWindow(QMainWindow):
         self.update_btn.clicked.connect(self._start_update)
         self.update_btn.hide()
         self.header.addWidget(self.update_btn)
-        self.nav.addItem("Settings")
-        self.settings_page = SettingsPage(ctx)
-        self.stack.addWidget(self.settings_page)
         self.nav.currentRowChanged.connect(self.stack.setCurrentIndex)
         self.nav.setCurrentRow(0)
+        self.settings_dialog = SettingsDialog(ctx, self)
+        self.settings_page = self.settings_dialog.page
 
         file_menu = self.menuBar().addMenu("&File")
         quit_a = QAction("&Quit MultiTool", self)
         quit_a.setShortcut(QKeySequence("Ctrl+Q"))
         quit_a.triggered.connect(ctx.quit)
+        settings_a = QAction("&Settings…", self)
+        settings_a.setShortcut(QKeySequence("Ctrl+,"))
+        settings_a.triggered.connect(self.show_settings)
         check_a = QAction("Check for &updates", self)
         check_a.triggered.connect(self._manual_check)
+        file_menu.addAction(settings_a)
         file_menu.addAction(check_a)
         file_menu.addSeparator()
         file_menu.addAction(quit_a)
@@ -125,10 +128,7 @@ class MainWindow(QMainWindow):
         QMessageBox.warning(self, "PoE MultiTool", f"Update failed:\n\n{msg}")
 
     def show_settings(self):
-        self.nav.setCurrentRow(self.nav.count() - 1)
-        self.showNormal()
-        self.raise_()
-        self.activateWindow()
+        self.settings_dialog.open_window()
 
     def closeEvent(self, e):
         # Closing the window keeps the app running in the tray (overlay + hotkeys stay live).

@@ -137,6 +137,9 @@ class AppContext:
         open_a = QAction("Open MultiTool", menu)
         open_a.triggered.connect(self.show_window)
         menu.addAction(open_a)
+        settings_a = QAction("Settings…", menu)
+        settings_a.triggered.connect(self.show_settings)
+        menu.addAction(settings_a)
         for t in self.tools:
             for action in t.hotkey_actions()[:1]:
                 a = QAction(action.label, menu)

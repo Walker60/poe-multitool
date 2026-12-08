@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QEvent, QObject
 from PySide6.QtGui import QKeySequence
-from PySide6.QtWidgets import (QComboBox, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout,
+from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout,
                                QKeySequenceEdit, QLabel, QLineEdit, QPushButton, QScrollArea,
                                QVBoxLayout, QWidget)
 
@@ -158,3 +158,26 @@ class SettingsPage(QScrollArea):
             msg = self.ctx.hotkeys.errors.get(key, "")
             lbl.setText(msg)
             lbl.setVisible(bool(msg))
+
+
+class SettingsDialog(QDialog):
+    """Separate, non-modal window holding the settings page (File → Settings…).
+
+    Built once and kept: closing it only hides it, so tool settings widgets keep their state.
+    Changes apply as they are made, so there is no OK/Cancel, just Close."""
+
+    def __init__(self, ctx: "AppContext", parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("PoE MultiTool — Settings")
+        self.resize(640, 720)
+        lay = QVBoxLayout(self)
+        self.page = SettingsPage(ctx)
+        lay.addWidget(self.page, 1)
+        buttons = QDialogButtonBox(QDialogButtonBox.Close)
+        buttons.rejected.connect(self.close)
+        lay.addWidget(buttons)
+
+    def open_window(self):
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
