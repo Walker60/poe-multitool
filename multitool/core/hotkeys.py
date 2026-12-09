@@ -136,6 +136,10 @@ class HotkeyManager(QAbstractNativeEventFilter):
         for name in list(self._active):
             self.unregister(name)
 
+    @property
+    def suspended(self) -> bool:
+        return self._suspended
+
     def suspend(self) -> None:
         """Release every hotkey with Windows (e.g. while the user records a new combo), keeping
         the registrations so resume() can restore them."""

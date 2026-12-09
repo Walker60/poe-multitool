@@ -28,8 +28,8 @@ DEFAULTS: dict[str, Any] = {
         "economy_check": "Ctrl+Alt+D",
         "economy_toggle": "",
         "builds_toggle": "Ctrl+Alt+B",
-        "compare_check": "Ctrl+Alt+E",
-        "compare_equip": "Ctrl+Alt+W",
+        "compare_check": "Ctrl+Alt+C",
+        "compare_equip": "Ctrl+Alt+E",
         "compare_toggle": "",
     },
     "campaign": {
@@ -110,6 +110,9 @@ class Settings(QObject):
             self._back_up_unreadable()
             data = {}
         self.data = _merge(DEFAULTS, data)
+        hk = self.data["hotkeys"]
+        if (hk.get("compare_check"), hk.get("compare_equip")) == ("Ctrl+Alt+E", "Ctrl+Alt+W"):
+            hk["compare_check"], hk["compare_equip"] = "Ctrl+Alt+C", "Ctrl+Alt+E"   # the old defaults
         if self.data.get("game") not in paths.GAMES:
             self.data["game"] = DEFAULTS["game"]
 

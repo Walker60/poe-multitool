@@ -9,6 +9,7 @@ from multitool.core import sendkeys
 from multitool.core.itemcopy import ItemCopier
 from multitool.tools.base import HotkeyAction, Tool
 from multitool.ui.characters import ask_new_character
+from multitool.ui.toast import Toast
 
 from .overlay import CompareOverlay
 from .stats import ItemStats, item_from_build, read_item
@@ -26,7 +27,8 @@ class CompareTool(Tool):
     def __init__(self, ctx):
         super().__init__(ctx)
         self.store = GearStore()
-        self.copier = ItemCopier()
+        self.copier = ItemCopier(hotkeys=ctx.hotkeys)    # Ctrl+Alt+C is also our compare hotkey
+        self.toast = Toast()
         self.overlay = CompareOverlay(self)
         self.store.changed.connect(self._on_store_changed)
         self.settings.changed.connect(self._on_setting)
@@ -109,14 +111,17 @@ class CompareTool(Tool):
         if item is None:
             self.overlay.show_message(NOT_AN_ITEM, error=True)
             return
-        self.equip(item)
-        self.overlay.present()
+        self.equip(item, toast=True)
 
-    def equip(self, item: ItemStats, replace: int | None = None):
+    def equip(self, item: ItemStats, replace: int | None = None, toast: bool = False):
+        """Save `item` as equipped. `toast`: tell the user with a brief popup that never blocks the
+        game (the hotkey path) instead of opening the compare overlay."""
         _, label, count = item.slot
         index = self.store.equip(self.character(), item, replace)
         which = f" ({label.lower()} {index + 1} of {count})" if count > 1 else ""
         self.overlay.flash(f"Saved {item.name} as your equipped {label.lower()}{which}.")
+        if toast:
+            self.toast.show_message(f"Item equipped: {item.name}{which}")
 
     # ----- main window page -----
     def page(self) -> QWidget:
