@@ -188,7 +188,6 @@ class CampaignOverlay(OverlayWindow):
         m.addAction("Mark this zone complete", self.tool.complete_current)
         m.addAction("Reset progress for this profile…", self.tool.confirm_reset)
         m.addSeparator()
-        m.addAction("Show / hide layout guide", self.tool.layout.toggle_visible)
         m.addAction("Open MultiTool settings", self.tool.open_settings)
 
     def _add_option_actions(self, m):

@@ -7,9 +7,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QPainter, QPixmap
-from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QScrollArea, QSizeGrip, QSizePolicy,
-                               QVBoxLayout, QWidget)
+from PySide6.QtGui import QAction, QPainter, QPixmap
+from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QMenu, QScrollArea, QSizeGrip,
+                               QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
 from multitool.ui.overlay import DragHeader, OverlayWindow
 
@@ -88,13 +88,22 @@ class LayoutOverlay(OverlayWindow):
         titles.addWidget(self.title)
         titles.addWidget(self.sub)
         h.addLayout(titles, 1)
-        self.img_btn = self._btn("🗺", "Show / hide layout images", lambda: self._toggle("show_images"))
-        self.tip_btn = self._btn("💡", "Show / hide tips", lambda: self._toggle("show_tips"))
+        self.menu_btn = self._btn("☰", "Show / hide sections")
+        self.menu_btn.setPopupMode(QToolButton.InstantPopup)
+        self.menu_btn.setStyleSheet("QToolButton::menu-indicator { image: none; }")
+        self.menu = QMenu(self.menu_btn)
+        self.menu_btn.setMenu(self.menu)
+        self._actions: dict[str, QAction] = {}
+        for key, name in (("show_act_notes", "act notes"), ("show_images", "layout image"),
+                          ("show_tips", "layout tips")):
+            a = QAction(f"Show {name}", self.menu, checkable=True)
+            a.toggled.connect(lambda _c, k=key: self._toggle(k))
+            self.menu.addAction(a)
+            self._actions[key] = a
         self.lock_btn = self._btn("🔓", "Lock position and size", self.toggle_lock)
         self.close_btn = self._btn("✕", "Hide layout guide (hotkey shows it again)", self.hide)
-        for b in (self.img_btn, self.tip_btn, self.lock_btn):
-            b.setCheckable(True)
-        for b in (self.img_btn, self.tip_btn, self.lock_btn, self.close_btn):
+        self.lock_btn.setCheckable(True)
+        for b in (self.menu_btn, self.lock_btn, self.close_btn):
             h.addWidget(b, 0, Qt.AlignTop)
         root.addWidget(self.header)
 
@@ -120,12 +129,13 @@ class LayoutOverlay(OverlayWindow):
     # ----- helpers -----
     def _toggle(self, key: str):
         self.settings.set(f"layout.{key}", not self.settings.get(f"layout.{key}"))
-        self._sync_toggles()
         self.show_zone(self._zone, self._act)
 
     def _sync_toggles(self):
-        self.img_btn.setChecked(bool(self.settings.get("layout.show_images")))
-        self.tip_btn.setChecked(bool(self.settings.get("layout.show_tips")))
+        for key, a in self._actions.items():
+            a.blockSignals(True)
+            a.setChecked(bool(self.settings.get(f"layout.{key}")))
+            a.blockSignals(False)
 
     # ----- content -----
     def _clear(self):
@@ -147,7 +157,8 @@ class LayoutOverlay(OverlayWindow):
         """Show the layout images and tips for a zone (in-game zone name)."""
         s = self.settings
         show_img, show_tips = bool(s.get("layout.show_images")), bool(s.get("layout.show_tips"))
-        key = (zone, act, show_img, show_tips)
+        show_notes = bool(s.get("layout.show_act_notes"))
+        key = (zone, act, show_img, show_tips, show_notes)
         if key == self._shown:
             return      # refresh() runs on every tick and log event: don't reload the images
         self._shown = key
@@ -164,7 +175,7 @@ class LayoutOverlay(OverlayWindow):
         if tips:
             items = "".join(f"<li style='margin-bottom:3px'>{t}</li>" for t in tips)
             self.body.addWidget(self._label(f"<ul style='margin-left:-18px'>{items}</ul>"))
-        general = act_tips(act) if show_tips else []
+        general = act_tips(act) if show_notes else []
         if show_tips and not tips and not zone_images:
             self.body.addWidget(self._label("<i>No layout info for this zone.</i>", "color:#8a8f98;"))
         if general:
@@ -172,8 +183,8 @@ class LayoutOverlay(OverlayWindow):
             self.body.addWidget(self._label(
                 f"<b style='color:#f2d27a'>Act {act} notes</b><ul style='margin-left:-18px'>{items}</ul>",
                 "background:#1f2630; border-radius:5px; padding:4px 8px; font-size:11px; color:#c9ced6;"))
-        if not show_img and not show_tips:
-            self.body.addWidget(self._label("<i>Images and tips are both hidden (🗺 / 💡).</i>",
+        if not show_img and not show_tips and not show_notes:
+            self.body.addWidget(self._label("<i>Everything is hidden (see the ☰ menu).</i>",
                                             "color:#8a8f98;"))
         self.body.addStretch(1)
         if changed:

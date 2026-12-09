@@ -46,6 +46,7 @@ DEFAULTS: dict[str, Any] = {
         "locked": False,
         "show_images": True,
         "show_tips": True,
+        "show_act_notes": True,
     },
     "regex": {
         "geometry": None,
