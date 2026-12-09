@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QTimer, Qt
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout, QHeaderView, QLabel,
+from PySide6.QtWidgets import (QAbstractItemView, QHBoxLayout, QHeaderView, QLabel,
                                QLineEdit, QMessageBox, QPushButton, QSpinBox, QStyledItemDelegate,
                                QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
@@ -10,22 +10,8 @@ from multitool.core.characters import MAX_LEVEL
 from multitool.tools.base import Tool
 
 
-NO_CLASS = "(none)"
-_POE1_CLASSES = [
-    "Marauder", "Duelist", "Ranger", "Shadow", "Witch", "Templar", "Scion",
-    "Juggernaut", "Berserker", "Chieftain", "Slayer", "Gladiator", "Champion", "Deadeye", "Raider",
-    "Pathfinder", "Assassin", "Saboteur", "Trickster", "Necromancer", "Elementalist", "Occultist",
-    "Inquisitor", "Hierophant", "Guardian", "Ascendant"]
-_POE2_CLASSES = [
-    "Warrior", "Monk", "Mercenary", "Ranger", "Witch", "Sorceress", "Huntress", "Druid",
-    "Titan", "Warbringer", "Smith of Kitava", "Invoker", "Acolyte of Chayula", "Witchhunter",
-    "Gemling Legionnaire", "Tactician", "Deadeye", "Pathfinder", "Infernalist", "Blood Mage", "Lich",
-    "Stormweaver", "Chronomancer", "Disciple of Varashta", "Ritualist", "Amazon", "Oracle", "Shaman"]
-CLASSES = {"poe1": _POE1_CLASSES, "poe2": _POE2_CLASSES}
-
-
 class _CellDelegate(QStyledItemDelegate):
-    """Edits the Class (dropdown) and Level (number) cells and saves the moment they change."""
+    """Edits the Class (text) and Level (number) cells and saves the moment they change."""
 
     def __init__(self, tool: "CharactersTool", column: int):
         super().__init__(tool.table)
@@ -37,26 +23,14 @@ class _CellDelegate(QStyledItemDelegate):
     def createEditor(self, parent, option, index):
         name, store = self._name(index), self.tool.store
         if self.column == 1:
-            box = QComboBox(parent)
-            current = store.char_class(name)
-            options = list(CLASSES.get(self.tool.settings.get("game"), []))
-            if current and current not in options:
-                options.append(current)
-            box.addItems([NO_CLASS] + sorted(options, key=str.lower))
-            box.setCurrentText(current or NO_CLASS)
-            # Picking an entry saves and closes; the popup opens straight away on the click.
-            box.activated.connect(lambda _=0, b=box: self._finish(b))
-            QTimer.singleShot(0, box.showPopup)
-            return box
+            edit = QLineEdit(store.char_class(name), parent)
+            edit.selectAll()
+            return edit
         spin = QSpinBox(parent)
         spin.setRange(1, MAX_LEVEL)
         spin.setValue(store.level(name) or 1)
         spin.selectAll()
         return spin
-
-    def _finish(self, editor):
-        self.commitData.emit(editor)
-        self.closeEditor.emit(editor)
 
     def setEditorData(self, editor, index):
         pass                                    # createEditor already filled it in
@@ -64,8 +38,7 @@ class _CellDelegate(QStyledItemDelegate):
     def setModelData(self, editor, model, index):
         name, store = self._name(index), self.tool.store
         if self.column == 1:
-            text = editor.currentText()
-            store.set_class(name, "" if text == NO_CLASS else text)
+            store.set_class(name, editor.text().strip())
         else:
             store.set_level(name, editor.value())
 
@@ -95,12 +68,16 @@ class CharactersTool(Tool):
         row = QHBoxLayout()
         self.name_edit = QLineEdit()
         self.name_edit.setPlaceholderText("Character name")
+        self.class_edit = QLineEdit()
+        self.class_edit.setPlaceholderText("Class (optional)")
         self.level_spin = QSpinBox()
         self.level_spin.setRange(1, MAX_LEVEL)
         add = QPushButton("Create character")
         add.clicked.connect(self._create)
         self.name_edit.returnPressed.connect(self._create)
+        self.class_edit.returnPressed.connect(self._create)
         row.addWidget(self.name_edit, 1)
+        row.addWidget(self.class_edit, 1)
         row.addWidget(QLabel("Level"))
         row.addWidget(self.level_spin)
         row.addWidget(add)
@@ -169,8 +146,9 @@ class CharactersTool(Tool):
         name = self.name_edit.text().strip()
         if not name:
             return
-        self.store.add(name, self.level_spin.value(), make_current=True)
+        self.store.add(name, self.level_spin.value(), self.class_edit.text().strip(), make_current=True)
         self.name_edit.clear()
+        self.class_edit.clear()
 
     def _use(self):
         sel = self._selected()
