@@ -18,8 +18,12 @@ NOTHING_COPIED = "No item copied. Hover an item in game and try again."
 class ItemCopier(QObject):
     """Sends Ctrl+Alt+C to the game and waits for the clipboard to change."""
 
-    def __init__(self, parent: QObject | None = None):
+    def __init__(self, parent: QObject | None = None, hotkeys=None):
+        """hotkeys: the HotkeyManager, if one of our own hotkeys may be Ctrl+Alt+C - it is released
+        while the keystroke is sent, or Windows would hand it to us instead of the game."""
         super().__init__(parent)
+        self._hotkeys = hotkeys
+        self._paused = False    # we suspended the hotkeys and must resume them
         self._gen = 0           # bumped by every copy(); a stale poll chain stops itself
         self._seq = 0
         self._polls = 0
@@ -36,11 +40,23 @@ class ItemCopier(QObject):
         sendkeys.release_modifiers()
         self._seq = sendkeys.clipboard_sequence()
         self._polls = 0
+        self._pause_hotkeys()
         if not sendkeys.ctrl_alt_chord("C"):
+            self._resume_hotkeys()
             on_error(NOT_SENT)
             return
         gen = self._gen
         QTimer.singleShot(POLL_MS, lambda: self._poll(gen))
+
+    def _pause_hotkeys(self):
+        if self._hotkeys is not None and not self._paused and not self._hotkeys.suspended:
+            self._hotkeys.suspend()
+            self._paused = True
+
+    def _resume_hotkeys(self):
+        if self._paused:
+            self._paused = False
+            self._hotkeys.resume()
 
     def _poll(self, gen: int):
         if gen != self._gen:
@@ -49,9 +65,11 @@ class ItemCopier(QObject):
         # it puts the item text there: keep polling until there is text.
         text = QGuiApplication.clipboard().text() if sendkeys.clipboard_sequence() != self._seq else ""
         if text:
+            self._resume_hotkeys()
             self._on_text(text)
         elif self._polls < MAX_POLLS:
             self._polls += 1
             QTimer.singleShot(POLL_MS, lambda: self._poll(gen))
         else:
+            self._resume_hotkeys()
             self._on_error(NOTHING_COPIED)
