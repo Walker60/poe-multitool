@@ -47,7 +47,7 @@ class CharactersTool(Tool):
     id = "characters"
     name = "Characters"
     description = ("Your character profiles. The current character (name and level) is shared by "
-                   "the campaign guide, regex presets and item compare. The game log switches it "
+                   "the campaign guide, saved regex and item compare. The game log switches it "
                    "when you play another character and updates its level on level-ups.")
 
     def __init__(self, ctx):
@@ -160,6 +160,6 @@ class CharactersTool(Tool):
         if not sel:
             return
         if QMessageBox.question(self._page, "Delete character",
-                                f"Delete the profile for {sel}? Progress, regex presets and saved "
+                                f"Delete the profile for {sel}? Progress, saved regex and saved "
                                 "gear for this name are kept.") == QMessageBox.Yes:
             self.store.remove(sel)

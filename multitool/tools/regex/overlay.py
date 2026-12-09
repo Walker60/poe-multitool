@@ -143,7 +143,7 @@ class _GroupBox(QFrame):
         h.addWidget(_plain(("▶ " if active else "") + group["name"], "GroupName"), 1)
         rm = QToolButton()
         rm.setText("✕")
-        rm.setToolTip("Remove this group from the overlay (the preset is kept)")
+        rm.setToolTip("Remove this group from the overlay (the saved regex is kept)")
         rm.setFocusPolicy(Qt.NoFocus)
         rm.clicked.connect(lambda _=False, gid=group["id"]: tool.hide_group(gid))
         h.addWidget(rm)
@@ -184,7 +184,7 @@ class RegexOverlay(OverlayWindow):
         h.setSpacing(2)
         titles = QVBoxLayout()
         titles.setSpacing(0)
-        titles.addWidget(QLabel("Regex presets", objectName="Title"))
+        titles.addWidget(QLabel("Saved Regex", objectName="Title"))
         self.sub = _plain("", "Sub")
         titles.addWidget(self.sub)
         h.addLayout(titles, 1)
@@ -211,7 +211,7 @@ class RegexOverlay(OverlayWindow):
         root.addWidget(self.scroll, 1)
 
         self.add_btn = QToolButton(objectName="AddBtn")
-        self.add_btn.setText("+ Add preset group")
+        self.add_btn.setText("+ Add group")
         self.add_btn.setFocusPolicy(Qt.NoFocus)
         self.add_btn.setPopupMode(QToolButton.InstantPopup)
         self.add_btn.setToolButtonStyle(Qt.ToolButtonTextOnly)
@@ -248,11 +248,11 @@ class RegexOverlay(OverlayWindow):
             m.addAction(f"{g['name']}  ({len(g['presets'])})".replace("&", "&&"),
                         lambda gid=g["id"]: self.tool.show_group(gid))
         if not avail:
-            a = m.addAction("All preset groups are shown" if self.tool.presets.groups
-                            else "No preset groups yet")
+            a = m.addAction("All groups are shown" if self.tool.presets.groups
+                            else "No groups yet")
             a.setEnabled(False)
         m.addSeparator()
-        m.addAction("Create or edit presets…", self.tool.open_page)
+        m.addAction("Create or edit Saved Regex…", self.tool.open_page)
 
     def _build_menu(self):
         m = self.menu
@@ -263,7 +263,7 @@ class RegexOverlay(OverlayWindow):
         a.toggled.connect(lambda c: self.settings.set("regex.hide_after_copy", c))
         m.addAction(a)
         m.addSeparator()
-        m.addAction("Create or edit presets…", self.tool.open_page)
+        m.addAction("Create or edit Saved Regex…", self.tool.open_page)
         m.addAction("Open MultiTool settings", self.tool.ctx.show_settings)
 
     # ----- content -----
@@ -305,9 +305,9 @@ class RegexOverlay(OverlayWindow):
         active = self.tool.active_group()
         mod = self.tool.slot_modifier()
         if not groups:
-            msg = ("No groups shown for this character. Use “+ Add preset group” below."
+            msg = ("No groups shown for this character. Use “+ Add group” below."
                    if self.tool.presets.groups else
-                   "No preset groups yet. Create them in MultiTool → Regex Builder → Presets → Groups.")
+                   "No groups yet. Create them in MultiTool → Regex Builder → Saved Regex → Groups.")
             lbl = QLabel(msg)
             lbl.setWordWrap(True)
             lbl.setStyleSheet("color:#8a8f98;")

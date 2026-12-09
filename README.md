@@ -47,11 +47,11 @@ A Windows companion app for Path of Exile with several tools behind one main win
   - **Tablet:** rarity, type, minimum uses remaining, and modifiers to match (any or all), with a filter box.
   - **Relic:** prefix and suffix modifiers, matching either one or both.
   - Every builder has a character count (the game's search limit is 250), a custom-text field and Copy. **Round down to nearest 10** makes value matches shorter.
-- **Presets tab:** three panels side by side: **Characters**, **Groups** and **Presets**. Save regexes in Presets (a builder's **Add to presets**, or copy a string and click **Add from clipboard**). Drag presets onto a group, then drag groups onto a character. Expand a character or group to see what's in it, and drag inside a panel to reorder. Ctrl- or Shift-click to select several items, then drag them together or remove them with one click.
-  - **Presets:** double-click a cell to edit it.
-  - **Groups:** a preset's number is its key in game: 1–9 use 1–9 and the 10th uses 0.
-- **Overlay:** press the hotkey (default **Ctrl+Alt+R**) to show the current character's preset groups.
-  - **+ Add preset group** adds a group to the overlay, and ✕ removes it. The preset itself is kept.
+- **Saved Regex tab:** three panels side by side: **Characters**, **Groups** and **Saved Regex**. Save regexes in Saved Regex (a builder's **Add to Saved Regex**, or copy a string and click **Add from clipboard**). Drag saved regexes onto a group, then drag groups onto a character. Expand a character or group to see what's in it, and drag inside a panel to reorder. Ctrl- or Shift-click to select several items, then drag them together or remove them with one click.
+  - **Saved Regex:** double-click a cell to edit it.
+  - **Groups:** a regex's number is its key in game: 1–9 use 1–9 and the 10th uses 0.
+- **Overlay:** press the hotkey (default **Ctrl+Alt+R**) to show the current character's groups.
+  - **+ Add group** adds a group to the overlay, and ✕ removes it. The saved regex itself is kept.
   - Click a group's title to highlight it. Then **Shift+1…9 / Shift+0** pastes that entry into the game: the tool copies the entry, presses Ctrl+F to focus the search box (this replaces its text), and then presses Ctrl+V. Clicking an entry only copies it.
   - These keys only work while the overlay is visible, a group is highlighted and the game window has focus. To type `!` (Shift+1) while a group is highlighted, click the group again to turn them off. You can change the modifier, or turn off the Ctrl+F step, in Settings.
   - **Per character:** each character has its own groups in the overlay. The character comes from the game log ("is now level" lines). If that hasn't caught up, use **☰ → Character** to pick one or enter a name.
@@ -59,7 +59,7 @@ A Windows companion app for Path of Exile with several tools behind one main win
 
 The game must run in **Windowed** or **Windowed Fullscreen** mode, because overlays can't draw over exclusive fullscreen.
 
-The tools only read the log file and never read game memory. The only input sent to the game is the Ctrl+F / Ctrl+V of a regex preset key, which happens once for each key press.
+The tools only read the log file and never read game memory. The only input sent to the game is the Ctrl+F / Ctrl+V of a saved-regex key, which happens once for each key press.
 
 ## Install
 
