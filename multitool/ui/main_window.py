@@ -3,10 +3,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QKeySequence
-from PySide6.QtWidgets import (QHBoxLayout, QListWidget, QMainWindow, QMessageBox, QPushButton,
+from PySide6.QtWidgets import (QHBoxLayout, QLabel, QListWidget, QMainWindow, QMessageBox, QPushButton,
                                QStackedWidget, QVBoxLayout, QWidget)
 
+from multitool import version
 from multitool.core.updater import (UpdateError, Updater, install_pending_deps, is_frozen,
                                     schedule_relaunch)
 
@@ -36,6 +38,11 @@ class MainWindow(QMainWindow):
         self.stack = QStackedWidget()
         lay.addWidget(self.nav)
         lay.addWidget(self.stack, 1)
+        ver = QLabel(f"v{version.__version__}")
+        ver.setAlignment(Qt.AlignRight)
+        ver.setStyleSheet("color:#888; font-size:10px;")
+        ver.setContentsMargins(0, 0, 4, 2)
+        outer.addWidget(ver)
         self.setCentralWidget(central)
 
         for tool in ctx.tools:
