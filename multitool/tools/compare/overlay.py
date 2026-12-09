@@ -170,7 +170,8 @@ class CompareOverlay(OverlayWindow):
             if r.slot[0] == slot and r.text not in seen:
                 seen.add(r.text)
                 cands.append((r.text, r, False, ""))
-        cands += [(key, c, False, label) for key, c, label in self.tool.build_items(slot)]
+        if self.tool.settings.get("compare.show_build_items", True):
+            cands += [(key, c, False, label) for key, c, label in self.tool.build_items(slot)]
         return cands
 
     def _against_chosen(self, row: int):
@@ -209,9 +210,17 @@ class CompareOverlay(OverlayWindow):
             sub.addAction(label, lambda s=slot, i=index: self.tool.store.remove(char, s, i))
         add_character_menu(m, self.tool.ctx.characters)
         m.addSeparator()
+        show = m.addAction("Show build items")
+        show.setCheckable(True)
+        show.setChecked(bool(self.tool.settings.get("compare.show_build_items", True)))
+        show.toggled.connect(self._set_show_build)
         self.add_opacity_slider(m)
         m.addAction("Manage saved gear…", self.tool.open_page)
         m.addAction("Open MultiTool settings", self.tool.ctx.show_settings)
+
+    def _set_show_build(self, on: bool):
+        self.tool.settings.set("compare.show_build_items", on)
+        self.refresh()
 
     # ----- content -----
     def refresh(self):
