@@ -5,7 +5,8 @@ import os
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
-from .logparse import AreaEvent, LevelEvent, SceneEvent, parse_line
+from .logparse import (AreaEvent, ChatEvent, DeathEvent, LevelEvent, PresenceEvent, SceneEvent,
+                       parse_line)
 
 BACKFILL_BYTES = 2 * 1024 * 1024
 
@@ -14,6 +15,10 @@ class LogWatcher(QObject):
     # zone name, area code ("" if unknown), area level (0 if unknown), is_backfill
     zone_entered = Signal(str, str, int, bool)
     level_up = Signal(str, str, int, bool)  # character, class, level, is_backfill
+    # The character being played, or its level, changed: name, class ("" if unknown),
+    # level (0 if unknown), is_backfill. Comes from level-ups, deaths and your own chat lines.
+    character_changed = Signal(str, str, int, bool)
+    own_character_found = Signal(str)       # a name not seen before is one of yours: save it
     status_changed = Signal(str)
 
     def __init__(self, parent=None, interval_ms: int = 250):
@@ -23,6 +28,10 @@ class LogWatcher(QObject):
         self._buf = b""
         self._area: AreaEvent | None = None
         self._missing = False          # the file couldn't be read at the last check
+        self.own: dict[str, tuple[str, int]] = {}   # your characters: name -> (class, level)
+        self._others: set[str] = set()              # names seen joining or leaving your area
+        self.current = ""                           # the character being played, "" if unknown
+        self._emitted: tuple | None = None          # last character_changed payload
         self._timer = QTimer(self)
         self._timer.setInterval(interval_ms)
         self._timer.timeout.connect(self.poll)
@@ -33,10 +42,16 @@ class LogWatcher(QObject):
             self.status = text
             self.status_changed.emit(text)
 
+    def set_known_characters(self, names) -> None:
+        """Seed your characters (saved from earlier runs), so a chat line can switch to one
+        that hasn't levelled or died in the part of the log that is replayed."""
+        self.own = {n: ("", 0) for n in names if n}
+
     def start(self, path: str) -> None:
         self.stop()
         self.path = path
         self._buf, self._area, self._pos = b"", None, 0
+        self._others, self.current, self._emitted = set(), "", None
         self._missing = False
         self._timer.start()  # keep polling even if the file is missing: it may appear later
         if not path:
@@ -63,14 +78,21 @@ class LogWatcher(QObject):
             data = f.read(size - start)   # poll() picks up anything written after `size`
         if start > 0:
             data = data.split(b"\n", 1)[-1]  # drop partial first line
-        last: dict[str, tuple] = {}    # only the latest zone and level matter for a replay
+        last: dict[str, tuple] = {}    # only the latest zone, level and character matter
+        found: list[str] = []
         # A trailing line without "\n" may still be being written: leave it for poll().
         complete, _, partial = data.rpartition(b"\n")
         size -= len(partial)
         for raw in complete.splitlines():
-            ev = self._interpret(raw.decode("utf-8", errors="replace"))
-            if ev:
-                last[ev[0]] = ev[1]
+            for kind, args in self._interpret(raw.decode("utf-8", errors="replace")):
+                if kind == "found":
+                    found.extend(args)
+                else:
+                    last[kind] = args
+        for name in found:
+            self.own_character_found.emit(name)
+        if "char" in last:
+            self.character_changed.emit(*last["char"], True)
         if "level" in last:
             self.level_up.emit(*last["level"], True)
         if "zone" in last:
@@ -79,18 +101,46 @@ class LogWatcher(QObject):
         self._missing = False
         self._set_status(f"Watching {self.path}")
 
-    def _interpret(self, line: str) -> tuple[str, tuple] | None:
-        """("zone", (name, code, level)) or ("level", (character, class, level)) for a line
-        that changes either; tracks the area that the next scene line belongs to."""
+    def _interpret(self, line: str) -> list[tuple[str, tuple]]:
+        """What a line changes: ("zone", (name, code, level)), ("level", (character, class,
+        level)), ("char", (character, class, level)) and ("found", (new names...)). Also tracks
+        the area that the next scene line belongs to, and which names are yours."""
         ev = parse_line(line)
         if isinstance(ev, AreaEvent):
             self._area = ev
         elif isinstance(ev, SceneEvent):
             a = self._area
-            return "zone", (ev.name, a.code if a else "", a.level if a else 0)
+            return [("zone", (ev.name, a.code if a else "", a.level if a else 0))]
         elif isinstance(ev, LevelEvent):
-            return "level", (ev.character, ev.char_class, ev.level)
-        return None
+            out = self._claim(ev.character, ev.char_class, ev.level)
+            return [("level", (ev.character, ev.char_class, ev.level))] + out
+        elif isinstance(ev, DeathEvent):
+            if ev.character in self._others and ev.character not in self.own:
+                return []        # someone in your area
+            return self._claim(ev.character)
+        elif isinstance(ev, ChatEvent):
+            # Anyone can chat: only a name already known to be yours can switch character.
+            if ev.character in self.own:
+                return self._claim(ev.character)
+        elif isinstance(ev, PresenceEvent):
+            if ev.character not in self.own:
+                self._others.add(ev.character)
+        return []
+
+    def _claim(self, name: str, cls: str = "", level: int = 0) -> list[tuple[str, tuple]]:
+        """`name` is yours and is the character being played; update what's known about it."""
+        out: list[tuple[str, tuple]] = []
+        if name not in self.own:
+            out.append(("found", (name,)))
+        old_cls, old_level = self.own.get(name, ("", 0))
+        self.own[name] = (cls or old_cls, level or old_level)
+        self._others.discard(name)
+        self.current = name
+        payload = (name, *self.own[name])
+        if payload != self._emitted:
+            self._emitted = payload
+            out.append(("char", payload))
+        return out
 
     def poll(self) -> None:
         if not self.path:
@@ -129,6 +179,11 @@ class LogWatcher(QObject):
             self._handle(raw.decode("utf-8", errors="replace"))
 
     def _handle(self, line: str) -> None:
-        ev = self._interpret(line)
-        if ev:
-            (self.zone_entered if ev[0] == "zone" else self.level_up).emit(*ev[1], False)
+        for kind, args in self._interpret(line):
+            if kind == "found":
+                for name in args:
+                    self.own_character_found.emit(name)
+            else:
+                signal = {"zone": self.zone_entered, "level": self.level_up,
+                          "char": self.character_changed}[kind]
+                signal.emit(*args, False)

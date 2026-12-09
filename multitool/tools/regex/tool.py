@@ -51,7 +51,7 @@ class RegexTool(Tool):
         self.presets.changed.connect(self.overlay.refresh)
         self.overlay.visibility_changed.connect(lambda _: self._update_slots())
         self.settings.changed.connect(self._on_setting)
-        ctx.log.level_up.connect(self._on_level_up)
+        ctx.log.character_changed.connect(self._on_character)
         self._page: QWidget | None = None
         self.builders: dict[str, Builder] = {}
         # The slot keys are only registered while they can be used, so modifier+number
@@ -93,7 +93,7 @@ class RegexTool(Tool):
             self._update_hint()
 
     # ----- character -----
-    def _on_level_up(self, char: str, _cls: str, _level: int, _backfill: bool):
+    def _on_character(self, char: str, _cls: str, _level: int, _backfill: bool):
         if char != self.char_name:
             self.char_name = char
             if not self.settings.get("regex.character"):

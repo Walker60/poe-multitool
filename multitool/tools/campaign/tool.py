@@ -60,7 +60,7 @@ class CampaignTool(Tool):
         self._rendered_index: int | None = None
 
         ctx.log.zone_entered.connect(self.on_zone_entered)
-        ctx.log.level_up.connect(self.on_level_up)
+        ctx.log.character_changed.connect(self.on_character)
         ctx.log.status_changed.connect(lambda _: self._update_page())
         self.settings.changed.connect(self._on_setting)
         self.load_game(self.game)
@@ -117,9 +117,10 @@ class CampaignTool(Tool):
         self.refresh()
 
     # ----- log events -----
-    def on_level_up(self, char: str, _cls: str, level: int, _backfill: bool):
+    def on_character(self, char: str, _cls: str, level: int, _backfill: bool):
         changed = char != self.char_name
-        self.char_name, self.char_level = char, level
+        # Level 0: switched to by a death or chat line before this character was seen levelling.
+        self.char_name, self.char_level = char, level or None
         if changed and not self.settings.get("campaign.profile"):
             self._open_profile()
         self.refresh()
@@ -251,7 +252,8 @@ class CampaignTool(Tool):
         hk = self.settings.get("hotkeys.campaign_toggle") or "(not set)"
         hk2 = self.settings.get("hotkeys.layout_toggle") or "(not set)"
         sec = self.tracker.current.title if self.tracker else "—"
-        char = f"{self.char_name} (level {self.char_level})" if self.char_name else "not seen yet"
+        char = (f"{self.char_name} (level {self.char_level or '?'})" if self.char_name
+                else "not seen yet")
         self._status.setText(
             f"<b>Hotkeys:</b> checklist {hk}, layout guide {hk2}<br><b>Game log:</b> {self.ctx.log.status}<br>"
             f"<b>Current zone:</b> {self.live_zone or 'unknown'}<br>"

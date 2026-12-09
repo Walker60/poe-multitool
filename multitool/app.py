@@ -51,6 +51,7 @@ class AppContext:
         self.instance_server: QLocalServer | None = None
         self._log_redetect = QTimer(interval=LOG_REDETECT_MS)
         self._log_redetect.timeout.connect(self._redetect_log)
+        self.log.own_character_found.connect(self.remember_character)
         self._tools_shut_down = False
         self.tray_available = QSystemTrayIcon.isSystemTrayAvailable()
         self._tray_notified = False
@@ -80,12 +81,21 @@ class AppContext:
 
     def restart_log(self):
         path = self.settings.log_path()
+        names = self.settings.get(f"log_characters.{self.settings.get('game')}")
+        self.log.set_known_characters(names if isinstance(names, list) else [])
         self.log.start(path)
         # Auto-detect found nothing (game not installed yet, drive not mounted): keep looking.
         if path:
             self._log_redetect.stop()
         else:
             self._log_redetect.start()
+
+    def remember_character(self, name: str):
+        key = f"log_characters.{self.settings.get('game')}"
+        names = self.settings.get(key)
+        names = names if isinstance(names, list) else []
+        if name not in names:
+            self.settings.set(key, names + [name])
 
     def _redetect_log(self):
         if self.settings.log_path():

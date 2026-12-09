@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from multitool.core.logparse import (AreaEvent, LevelEvent, SceneEvent, act_from_area_code,
-                                     parse_line)
+from multitool.core.logparse import (AreaEvent, ChatEvent, DeathEvent, LevelEvent, PresenceEvent,
+                                     SceneEvent, act_from_area_code, parse_line)
 from multitool.tools.campaign import guide as guide_mod
 from multitool.tools.campaign import scraper, xp
 from multitool.tools.campaign.richtext import to_qt_html
@@ -44,6 +44,31 @@ def test_parse_lines():
     assert parse_line('2026/12/02 10:00:00 123 abc [DEBUG Client 1] Generating level 4 area "G1_5" with seed 123') == AreaEvent("G1_5", 4)
     assert parse_line("2026/12/02 10:00:00 123 abc [INFO Client 1] : Bobo (Warrior) is now level 12") == LevelEvent("Bobo", "Warrior", 12)
     assert parse_line("random line") is None
+
+
+INFO = "2026/12/02 10:00:00 123 abc [INFO Client 1] "
+
+
+@pytest.mark.parametrize("body,event", [
+    (": Bobo has been slain.", DeathEvent("Bobo")),
+    (": Kiki has joined the area.", PresenceEvent("Kiki")),
+    (": Kiki has left the area.", PresenceEvent("Kiki")),
+    ("Bobo: hello", ChatEvent("", "Bobo")),
+    ("#Bobo: hello: world", ChatEvent("#", "Bobo")),
+    ("$<TRADE> Bobo: wts", ChatEvent("$", "Bobo")),
+    ("%Bobo_2: inv", ChatEvent("%", "Bobo_2")),
+    ("&<G> Bobo: hi", ChatEvent("&", "Bobo")),
+    ("@From Kiki: hi", None),
+    ("@To Kiki: hi", None),
+    ("Connecting to instance server at 1.2.3.4:6112", None),
+    (": You have entered Clearfell.", None),
+])
+def test_parse_death_chat_presence(body, event):
+    assert parse_line(INFO + body) == event
+
+
+def test_chat_on_debug_line_is_ignored():
+    assert parse_line("2026/12/02 10:00:00 123 abc [DEBUG Client 1] Bobo: hi") is None
 
 
 def test_act_from_code():
@@ -195,6 +220,45 @@ def test_backfill_leaves_partial_last_line_for_poll(tmp_path, watcher):
         f.write(full[20:])
     w.poll()
     assert events[-1] == ("Grelwood", False)
+
+
+def _chars(w):
+    seen, found = [], []
+    w.character_changed.connect(lambda n, c, lvl, b: seen.append((n, c, lvl, b)))
+    w.own_character_found.connect(found.append)
+    return seen, found
+
+
+def test_chat_switches_only_to_known_characters(tmp_path, watcher):
+    w, _ = watcher
+    seen, found = _chars(w)
+    log = tmp_path / "Client.txt"
+    log.write_text(INFO + ": Main (Monk) is now level 40\n" + INFO + ": Alt (Witch) is now level 9\n")
+    w.start(str(log))
+    assert seen == [("Alt", "Witch", 9, True)] and found == ["Main", "Alt"]
+    with log.open("a") as f:
+        f.write(INFO + "#Stranger: hello\n")       # not yours: ignored
+        f.write(INFO + "%Main: back on my main\n")  # yours: switch
+    w.poll()
+    assert w.current == "Main" and seen[-1] == ("Main", "Monk", 40, False)
+    assert len(seen) == 2
+
+
+def test_known_characters_from_settings_and_deaths(tmp_path, watcher):
+    w, _ = watcher
+    seen, found = _chars(w)
+    log = tmp_path / "Client.txt"
+    log.write_text("")
+    w.set_known_characters(["Saved"])
+    w.start(str(log))
+    with log.open("a") as f:
+        f.write(INFO + "Saved: hi\n")
+        f.write(INFO + ": Other has joined the area.\n")
+        f.write(INFO + ": Other has been slain.\n")    # someone in your area: ignored
+        f.write(INFO + ": Fresh has been slain.\n")    # new and yours
+    w.poll()
+    assert [s[0] for s in seen] == ["Saved", "Fresh"] and found == ["Fresh"]
+    assert seen[-1] == ("Fresh", "", 0, False)
 
 
 def test_empty_guide_is_not_loaded(tmp_path, monkeypatch):
