@@ -264,6 +264,7 @@ class RegexOverlay(OverlayWindow):
         m.addAction(a)
         m.addSeparator()
         m.addAction("Create or edit Saved Regex…", self.tool.open_page)
+        self.add_opacity_slider(m)
         m.addAction("Open MultiTool settings", self.tool.ctx.show_settings)
 
     # ----- content -----

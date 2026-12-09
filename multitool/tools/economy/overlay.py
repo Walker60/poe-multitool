@@ -392,6 +392,7 @@ class EconomyOverlay(OverlayWindow):
         m.addAction("Search again", self.run_search)
         m.addSeparator()
         m.addAction("Open MultiTool page", self.tool.open_page)
+        self.add_opacity_slider(m)
         m.addAction("Open MultiTool settings", self.tool.ctx.show_settings)
 
     # ----- content -----

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QGuiApplication
-from PySide6.QtWidgets import (QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+from PySide6.QtWidgets import (QFileDialog, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget,
                                QListWidgetItem, QPushButton, QVBoxLayout, QWidget)
 
 from multitool.tools.base import HotkeyAction, Tool
@@ -337,9 +337,3 @@ class BuildsTool(Tool):
             "You can also save the guide from your own browser (Ctrl+S, file type <b>Webpage, HTML only</b>) "
             "and use <b>Load saved page…</b>, or copy its page source (Ctrl+U) and use "
             "<b>Load from clipboard</b>.")
-
-    def settings_widget(self) -> QWidget | None:
-        box = QGroupBox("Builds")
-        form = QFormLayout(box)
-        form.addRow("Overlay opacity", self.opacity_slider("builds", 0.95))
-        return box

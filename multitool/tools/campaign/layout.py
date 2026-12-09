@@ -100,6 +100,7 @@ class LayoutOverlay(OverlayWindow):
             a.toggled.connect(lambda _c, k=key: self._toggle(k))
             self.menu.addAction(a)
             self._actions[key] = a
+        self.add_opacity_slider(self.menu)
         self.lock_btn = self._btn("🔓", "Lock position and size", self.toggle_lock)
         self.close_btn = self._btn("✕", "Hide layout guide (hotkey shows it again)", self.hide)
         self.lock_btn.setCheckable(True)

@@ -221,7 +221,6 @@ class RegexTool(Tool):
     def settings_widget(self) -> QWidget:
         box = QGroupBox("Regex builder")
         form = QFormLayout(box)
-        form.addRow("Overlay opacity", self.opacity_slider("regex", 0.92))
 
         paste = QCheckBox("Paste with modifier + number while a group is highlighted")
         paste.setChecked(bool(self.settings.get("regex.slot_paste", True)))

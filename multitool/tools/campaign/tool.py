@@ -259,7 +259,6 @@ class CampaignTool(Tool):
     def settings_widget(self) -> QWidget:
         box = QGroupBox("Campaign overlay")
         form = QFormLayout(box)
-        form.addRow("Overlay opacity", self.opacity_slider("campaign", 0.92))
 
         row = QHBoxLayout()
         self._update_btn = QPushButton("Update guide from website")
