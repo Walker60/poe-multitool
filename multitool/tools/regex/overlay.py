@@ -148,11 +148,12 @@ class _GroupBox(QFrame):
         rm.clicked.connect(lambda _=False, gid=group["id"]: tool.hide_group(gid))
         h.addWidget(rm)
         lay.addWidget(head)
-        if not group["entries"]:
+        entries = tool.presets.entries(group["id"])
+        if not entries:
             empty = QLabel("No regexes in this group yet.")
             empty.setStyleSheet("color:#6b7079; font-size:11px; padding-left:4px;")
             lay.addWidget(empty)
-        for n, entry in enumerate(group["entries"]):
+        for n, entry in enumerate(entries):
             row = _Entry(entry, SLOT_KEYS[n] if n < len(SLOT_KEYS) else None)
             row.clicked.connect(lambda eid, gid=group["id"]: overlay.copy_entry(gid, eid))
             lay.addWidget(row)
@@ -244,7 +245,7 @@ class RegexOverlay(OverlayWindow):
         shown = {g["id"] for g in self.tool.overlay_groups()}
         avail = [g for g in self.tool.presets.groups if g["id"] not in shown]
         for g in avail:
-            m.addAction(f"{g['name']}  ({len(g['entries'])})",
+            m.addAction(f"{g['name']}  ({len(g['presets'])})".replace("&", "&&"),
                         lambda gid=g["id"]: self.tool.show_group(gid))
         if not avail:
             a = m.addAction("All preset groups are shown" if self.tool.presets.groups
@@ -306,7 +307,7 @@ class RegexOverlay(OverlayWindow):
         if not groups:
             msg = ("No groups shown for this character. Use “+ Add preset group” below."
                    if self.tool.presets.groups else
-                   "No preset groups yet. Create them in MultiTool → Regex Builder → Presets.")
+                   "No preset groups yet. Create them in MultiTool → Regex Builder → Presets → Groups.")
             lbl = QLabel(msg)
             lbl.setWordWrap(True)
             lbl.setStyleSheet("color:#8a8f98;")
@@ -319,8 +320,7 @@ class RegexOverlay(OverlayWindow):
         self.refresh_footer()
 
     def copy_entry(self, gid: str, eid: str):
-        g = self.tool.presets.group(gid)
-        e = next((x for x in g["entries"] if x["id"] == eid), None) if g else None
+        e = next((x for x in self.tool.presets.entries(gid) if x["id"] == eid), None)
         if not e:
             return
         QGuiApplication.clipboard().setText(e["regex"])

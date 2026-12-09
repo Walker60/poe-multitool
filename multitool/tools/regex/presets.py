@@ -1,8 +1,12 @@
-"""Preset groups of named regexes, and which groups each character shows in the overlay.
+"""Saved regexes (presets), groups of presets, and which groups each character shows in the overlay.
 
 Stored in regex_presets.json in the app data folder:
-  {"groups": [{"id", "name", "entries": [{"id", "name", "regex"}]}],
+  {"presets": [{"id", "name", "regex"}],
+   "groups": [{"id", "name", "presets": [preset ids, in number-key order]}],
    "characters": {"<name>": {"groups": [group ids], "active": group id | null}}}
+
+Older files kept the regexes inside each group ("entries"); they are moved into the preset
+list when the file is read.
 """
 from __future__ import annotations
 
@@ -22,13 +26,12 @@ def _new_id() -> str:
     return uuid.uuid4().hex
 
 
-def _clean_group(g: dict) -> dict:
-    g["name"] = str(g.get("name") or "Group")
-    entries = g.get("entries") if isinstance(g.get("entries"), list) else []
-    g["entries"] = [{"id": str(e.get("id") or _new_id()), "name": str(e.get("name") or ""),
-                     "regex": str(e.get("regex") or "")}
-                    for e in entries if isinstance(e, dict)]
-    return g
+def _clean_preset(p: dict, taken: set[str]) -> dict:
+    pid = p.get("id") if isinstance(p.get("id"), str) and p.get("id") else _new_id()
+    if pid in taken:
+        pid = _new_id()
+    taken.add(pid)
+    return {"id": pid, "name": str(p.get("name") or ""), "regex": str(p.get("regex") or "")}
 
 
 def _clean_char(c: dict) -> dict:
@@ -43,6 +46,7 @@ class PresetStore(QObject):
     def __init__(self, path: Path | None = None):
         super().__init__()
         self.path = path or (paths.app_data_dir() / "regex_presets.json")
+        self.presets: list[dict] = []
         self.groups: list[dict] = []
         self.characters: dict[str, dict] = {}
         self.backup_path: Path | None = None  # set when an unreadable file was copied aside
@@ -52,24 +56,45 @@ class PresetStore(QObject):
         except OSError:
             return  # no file yet
         try:
-            data = json.loads(text)
-            self.groups = [_clean_group(g) for g in data.get("groups", [])
-                           if isinstance(g, dict) and isinstance(g.get("id"), str)]
-            self.characters = {k: _clean_char(v) for k, v in data.get("characters", {}).items()
-                               if isinstance(v, dict)}
+            self._load(json.loads(text))
         except (ValueError, AttributeError, TypeError):
             # Keep the unreadable file: the next save would otherwise overwrite it.
+            self.presets, self.groups, self.characters = [], [], {}
             self.backup_path = self.path.with_name(self.path.name + ".bak")
             try:
                 shutil.copy2(self.path, self.backup_path)
             except OSError:
                 self.backup_path = None
 
+    def _load(self, data: dict):
+        taken: set[str] = set()
+        raw = data.get("presets")
+        self.presets = [_clean_preset(p, taken) for p in (raw if isinstance(raw, list) else [])
+                        if isinstance(p, dict)]
+        for g in data.get("groups", []):
+            if not isinstance(g, dict) or not isinstance(g.get("id"), str):
+                continue
+            ids = g.get("presets") if isinstance(g.get("presets"), list) else []
+            ids = [x for x in ids if isinstance(x, str)]
+            entries = g.get("entries")
+            if isinstance(entries, list):  # old format: the group owned its regexes
+                for e in entries:
+                    if isinstance(e, dict):
+                        p = _clean_preset(e, taken)
+                        self.presets.append(p)
+                        ids.append(p["id"])
+            known = {p["id"] for p in self.presets}
+            self.groups.append({"id": g["id"], "name": str(g.get("name") or "Group"),
+                                "presets": list(dict.fromkeys(x for x in ids if x in known))})
+        chars = data.get("characters", {})
+        self.characters = {k: _clean_char(v) for k, v in chars.items() if isinstance(v, dict)}
+
     def _save(self):
         tmp = self.path.with_suffix(".tmp")
         try:
-            tmp.write_text(json.dumps({"groups": self.groups, "characters": self.characters},
-                                      indent=2), encoding="utf-8")
+            tmp.write_text(json.dumps({"presets": self.presets, "groups": self.groups,
+                                       "characters": self.characters}, indent=2),
+                           encoding="utf-8")
             tmp.replace(self.path)
             self.save_error = ""
         except OSError as e:  # e.g. the file is locked; keep the change in memory
@@ -86,12 +111,48 @@ class PresetStore(QObject):
         items.insert(new, items.pop(idx))
         return True
 
+    # ----- presets (the saved regexes) -----
+    def preset(self, pid: str | None) -> dict | None:
+        return next((p for p in self.presets if p["id"] == pid), None)
+
+    def add_preset(self, name: str, regex: str) -> dict:
+        p = {"id": _new_id(), "name": name, "regex": regex}
+        self.presets.append(p)
+        self._save()
+        return p
+
+    def update_preset(self, pid: str, **fields) -> None:
+        p = self.preset(pid)
+        fields = {k: v for k, v in fields.items() if k in ("name", "regex")}
+        if p and any(p.get(k) != v for k, v in fields.items()):
+            p.update(fields)
+            self._save()
+
+    def remove_preset(self, pid: str) -> None:
+        self.presets = [p for p in self.presets if p["id"] != pid]
+        for g in self.groups:
+            g["presets"] = [x for x in g["presets"] if x != pid]
+        self._save()
+
+    def move_preset(self, pid: str, delta: int) -> None:
+        idx = next((n for n, p in enumerate(self.presets) if p["id"] == pid), None)
+        if self._move(self.presets, idx, delta):
+            self._save()
+
+    def groups_using(self, pid: str) -> list[dict]:
+        return [g for g in self.groups if pid in g["presets"]]
+
     # ----- groups -----
     def group(self, gid: str | None) -> dict | None:
         return next((g for g in self.groups if g["id"] == gid), None)
 
+    def entries(self, gid: str | None) -> list[dict]:
+        """The group's presets in number-key order."""
+        g = self.group(gid)
+        return [p for p in (self.preset(x) for x in g["presets"]) if p] if g else []
+
     def add_group(self, name: str) -> dict:
-        g = {"id": _new_id(), "name": name, "entries": []}
+        g = {"id": _new_id(), "name": name, "presets": []}
         self.groups.append(g)
         self._save()
         return g
@@ -115,36 +176,32 @@ class PresetStore(QObject):
         if self._move(self.groups, idx, delta):
             self._save()
 
-    # ----- entries -----
+    def add_to_group(self, gid: str, pid: str) -> None:
+        g = self.group(gid)
+        if g and self.preset(pid) and pid not in g["presets"]:
+            g["presets"].append(pid)
+            self._save()
+
+    def remove_from_group(self, gid: str, pid: str) -> None:
+        g = self.group(gid)
+        if g and pid in g["presets"]:
+            g["presets"].remove(pid)
+            self._save()
+
+    def move_in_group(self, gid: str, pid: str, delta: int) -> None:
+        g = self.group(gid)
+        if g and pid in g["presets"] and self._move(g["presets"], g["presets"].index(pid), delta):
+            self._save()
+
     def add_entry(self, gid: str, name: str, regex: str) -> dict | None:
-        g = self.group(gid)
-        if not g:
+        """Save a new preset and put it at the end of the group."""
+        if not self.group(gid):
             return None
-        e = {"id": _new_id(), "name": name, "regex": regex}
-        g["entries"].append(e)
+        p = {"id": _new_id(), "name": name, "regex": regex}
+        self.presets.append(p)
+        self.group(gid)["presets"].append(p["id"])
         self._save()
-        return e
-
-    def update_entry(self, gid: str, eid: str, **fields) -> None:
-        g = self.group(gid)
-        e = next((e for e in g["entries"] if e["id"] == eid), None) if g else None
-        if e and any(e.get(k) != v for k, v in fields.items()):
-            e.update({k: v for k, v in fields.items() if k in ("name", "regex")})
-            self._save()
-
-    def remove_entry(self, gid: str, eid: str) -> None:
-        g = self.group(gid)
-        if g:
-            g["entries"] = [e for e in g["entries"] if e["id"] != eid]
-            self._save()
-
-    def move_entry(self, gid: str, eid: str, delta: int) -> None:
-        g = self.group(gid)
-        if not g:
-            return
-        idx = next((n for n, e in enumerate(g["entries"]) if e["id"] == eid), None)
-        if self._move(g["entries"], idx, delta):
-            self._save()
+        return p
 
     # ----- per-character overlay -----
     def _char(self, char: str) -> dict:
@@ -176,6 +233,12 @@ class PresetStore(QObject):
             c["groups"].remove(gid)
             if c["active"] == gid:
                 c["active"] = None
+            self.characters[char] = c
+            self._save()
+
+    def move_char_group(self, char: str, gid: str, delta: int) -> None:
+        c = self._char(char)
+        if gid in c["groups"] and self._move(c["groups"], c["groups"].index(gid), delta):
             self.characters[char] = c
             self._save()
 

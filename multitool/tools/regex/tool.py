@@ -5,8 +5,9 @@ import threading
 
 from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel,
-                               QPushButton, QTabWidget, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QGroupBox, QHBoxLayout,
+                               QInputDialog, QLabel, QPushButton, QTabWidget, QVBoxLayout,
+                               QWidget)
 
 from multitool.core import sendkeys
 from multitool.tools.base import HotkeyAction, Tool
@@ -148,10 +149,11 @@ class RegexTool(Tool):
         g = self.active_group()
         if not g:
             return
-        if n >= len(g["entries"]):
+        entries = self.presets.entries(g["id"])
+        if n >= len(entries):
             self.overlay.show_message(f"“{g['name']}” has no regex {SLOT_KEYS[n]}.")
             return
-        e = g["entries"][n]
+        e = entries[n]
         QGuiApplication.clipboard().setText(e["regex"])
         self.overlay.flash_entry(g["id"], e["id"], f"Pasted “{e['name']}”.")
 
@@ -188,14 +190,26 @@ class RegexTool(Tool):
             builder.changed.connect(lambda b=builder: b.output.set_regex(b.regex()))
             builder.output.set_regex(builder.regex())
             builder.output.reset.connect(lambda b=builder: b.write(default_config(b.kind)))
+            builder.output.add_preset.connect(lambda rx, b=builder: self.save_preset(b, rx))
             self.builders[cls.kind] = builder
             self.tabs.addTab(builder, cls.title)
-        self.presets_page = PresetsPage(self.presets, self.slot_modifier)
+        self.presets_page = PresetsPage(self.presets, self.slot_modifier, self.ctx.characters)
         self.tabs.addTab(self.presets_page, "Presets")
         lay.addWidget(self.tabs, 1)
         self._page = w
         self._update_hint()
         return w
+
+    def save_preset(self, builder: Builder, regex: str):
+        """Ask for a name and save the builder's regex in the preset list."""
+        if not regex:
+            return
+        n = sum(1 for p in self.presets.presets if p["name"].startswith(builder.title)) + 1
+        name, ok = QInputDialog.getText(builder, "Add to presets", "Name for this regex:",
+                                        text=f"{builder.title} {n}")
+        if ok:
+            self.presets.add_preset(name.strip() or builder.title, regex)
+            builder.output.preset_added()
 
     def _update_hint(self):
         hk = self.settings.get("hotkeys.regex_overlay_toggle") or "(no hotkey set)"

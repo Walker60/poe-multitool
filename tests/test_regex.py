@@ -204,18 +204,48 @@ def test_download_with_fake_fetch():
 
 
 # ---------- presets ----------
-def test_presets_groups_entries_and_order(tmp_path, qapp):
+def test_presets_library_groups_and_order(tmp_path, qapp):
     p = tmp_path / "presets.json"
     s = PresetStore(p)
+    juicy = s.add_preset("Juicy", '"m rar"')
+    ign = s.add_preset("No ignite", '"!gn"')
     g = s.add_group("Maps")
-    a = s.add_entry(g["id"], "Juicy", '"m rar"')
-    b = s.add_entry(g["id"], "No ignite", '"!gn"')
-    s.move_entry(g["id"], b["id"], -1)
-    s.update_entry(g["id"], a["id"], name="Juicy+")
+    s.add_to_group(g["id"], juicy["id"])
+    s.add_to_group(g["id"], ign["id"])
+    s.add_to_group(g["id"], ign["id"])  # already there: ignored
+    s.move_in_group(g["id"], ign["id"], -1)
+    s.update_preset(juicy["id"], name="Juicy+")
     s2 = PresetStore(p)
-    assert [e["name"] for e in s2.group(g["id"])["entries"]] == ["No ignite", "Juicy+"]
-    s2.remove_entry(g["id"], b["id"])
-    assert [e["name"] for e in PresetStore(p).group(g["id"])["entries"]] == ["Juicy+"]
+    assert [e["name"] for e in s2.entries(g["id"])] == ["No ignite", "Juicy+"]
+    assert [x["name"] for x in s2.groups_using(juicy["id"])] == ["Maps"]
+    s2.remove_from_group(g["id"], ign["id"])
+    assert [e["name"] for e in PresetStore(p).entries(g["id"])] == ["Juicy+"]
+    assert len(PresetStore(p).presets) == 2  # removing from a group keeps the preset
+    s2.remove_preset(juicy["id"])
+    s3 = PresetStore(p)
+    assert s3.entries(g["id"]) == [] and [x["name"] for x in s3.presets] == ["No ignite"]
+    s3.remove_group(g["id"])
+    assert len(PresetStore(p).presets) == 1  # deleting a group keeps its presets
+
+
+def test_presets_old_format_is_migrated(tmp_path, qapp):
+    p = tmp_path / "presets.json"
+    p.write_text(json.dumps({"groups": [
+        {"id": "g1", "name": "Maps", "entries": [{"id": "a", "name": "A", "regex": "aa"},
+                                                  {"id": "b", "name": "B", "regex": "bb"}]},
+        {"id": "g2", "name": "More", "entries": [{"id": "a", "name": "A2", "regex": "a2"}]}],
+        "characters": {"Alice": {"groups": ["g2", "g1"], "active": "g1"}}}), encoding="utf-8")
+    s = PresetStore(p)
+    assert [x["name"] for x in s.presets] == ["A", "B", "A2"]
+    assert len({x["id"] for x in s.presets}) == 3  # a clashing id gets a new one
+    assert [e["regex"] for e in s.entries("g1")] == ["aa", "bb"]
+    assert [e["regex"] for e in s.entries("g2")] == ["a2"]
+    assert [g["name"] for g in s.overlay_groups("Alice")] == ["More", "Maps"]
+    assert s.active_group("Alice")["id"] == "g1"
+    s.rename_group("g1", "Maps!")  # saves in the new format
+    saved = json.loads(p.read_text(encoding="utf-8"))
+    assert "entries" not in saved["groups"][0] and len(saved["presets"]) == 3
+    assert [e["regex"] for e in PresetStore(p).entries("g1")] == ["aa", "bb"]
 
 
 def test_presets_per_character(tmp_path, qapp):
@@ -230,6 +260,8 @@ def test_presets_per_character(tmp_path, qapp):
     s.set_active("Alice", vend["id"])
     s.set_active("Alice", "not-shown")  # ignored
     assert s.active_group("Alice")["name"] == "Vendor"
+    s.move_char_group("Alice", vend["id"], -1)
+    assert [g["name"] for g in s.overlay_groups("Alice")] == ["Vendor", "Maps"]
     s.hide_group("Alice", vend["id"])
     assert s.active_group("Alice") is None
     s.remove_group(maps["id"])
@@ -302,7 +334,8 @@ def test_tool_slots_and_paste(qapp, tmp_path, monkeypatch):
     assert tool.character() == "Alice"
     g = tool.presets.add_group("Maps")
     tool.presets.add_entry(g["id"], "One", "one")
-    tool.presets.add_entry(g["id"], "Two", "two")
+    two = tool.presets.add_preset("Two", "two")
+    tool.presets.add_to_group(g["id"], two["id"])
     tool.show_group(g["id"])
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QLabel
@@ -406,30 +439,84 @@ def test_corrupt_presets_file_is_backed_up(tmp_path, qapp):
 
 def test_presets_malformed_entries_are_repaired(tmp_path, qapp):
     p = tmp_path / "presets.json"
-    p.write_text(json.dumps({"groups": [{"id": "g", "entries": [{"name": "x"}, "junk"]},
+    p.write_text(json.dumps({"presets": [{"name": "y"}, "junk", {"id": "p", "regex": "r"}],
+                             "groups": [{"id": "g", "entries": [{"name": "x"}, "junk"]},
+                                        {"id": "h", "presets": ["p", "missing", 3, "p"]},
                                         {"name": "no id"}],
                              "characters": {"A": {"groups": "g"}}}), encoding="utf-8")
     s = PresetStore(p)
-    assert s.backup_path is None and len(s.groups) == 1
-    e = s.group("g")["entries"]
-    assert len(e) == 1 and e[0]["regex"] == "" and e[0]["id"]
+    assert s.backup_path is None and len(s.groups) == 2 and len(s.presets) == 3
+    e = s.entries("g")
+    assert len(e) == 1 and e[0]["name"] == "x" and e[0]["regex"] == "" and e[0]["id"]
+    assert [x["id"] for x in s.entries("h")] == ["p"]
     assert s.overlay_groups("A") == []
 
 
-def test_presets_page_add_keeps_name_editor_open_and_escapes(tmp_path, qapp):
+def test_presets_page_sections(tmp_path, qapp, monkeypatch):
     from PySide6.QtTest import QTest
-    from PySide6.QtWidgets import QAbstractItemView
+    from PySide6.QtWidgets import QAbstractItemView, QInputDialog
     from multitool.tools.regex.presets_page import PresetsPage
     s = PresetStore(tmp_path / "presets.json")
-    s.add_group("<b>a&b")
+    g = s.add_group("<b>a&b")
     page = PresetsPage(s, lambda: "Shift")
     page.show()
     QTest.qWait(20)
-    assert "&lt;b&gt;a&amp;b" in page.entries_title.text()
-    page._add_entry()
+    assert "&lt;b&gt;a&amp;b" in page.group_title.text()
+    page._add_preset()
     QTest.qWait(20)  # the store's deferred refresh must not close the editor
     assert page.table.state() == QAbstractItemView.EditingState
+    page.table.closePersistentEditor(page.table.currentItem())
+    # paste a regex from the clipboard into the preset list
+    from PySide6.QtGui import QGuiApplication
+    QGuiApplication.clipboard().setText('"m rar"')
+    monkeypatch.setattr(QInputDialog, "getText", lambda *a, **k: ("Juicy", True))
+    page._add_clipboard()
+    assert [p["regex"] for p in s.presets] == ["", '"m rar"']
+    # groups -> presets and characters -> groups through the add menus
+    from PySide6.QtWidgets import QMenu
+    menu = QMenu()
+    page._group_add_menu(menu)
+    assert [a.text() for a in menu.actions()] == ["New regex", "Juicy"]
+    menu.actions()[1].trigger()
+    assert [p["name"] for p in s.entries(g["id"])] == ["Juicy"]
+    QTest.qWait(20)
+    assert page.group_table.rowCount() == 1 and page.table.item(1, 3).text() == "<b>a&b"
+    assert page.chars.item(0).data(0x0100) == "default"  # no profiles yet
+    menu = QMenu()
+    page._char_add_menu(menu)
+    menu.actions()[0].trigger()
+    assert [x["id"] for x in s.overlay_groups("default")] == [g["id"]]
+    QTest.qWait(20)
+    assert page.char_groups.count() == 1
     page.close()
+
+
+def test_builder_add_to_presets(tmp_path, qapp, monkeypatch):
+    monkeypatch.setenv("MULTITOOL_HOME", str(tmp_path))
+    from PySide6.QtWidgets import QInputDialog
+    from multitool.app import AppContext
+    from multitool.core.characters import CharacterStore
+    from multitool.core.log_watcher import LogWatcher
+    from multitool.core.settings import Settings
+    from multitool.tools.regex.tool import RegexTool
+    ctx = AppContext.__new__(AppContext)
+    ctx.settings, ctx.log, ctx.tools = Settings(), LogWatcher(), []
+    ctx.hotkeys = type("H", (), {"errors": {}, "register": lambda *a: True,
+                                 "unregister": lambda *a: None})()
+    ctx.characters = CharacterStore(ctx.settings)
+    tool = RegexTool(ctx)
+    tool.page()
+    b = tool.builders["vendor"]
+    assert not b.output.preset_btn.isEnabled()  # nothing built yet
+    b._checks[("quality",)].setChecked(True)
+    assert b.output.preset_btn.isEnabled()
+    asked = []
+    monkeypatch.setattr(QInputDialog, "getText",
+                        lambda *a, **k: (asked.append(k.get("text")) or "Quality", True))
+    b.output.preset_btn.click()
+    assert asked == ["Vendor 1"]
+    assert [(p["name"], p["regex"]) for p in tool.presets.presets] == [("Quality", '"y: \\+"')]
+    tool.overlay.hide()
 
 
 def test_moddata_save_writes_all_lists_without_temp_files(tmp_path):
