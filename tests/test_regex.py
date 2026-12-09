@@ -213,7 +213,7 @@ def test_presets_library_groups_and_order(tmp_path, qapp):
     s.add_to_group(g["id"], juicy["id"])
     s.add_to_group(g["id"], ign["id"])
     s.add_to_group(g["id"], ign["id"])  # already there: ignored
-    s.move_in_group(g["id"], ign["id"], -1)
+    s.place_in_group(g["id"], ign["id"], 0, g["id"])     # dragged to the top
     s.update_preset(juicy["id"], name="Juicy+")
     s2 = PresetStore(p)
     assert [e["name"] for e in s2.entries(g["id"])] == ["No ignite", "Juicy+"]
@@ -260,13 +260,12 @@ def test_presets_per_character(tmp_path, qapp):
     s.set_active("Alice", vend["id"])
     s.set_active("Alice", "not-shown")  # ignored
     assert s.active_group("Alice")["name"] == "Vendor"
-    s.move_char_group("Alice", vend["id"], -1)
+    s.place_char_group("Alice", vend["id"], 0, "Alice")
     assert [g["name"] for g in s.overlay_groups("Alice")] == ["Vendor", "Maps"]
     s.hide_group("Alice", vend["id"])
     assert s.active_group("Alice") is None
     s.remove_group(maps["id"])
     assert s.overlay_groups("Alice") == [] and s.overlay_groups("Bob")[0]["name"] == "Vendor"
-    assert s.known_characters() == ["Alice", "Bob"]
     assert s.overlay_groups("Nobody") == []
 
 
@@ -333,10 +332,12 @@ def test_tool_slots_and_paste(qapp, tmp_path, monkeypatch):
     ctx.log.character_changed.emit("Alice", "Witch", 90, True)
     assert tool.character() == "Alice"
     g = tool.presets.add_group("Maps")
-    tool.presets.add_entry(g["id"], "One", "one")
+    one = tool.presets.add_preset("One", "one")
+    tool.presets.add_to_group(g["id"], one["id"])
     two = tool.presets.add_preset("Two", "two")
     tool.presets.add_to_group(g["id"], two["id"])
     tool.show_group(g["id"])
+    tool.overlay.refresh()              # a hidden overlay is rebuilt when it is shown
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QLabel
     names = [lbl for lbl in tool.overlay.findChildren(QLabel)
@@ -352,7 +353,7 @@ def test_tool_slots_and_paste(qapp, tmp_path, monkeypatch):
     from PySide6.QtTest import QTest
     QTest.qWait(150)
     assert QGuiApplication.clipboard().text() == "two"
-    assert sent == ["release", "ctrl+F", "ctrl+V"]
+    assert sent == ["release", "ctrl+F", "release", "ctrl+V"]  # Shift may still be held at the paste
     tool.toggle_active(g["id"])  # un-highlight -> keys released
     tool._update_slots()
     assert not registered
@@ -651,3 +652,80 @@ def test_moddata_save_writes_all_lists_without_temp_files(tmp_path):
     assert moddata._read_list(tmp_path / "waystone.json")["patch"] == "1.0"
     (tmp_path / "relic.json").write_text("not json", encoding="utf-8")
     assert moddata._read_list(tmp_path / "relic.json") is None
+
+
+def test_drag_from_two_groups_adds_a_regex_once(tmp_path, qapp):
+    s = PresetStore(tmp_path / "presets.json")
+    p = s.add_preset("P", "p")
+    a, b, c = s.add_group("A"), s.add_group("B"), s.add_group("C")
+    s.add_to_group(b["id"], p["id"])
+    s.add_to_group(c["id"], p["id"])
+    s.place_in_group(a["id"], [p["id"], p["id"]], 0, [b["id"], c["id"]])    # multi-select drag
+    assert s.group(a["id"])["presets"] == [p["id"]]
+    s.show_group("Alice", b["id"])
+    s.show_group("Bob", b["id"])
+    s.place_char_group("Carol", [b["id"], b["id"]], 0, ["Alice", "Bob"])
+    assert [g["id"] for g in s.overlay_groups("Carol")] == [b["id"]]
+
+
+def test_presets_file_with_a_bad_section_keeps_the_rest(tmp_path, qapp):
+    p = tmp_path / "presets.json"
+    p.write_text(json.dumps({"presets": [{"id": "a", "name": "A", "regex": "aa"}],
+                             "groups": None, "characters": None}), encoding="utf-8")
+    s = PresetStore(p)
+    assert [x["name"] for x in s.presets] == ["A"] and s.backup_path is None
+    p.write_text(json.dumps({"presets": [], "groups": [{"id": "g", "presets": []}, {"id": "g", "presets": []}],
+                             "characters": {"Al": {"groups": ["g", "g"]}}}), encoding="utf-8")
+    s = PresetStore(p)
+    assert len(s.groups) == 1 and s.characters["Al"]["groups"] == ["g"]
+
+
+def test_unreadable_presets_backups_never_overwrite_each_other(tmp_path, qapp):
+    p = tmp_path / "presets.json"
+    p.write_text("{broken", encoding="utf-8")
+    first = PresetStore(p).backup_path
+    p.write_text("{broken again", encoding="utf-8")
+    second = PresetStore(p).backup_path
+    assert first != second and first.read_text(encoding="utf-8") == "{broken"
+    assert second.read_text(encoding="utf-8") == "{broken again"
+
+
+def test_batch_saves_once(tmp_path, qapp):
+    s = PresetStore(tmp_path / "presets.json")
+    g1, g2 = s.add_group("A"), s.add_group("B")
+    saves = []
+    s.changed.connect(lambda: saves.append(1))
+    with s.batch():
+        s.remove_group(g1["id"])
+        s.remove_group(g2["id"])
+        assert saves == []
+    assert saves == [1] and PresetStore(tmp_path / "presets.json").groups == []
+
+
+def test_default_character_groups_stay_reachable(tmp_path, qapp, monkeypatch):
+    monkeypatch.setenv("MULTITOOL_HOME", str(tmp_path))
+    from multitool.core.characters import CharacterStore
+    from multitool.core.settings import Settings
+    from multitool.tools.regex.presets_page import DEFAULT_CHAR, PresetsPage
+    chars = CharacterStore(Settings(tmp_path / "settings.json"))
+    s = PresetStore(tmp_path / "presets.json")
+    page = PresetsPage(s, lambda: "Shift", chars)
+    assert page._character_names() == [DEFAULT_CHAR]
+    s.show_group(DEFAULT_CHAR, s.add_group("Maps")["id"])     # set up before playing
+    chars.add("Hero", 1)                                       # not current yet: overlay uses default
+    assert page._character_names() == ["Hero", DEFAULT_CHAR]
+    chars.set_current("Hero")
+    assert DEFAULT_CHAR in page._character_names()             # still holds groups
+    s.hide_group(DEFAULT_CHAR, s.groups[0]["id"])
+    assert page._character_names() == ["Hero"]
+
+
+def test_blank_maximum_revives_means_any(qapp):
+    from multitool.tools.regex.builders import WaystoneBuilder
+    b = WaystoneBuilder(moddata.ModData().mods)
+    b._edits[("revives", 0)].setText("2")
+    assert b.read()["revives"] == [2, 6]
+    assert '"le: ' in b.regex()
+    b._edits[("revives", 1)].setText("0")
+    b._edits[("revives", 0)].setText("0")
+    assert b.read()["revives"] == [0, 0]          # typed 0-0 still finds 6+ modifier waystones

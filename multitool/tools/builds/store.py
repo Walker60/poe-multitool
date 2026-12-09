@@ -69,6 +69,7 @@ class BuildStore(QObject):
         self.builds: list[dict] = []
         self.active_slug = ""
         self.variants: dict[str, str] = {}      # slug -> variant id last shown
+        self.save_error = ""                    # last failed save, "" when the file is current
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
             self.builds = [b for b in map(normalize_build, data.get("builds", [])) if b]
@@ -82,9 +83,13 @@ class BuildStore(QObject):
 
     def _save(self):
         tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"builds": self.builds, "active": self.active_slug,
-                                   "variants": self.variants}), encoding="utf-8")
-        tmp.replace(self.path)
+        try:
+            tmp.write_text(json.dumps({"builds": self.builds, "active": self.active_slug,
+                                       "variants": self.variants}), encoding="utf-8")
+            tmp.replace(self.path)
+            self.save_error = ""
+        except OSError as e:        # disk full / file locked: keep the change in memory
+            self.save_error = f"Couldn't save builds ({e.strerror or e})."
         self.changed.emit()
 
     def get(self, slug: str) -> dict | None:

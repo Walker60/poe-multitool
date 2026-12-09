@@ -229,3 +229,28 @@ def test_frozen_dispatch(monkeypatch):
     updater.check()
     updater.apply(updater.UpdateInfo(behind=1))
     assert seen == ["check", "apply"]
+
+
+def test_release_check_treats_missing_zeros_as_equal(monkeypatch):
+    monkeypatch.setattr(updater, "_fetch_json", lambda url: release_json())     # tag v0.2.0
+    monkeypatch.setattr(updater.version, "__version__", "0.2")
+    assert updater.check_release().behind == 0
+    monkeypatch.setattr(updater.version, "__version__", "0.1.9.9")
+    assert updater.check_release().behind == 1
+
+
+def test_check_while_busy_says_so():
+    import threading
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    u = updater.Updater()
+    u.enabled = True
+    told = threading.Event()
+    u.busy.connect(told.set, type=Qt.DirectConnection)     # emitted from the check's thread
+    u._lock.acquire()               # a check is already running
+    try:
+        u.check_now()
+        assert told.wait(5)
+    finally:
+        u._lock.release()

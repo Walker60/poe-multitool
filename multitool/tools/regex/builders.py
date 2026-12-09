@@ -615,7 +615,9 @@ class WaystoneBuilder(Builder):
 
     def read_extra(self, cfg):
         cfg["tier"] = [gen.to_int(cfg["tier"][0]), gen.to_int(cfg["tier"][1])]
-        cfg["revives"] = [gen.to_int(cfg["revives"][0]), gen.to_int(cfg["revives"][1])]
+        # A blank maximum means "any" (6), like a blank maximum tier means 16. Only a typed 0
+        # gives the 0-0 search for 6+ modifier waystones.
+        cfg["revives"] = [gen.to_int(cfg["revives"][0]), gen.to_int(cfg["revives"][1], default=6)]
         cfg["wanted"] = self.wanted.get()
         cfg["unwanted"] = self.unwanted.get()
 

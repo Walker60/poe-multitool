@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QMenu, QScrollArea,
                                QSizeGrip, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
 from multitool.ui.characters import add_character_menu
-from multitool.ui.overlay import DragHeader, OverlayWindow
+from multitool.ui.overlay import DragHeader, OverlayWindow, clear_menu
 
 from .presets import SLOT_KEYS
 
@@ -241,7 +241,7 @@ class RegexOverlay(OverlayWindow):
     # ----- menus -----
     def _build_add_menu(self):
         m = self.add_menu
-        m.clear()
+        clear_menu(m)
         shown = {g["id"] for g in self.tool.overlay_groups()}
         avail = [g for g in self.tool.presets.groups if g["id"] not in shown]
         for g in avail:
@@ -256,7 +256,7 @@ class RegexOverlay(OverlayWindow):
 
     def _build_menu(self):
         m = self.menu
-        m.clear()
+        clear_menu(m)
         add_character_menu(m, self.tool.ctx.characters)
         a = QAction("Hide overlay after copying or pasting", m, checkable=True)
         a.setChecked(bool(self.settings.get("regex.hide_after_copy")))

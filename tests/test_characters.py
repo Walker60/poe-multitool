@@ -43,6 +43,7 @@ def test_changed_signal_and_persistence(settings, qapp, tmp_path):
     s.changed.connect(lambda: hits.append(1))
     s.add("Hero", 10, make_current=True)
     assert hits
+    settings.flush()                    # saves are batched
     again = CharacterStore(Settings(tmp_path / "settings.json"))
     assert again.current() == "Hero" and again.level("Hero") == 10
 

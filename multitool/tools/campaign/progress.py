@@ -26,11 +26,6 @@ def _read(p: Path) -> dict | None:
     return data if isinstance(data, dict) else None
 
 
-def _stored_name(p: Path, data: dict | None) -> str:
-    name = (data or {}).get("name")
-    return name if isinstance(name, str) and name else p.stem   # older files have no name
-
-
 class Progress:
     def __init__(self, game: str, profile: str):
         self.game = game
@@ -82,10 +77,3 @@ class Progress:
         self.cursor = 0
         self.save()
 
-    @staticmethod
-    def profiles(game: str) -> list[str]:
-        """Profile names with saved progress (the original names, not file names)."""
-        d = Progress._dir(game)
-        if not d.exists():
-            return []
-        return sorted({_stored_name(p, _read(p)) for p in d.glob("*.json")})

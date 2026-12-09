@@ -78,7 +78,7 @@ def test_bundled_guide_reentry_after_finishing_stays():
 def test_progress_stores_name_and_lists_it():
     p = Progress("poe2", "Foo Bar")
     p.set_done("a", True)
-    assert Progress.profiles("poe2") == ["Foo Bar"]
+    assert json.loads(p.path.read_text(encoding="utf-8"))["name"] == "Foo Bar"
     assert Progress("poe2", "Foo Bar").done == {"a"}
 
 
@@ -87,7 +87,6 @@ def test_progress_names_that_sanitise_alike_get_separate_files():
     Progress("poe2", "A_B").set_done("y", True)
     assert Progress("poe2", "A.B").done == {"x"}
     assert Progress("poe2", "A_B").done == {"y"}
-    assert Progress.profiles("poe2") == ["A.B", "A_B"]
 
 
 def test_progress_reads_old_files_without_a_name(tmp_path):
@@ -114,3 +113,22 @@ def test_malformed_user_guide_falls_back_to_bundled(tmp_path, content):
     p.write_text(content, encoding="utf-8")
     g = guide_mod.load("poe2")
     assert g is not None and len(g.sections) > 50
+
+
+def test_layout_menu_checkmark_and_setting_agree(tmp_path, monkeypatch):
+    monkeypatch.setenv("MULTITOOL_HOME", str(tmp_path))
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    from multitool.core.settings import Settings
+    from multitool.tools.campaign.layout import LayoutOverlay
+
+    class Tool:
+        settings = Settings(tmp_path / "settings.json")
+    ov = LayoutOverlay(Tool())
+    action = ov._actions["show_tips"]
+    assert action.isChecked()
+    ov.settings.set("layout.show_tips", False, save=False)      # changed elsewhere: the menu is stale
+    action.trigger()                                            # the user unticks it
+    assert not action.isChecked() and ov.settings.get("layout.show_tips") is False
+    action.trigger()
+    assert action.isChecked() and ov.settings.get("layout.show_tips") is True

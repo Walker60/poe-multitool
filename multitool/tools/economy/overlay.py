@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxL
                                QMenu, QPushButton, QScrollArea, QSizeGrip, QToolButton, QVBoxLayout,
                                QWidget)
 
-from multitool.ui.overlay import DragHeader, OverlayWindow
+from multitool.ui.overlay import DragHeader, OverlayWindow, clear_menu
 
 from . import net, tradeapi, ui
 from .currency_view import CurrencyView
@@ -380,7 +380,7 @@ class EconomyOverlay(OverlayWindow):
     # ----- menu -----
     def _build_menu(self):
         m = self.menu
-        m.clear()
+        clear_menu(m)
         lg = m.addMenu("League")
         group = QActionGroup(lg)
         for name in self.tool.leagues():

@@ -16,6 +16,20 @@ def app_data_dir() -> Path:
     return p
 
 
+def backup_name(path: Path, suffix: str) -> Path:
+    """A free name for a copy of `path` set aside as unreadable: `<name><suffix>`, then
+    `<name>.<timestamp><suffix>`, so a later failure never overwrites an earlier copy."""
+    first = path.with_name(path.name + suffix)
+    if not first.exists():
+        return first
+    import time
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    out, n = path.with_name(f"{path.name}.{stamp}{suffix}"), 1
+    while out.exists():
+        out, n = path.with_name(f"{path.name}.{stamp}-{n}{suffix}"), n + 1
+    return out
+
+
 def _steam_root_from_registry() -> Path | None:
     """Steam's install folder as Steam records it (finds installs outside Program Files)."""
     try:

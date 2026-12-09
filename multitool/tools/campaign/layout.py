@@ -4,6 +4,7 @@ A second window of the same CampaignTool, separate from the checklist overlay.
 """
 from __future__ import annotations
 
+from collections import OrderedDict
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QSize, Qt
@@ -20,13 +21,33 @@ if TYPE_CHECKING:
     from .tool import CampaignTool
 
 
+_PIXMAPS: "OrderedDict[str, QPixmap]" = OrderedDict()
+_PIXMAP_CACHE = 8               # zone images kept decoded (a zone has one to three)
+
+
+def _pixmap(path) -> QPixmap:
+    """The decoded image, from a small cache: going back and forth between zones (or toggling
+    sections) doesn't decode the large webp files again."""
+    key = str(path)
+    pm = _PIXMAPS.get(key)
+    if pm is None:
+        pm = QPixmap(key)
+        _PIXMAPS[key] = pm
+        while len(_PIXMAPS) > _PIXMAP_CACHE:
+            _PIXMAPS.popitem(last=False)
+    else:
+        _PIXMAPS.move_to_end(key)
+    return pm
+
+
 class _ZoneImage(QWidget):
     """A zone layout image scaled to the available width, keeping its aspect ratio."""
     MAX_H = 520
 
     def __init__(self, path, parent=None):
         super().__init__(parent)
-        self.pix = QPixmap(str(path))
+        self.pix = _pixmap(path)
+        self._scaled: QPixmap | None = None     # self.pix at the size last painted
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
 
     def _size_for(self, w: int) -> tuple[int, int]:
@@ -51,9 +72,15 @@ class _ZoneImage(QWidget):
         w, h = self._size_for(self.width())
         if not w:
             return
+        dpr = self.devicePixelRatioF()
+        size = QSize(round(w * dpr), round(h * dpr))
+        if self._scaled is None or self._scaled.size() != size:
+            # Smooth-scaling the full image is slow: do it once per size, not on every repaint.
+            self._scaled = self.pix.scaled(size, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+            self._scaled.setDevicePixelRatio(dpr)
         p = QPainter(self)
-        p.setRenderHint(QPainter.SmoothPixmapTransform)
-        p.drawPixmap((self.width() - w) // 2, 0, w, h, self.pix)
+        p.drawPixmap((self.width() - w) // 2, 0, self._scaled)
+        p.end()
 
 
 class LayoutOverlay(OverlayWindow):
@@ -97,7 +124,7 @@ class LayoutOverlay(OverlayWindow):
         for key, name in (("show_act_notes", "act notes"), ("show_images", "layout image"),
                           ("show_tips", "layout tips")):
             a = QAction(f"Show {name}", self.menu, checkable=True)
-            a.toggled.connect(lambda _c, k=key: self._toggle(k))
+            a.toggled.connect(lambda checked, k=key: self._toggle(k, checked))
             self.menu.addAction(a)
             self._actions[key] = a
         self.add_opacity_slider(self.menu)
@@ -128,8 +155,8 @@ class LayoutOverlay(OverlayWindow):
         self._sync_toggles()
 
     # ----- helpers -----
-    def _toggle(self, key: str):
-        self.settings.set(f"layout.{key}", not self.settings.get(f"layout.{key}"))
+    def _toggle(self, key: str, checked: bool):
+        self.settings.set(f"layout.{key}", checked)     # the checkmark and the setting always agree
         self.show_zone(self._zone, self._act)
 
     def _sync_toggles(self):

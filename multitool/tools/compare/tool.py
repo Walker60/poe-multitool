@@ -27,13 +27,21 @@ class CompareTool(Tool):
     def __init__(self, ctx):
         super().__init__(ctx)
         self.store = GearStore()
-        self.copier = ItemCopier(hotkeys=ctx.hotkeys)    # Ctrl+Alt+C is also our compare hotkey
+        self.copier = ItemCopier(ctx.hotkeys)
         self.toast = Toast()
         self.overlay = CompareOverlay(self)
         self.store.changed.connect(self._on_store_changed)
         self.settings.changed.connect(self._on_setting)
-        ctx.characters.changed.connect(self._on_store_changed)
+        ctx.characters.changed.connect(self._on_character_changed)
+        self._character = self.character()
         self._page: QWidget | None = None
+        QTimer.singleShot(0, self._watch_builds)    # the Builds tool is created after this one
+
+    def _watch_builds(self):
+        """Offer the new build's gear as soon as the active build or its stage changes."""
+        builds = next((t for t in self.ctx.tools if t.id == "builds"), None)
+        if builds is not None:
+            builds.store.changed.connect(self.overlay.refresh)
 
     # ----- Tool interface -----
     def hotkey_actions(self):
@@ -50,6 +58,12 @@ class CompareTool(Tool):
     def _on_store_changed(self):
         self.overlay.refresh()
         self._fill_tree()
+
+    def _on_character_changed(self):
+        if self.character() != self._character:
+            self._character = self.character()
+            self.overlay.forget_choices()
+        self._on_store_changed()
 
     # ----- character -----
     def character(self) -> str:
@@ -91,13 +105,17 @@ class CompareTool(Tool):
         QTimer.singleShot(30, lambda: self._copy(self._compare_text))   # leave the hotkey handler first
 
     def _hotkey_equip(self):
-        QTimer.singleShot(30, lambda: self._copy(self._equip_text))
+        QTimer.singleShot(30, lambda: self._copy(self._equip_text, self._equip_error))
 
-    def _copy(self, on_text):
+    def _copy(self, on_text, on_error=None):
         if not sendkeys.game_is_foreground():
             self.overlay.toggle_visible()          # not in game: just show/hide the last result
             return
-        self.copier.copy(on_text, lambda msg: self.overlay.show_message(msg, error=True))
+        self.copier.copy(on_text, on_error or (lambda msg: self.overlay.show_message(msg, error=True)))
+
+    def _equip_error(self, msg: str):
+        """The save-as-equipped hotkey never opens the overlay over the game: it uses the toast."""
+        self.toast.show_message(msg)
 
     def _compare_text(self, text: str):
         item = read_item(text)
@@ -109,7 +127,7 @@ class CompareTool(Tool):
     def _equip_text(self, text: str):
         item = read_item(text)
         if item is None:
-            self.overlay.show_message(NOT_AN_ITEM, error=True)
+            self._equip_error(NOT_AN_ITEM)
             return
         self.equip(item, toast=True)
 

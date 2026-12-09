@@ -17,9 +17,10 @@ from .builders import BUILDERS, Builder
 from .generators import default_config
 from .overlay import RegexOverlay
 from .presets import SLOT_KEYS, PresetStore
-from .presets_page import PresetsPage
+from .presets_page import DEFAULT_CHAR, PresetsPage
 
 SLOT_MODIFIERS = ["Shift", "Ctrl", "Alt", "Ctrl+Shift", "Ctrl+Alt"]
+SLOT_RETRY_MS = 5000            # slot keys another program had taken are tried again after this
 
 
 class _Relay(QObject):
@@ -48,10 +49,13 @@ class RegexTool(Tool):
         self._armed_with = ""          # modifier the slot hotkeys are registered with ("" = off)
         self._slot_error = ""
         self.overlay = RegexOverlay(self)
-        self.presets.changed.connect(self.overlay.refresh)
+        # One rebuild after a burst of changes, and none while hidden (present() rebuilds).
+        self._overlay_timer = QTimer(singleShot=True, interval=0)
+        self._overlay_timer.timeout.connect(self._refresh_overlay)
+        self.presets.changed.connect(self._overlay_timer.start)
         self.overlay.visibility_changed.connect(lambda _: self._update_slots())
         self.settings.changed.connect(self._on_setting)
-        ctx.characters.changed.connect(self.overlay.refresh)
+        ctx.characters.changed.connect(self._overlay_timer.start)
         self._page: QWidget | None = None
         self.builders: dict[str, Builder] = {}
         # The slot keys are only registered while they can be used, so modifier+number
@@ -92,9 +96,13 @@ class RegexTool(Tool):
         elif key == "hotkeys.regex_overlay_toggle" and self._page is not None:
             self._update_hint()
 
+    def _refresh_overlay(self):
+        if self.overlay.isVisible():
+            self.overlay.refresh()
+
     # ----- character -----
     def character(self) -> str:
-        return self.ctx.characters.current() or "default"
+        return self.ctx.characters.current() or DEFAULT_CHAR
 
     # ----- overlay groups -----
     def overlay_groups(self) -> list[dict]:
@@ -142,8 +150,14 @@ class RegexTool(Tool):
         self._slot_error = errors[0] if errors else ""
         if self._slot_error:
             self.overlay.show_message(self._slot_error, transient=False)
+            QTimer.singleShot(SLOT_RETRY_MS, self._retry_slots)
         else:
             self.overlay.refresh_footer()
+
+    def _retry_slots(self):
+        if self._slot_error and self._armed_with:
+            self._armed_with = ""       # register them all again on this check
+            self._update_slots()
 
     def paste_slot(self, n: int):
         g = self.active_group()
@@ -157,11 +171,15 @@ class RegexTool(Tool):
         QGuiApplication.clipboard().setText(e["regex"])
         self.overlay.flash_entry(g["id"], e["id"], f"Pasted “{e['name']}”.")
 
+        def paste():
+            sendkeys.release_modifiers()  # the hotkey's Shift may still be held
+            sendkeys.ctrl_chord("V")
+
         def focus_search():
-            sendkeys.release_modifiers()  # otherwise the game sees Ctrl+Shift+V
+            sendkeys.release_modifiers()  # otherwise the game sees Ctrl+Shift+F
             if self.settings.get("regex.focus_search", True):
                 sendkeys.ctrl_chord("F")
-            QTimer.singleShot(60, lambda: sendkeys.ctrl_chord("V"))
+            QTimer.singleShot(60, paste)
 
         QTimer.singleShot(30, focus_search)
         if self.settings.get("regex.hide_after_copy"):

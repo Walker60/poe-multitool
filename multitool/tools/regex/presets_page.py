@@ -443,8 +443,13 @@ class PresetsPage(QWidget):
         self._update_buttons()
 
     def _character_names(self) -> list[str]:
+        """The character profiles, plus "default" (what the overlay uses while no profile is
+        current) whenever it is in use or still holds groups, so those stay reachable."""
         names = self.characters.names() if self.characters is not None else []
-        return names or [DEFAULT_CHAR]
+        current = self.characters.current() if self.characters is not None else ""
+        if DEFAULT_CHAR not in names and (not current or self.store.overlay_groups(DEFAULT_CHAR)):
+            names = names + [DEFAULT_CHAR]
+        return names
 
     @staticmethod
     def _count(n: int, word: str) -> str:
@@ -534,8 +539,9 @@ class PresetsPage(QWidget):
         by_char: dict[str, list[str]] = {}
         for char, gid in self.chars.selected_children():
             by_char.setdefault(char, []).append(gid)
-        for char, gids in by_char.items():
-            self.store.hide_group(char, gids)
+        with self.store.batch():
+            for char, gids in by_char.items():
+                self.store.hide_group(char, gids)
 
     # ================================================================ groups
     def _groups_drop(self, kind, items, to_gid, index):
@@ -585,10 +591,11 @@ class PresetsPage(QWidget):
                     f"Delete {what} {names}? Their saved regexes are kept.\nThey are also removed "
                     f"from every character's overlay.{also}") != QMessageBox.Yes:
                 return
-        for gid, pids in by_group.items():
-            self.store.remove_from_group(gid, pids)
-        if groups:
-            self.store.remove_group(list(doomed))
+        with self.store.batch():
+            for gid, pids in by_group.items():
+                self.store.remove_from_group(gid, pids)
+            if groups:
+                self.store.remove_group(list(doomed))
 
     # ================================================================ presets
     def _add(self, name: str, regex: str, edit_name: bool):
@@ -618,7 +625,12 @@ class PresetsPage(QWidget):
         id_item = self.table.item(item.row(), 0)
         field = {0: "name", 1: "regex"}.get(item.column())
         if id_item and field:
-            self.store.update_preset(id_item.data(_ID), **{field: item.text().strip()})
+            text = item.text().strip()
+            if text != item.text():         # show what is saved, even when nothing else changed
+                self._filling = True
+                item.setText(text)
+                self._filling = False
+            self.store.update_preset(id_item.data(_ID), **{field: text})
 
     def _preset_dropped(self, to_row: int):
         pids = self._selected_presets()

@@ -13,7 +13,7 @@ from .net import TradeError
 
 # Item classes whose "(Local)" stat variants apply (weapons, armour); jewellery uses the global ones.
 GLOBAL_CLASSES = {"Amulets", "Rings", "Belts", "Jewels", "Waystones", "Tablets", "Relics", "Charms",
-                  "Flasks", "Idols"}
+                  "Life Flasks", "Mana Flasks", "Idols"}
 
 
 _PLURAL_AFTER_NUM = re.compile(r"(# \w+?)s\b")
@@ -50,8 +50,10 @@ def _index_bases(items: dict) -> set[str]:
 def check_payload(payload: dict) -> None:
     """Raise TradeError unless a download has the shape the indexers expect."""
     try:
-        ok = all(isinstance(e.get("id"), str) and isinstance(e.get("text"), str)
-                 for g in payload["stats"]["result"] for e in g["entries"])
+        entries = [e for g in payload["stats"]["result"] for e in g["entries"]]
+        # Empty stats would leave TradeData not ready, and every price check would download again.
+        ok = bool(entries) and all(isinstance(e.get("id"), str) and isinstance(e.get("text"), str)
+                                   for e in entries)
         ok = ok and bool(_index_bases(payload["items"])) and isinstance(payload["leagues"], list)
     except (KeyError, TypeError, AttributeError):
         ok = False

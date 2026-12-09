@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (QCheckBox, QFrame, QHBoxLayout, QLabel, QMenu, QS
                                QSizeGrip, QToolButton, QVBoxLayout, QWidget)
 
 from multitool.ui.characters import add_character_menu
-from multitool.ui.overlay import DragHeader, OverlayWindow
+from multitool.ui.overlay import DragHeader, OverlayWindow, clear_menu
 
 from . import xp
 from .richtext import to_qt_html
@@ -179,7 +179,7 @@ class CampaignOverlay(OverlayWindow):
 
     def _build_menu(self):
         m = self.menu
-        m.clear()
+        clear_menu(m)
         self._add_option_actions(m)
         m.addSeparator()
         if self.tool.guide:

@@ -7,7 +7,8 @@ from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (QHBoxLayout, QListWidget, QMainWindow, QMessageBox, QPushButton,
                                QStackedWidget, QVBoxLayout, QWidget)
 
-from multitool.core.updater import UpdateError, Updater, install_pending_deps, schedule_relaunch
+from multitool.core.updater import (UpdateError, Updater, install_pending_deps, is_frozen,
+                                    schedule_relaunch)
 
 from .characters import CharacterPicker
 from .settings_page import SettingsDialog
@@ -77,6 +78,8 @@ class MainWindow(QMainWindow):
         up.check_failed.connect(self._on_check_failed)
         up.applied.connect(self._on_update_applied)
         up.apply_failed.connect(self._on_update_failed)
+        up.busy.connect(self._on_check_busy)
+        self._notified_version = None    # the update the tray already announced
         up.start()
 
     # ---- updates -------------------------------------------------------------------
@@ -92,8 +95,15 @@ class MainWindow(QMainWindow):
         self.update_btn.setToolTip("Download and restart:\n" + "\n".join(f"• {s}" for s in info.subjects))
         self.update_btn.setEnabled(True)
         self.update_btn.show()
-        if self.ctx.tray and not self.isVisible():
+        if self.ctx.tray and not self.isVisible() and self._notified_version != label:
+            self._notified_version = label   # once per update, not at every 30-minute check
             self.ctx.tray.showMessage("PoE MultiTool", "An update is available.", self.ctx.icon, 4000)
+
+    def _on_check_busy(self):
+        if self._manual:            # the running check answers instead; tell the user now
+            self._manual = False
+            QMessageBox.information(self, "PoE MultiTool",
+                                    "An update check or download is already running. Try again in a moment.")
 
     def _on_up_to_date(self):
         if self._manual:
@@ -114,12 +124,14 @@ class MainWindow(QMainWindow):
         try:
             schedule_relaunch()
         except OSError as e:
-            # No helper to install new dependencies after exit: do it now, as best we can.
+            # No helper to install new dependencies after exit: do it now, as best we can
+            # (a git checkout only: the exe has no dependencies to install).
             note = ""
-            try:
-                install_pending_deps()
-            except UpdateError as dep_err:
-                note = f"\n\n{dep_err}"
+            if not is_frozen():
+                try:
+                    install_pending_deps()
+                except UpdateError as dep_err:
+                    note = f"\n\n{dep_err}"
             QMessageBox.warning(self, "PoE MultiTool",
                                 f"Updated, but couldn't restart automatically ({e}). "
                                 f"Please reopen MultiTool.{note}")

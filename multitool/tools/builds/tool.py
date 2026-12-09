@@ -2,11 +2,14 @@
 in-game overlay."""
 from __future__ import annotations
 
-from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QUrl, Signal
+import re
+
+from PySide6.QtCore import QObject, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import (QFileDialog, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget,
                                QListWidgetItem, QPushButton, QVBoxLayout, QWidget)
 
+from multitool.core.workers import DaemonPool
 from multitool.tools.base import HotkeyAction, Tool
 
 from . import mobalytics, pob
@@ -19,11 +22,10 @@ class _Signals(QObject):
     done = Signal(str, object, str, bool)       # build link (downloads only), build, error, refused
 
 
-class _Job(QRunnable):
+class _Job:
     closing = False           # set at shutdown: a late result is dropped, not emitted
 
     def __init__(self, work, signals: _Signals, link: str = ""):
-        super().__init__()
         self.work, self.signals, self.link = work, signals, link
 
     def run(self):
@@ -50,8 +52,7 @@ class BuildsTool(Tool):
         super().__init__(ctx)
         self.store = BuildStore()
         self.icons = IconCache()
-        self.pool = QThreadPool()
-        self.pool.setMaxThreadCount(1)
+        self.pool = DaemonPool(1, "builds")     # one at a time: results arrive in order
         self.signals = _Signals()
         self.signals.done.connect(self._on_done)
         self.overlay = BuildsOverlay(self)
@@ -70,8 +71,7 @@ class BuildsTool(Tool):
             return
         self._shut_down = True
         _Job.closing = True
-        self.pool.clear()
-        self.pool.waitForDone(2000)
+        self.pool.clear()           # a download still running is a daemon thread: not waited for
         self.icons.shutdown()
         if self._browser is not None:
             self._browser.stop()
@@ -103,10 +103,17 @@ class BuildsTool(Tool):
         self.overlay.flash("Downloading build…")
         self.pool.start(_Job(lambda: mobalytics.load(text), self.signals, link=text))
 
-    def import_code(self, code: str):
-        """Save the build in a Path of Building export code, then show it."""
+    def import_code(self, code: str, replace: str = ""):
+        """Save the build in a Path of Building export code, then show it. `replace`: the slug of
+        a saved PoB build this code is a newer export of (it takes that build's place)."""
         self._status("Reading Path of Building code…")
-        self.pool.start(_Job(lambda: pob.parse_code(code), self.signals))
+
+        def work():
+            build = pob.parse_code(code)
+            if replace:
+                build["slug"] = replace
+            return build
+        self.pool.start(_Job(work, self.signals))
 
     def load_page(self, html: str, problem: str = ""):
         """Load a build from a saved Mobalytics page (for when the site refuses direct downloads)."""
@@ -166,8 +173,13 @@ class BuildsTool(Tool):
     def reload_build(self, slug: str):
         b = self.store.get(slug)
         if b and not b["url"]:
-            msg = ("This build came from a Path of Building code. To update it, export the build again "
-                   "and import the new code.")
+            # A PoB build is updated from a new export of it on the clipboard.
+            text = QGuiApplication.clipboard().text()
+            if pob.looks_like_code(text) and re.sub(r"\s+", "", text) != b.get("pob"):
+                self.import_code(text, replace=slug)
+                return
+            msg = ("This build came from a Path of Building code. To update it, export it again in "
+                   "Path of Building (Import/Export Build → Generate), copy the code, then press Update.")
             self._status(msg, error=True)
             self.overlay.flash(msg)
         elif b:
@@ -198,7 +210,9 @@ class BuildsTool(Tool):
         first = self.store.get(build["slug"]) is None
         self.store.add(build)
         msg = f"{'Added' if first else 'Updated'} “{build['name']}”."
-        self._status(msg)
+        if self.store.save_error:
+            msg += " " + self.store.save_error
+        self._status(msg, error=bool(self.store.save_error))
         self.overlay.flash(msg)
         if first and not self.overlay.isVisible():
             self.overlay.present()

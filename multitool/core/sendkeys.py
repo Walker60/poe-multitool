@@ -10,9 +10,6 @@ INPUT_KEYBOARD, KEYEVENTF_KEYUP = 1, 0x0002
 
 GAME_TITLES = ("Path of Exile 2", "Path of Exile")
 
-_user32 = ctypes.windll.user32 if sys.platform == "win32" else None
-
-
 class _KEYBDINPUT(ctypes.Structure):
     _fields_ = [("wVk", wintypes.WORD), ("wScan", wintypes.WORD), ("dwFlags", wintypes.DWORD),
                 ("time", wintypes.DWORD), ("dwExtraInfo", ctypes.c_size_t)]
@@ -30,6 +27,30 @@ class _INPUTUNION(ctypes.Union):
 
 class _INPUT(ctypes.Structure):
     _fields_ = [("type", wintypes.DWORD), ("u", _INPUTUNION)]
+
+
+def _load_user32():
+    """Our own user32 handle with declared signatures. The shared ctypes.windll.user32 returns
+    every result as a C int, which would truncate a window handle on 64-bit Windows."""
+    if sys.platform != "win32":
+        return None
+    u = ctypes.WinDLL("user32", use_last_error=True)
+    u.SendInput.argtypes = [wintypes.UINT, ctypes.POINTER(_INPUT), ctypes.c_int]
+    u.SendInput.restype = wintypes.UINT
+    u.GetAsyncKeyState.argtypes = [ctypes.c_int]
+    u.GetAsyncKeyState.restype = wintypes.SHORT
+    u.GetClipboardSequenceNumber.argtypes = []
+    u.GetClipboardSequenceNumber.restype = wintypes.DWORD
+    u.GetForegroundWindow.argtypes = []
+    u.GetForegroundWindow.restype = wintypes.HWND
+    u.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+    u.GetWindowTextLengthW.restype = ctypes.c_int
+    u.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    u.GetWindowTextW.restype = ctypes.c_int
+    return u
+
+
+_user32 = _load_user32()
 
 
 def _key(vk: int, up: bool) -> _INPUT:

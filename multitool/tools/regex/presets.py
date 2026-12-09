@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import shutil
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 
 from PySide6.QtCore import QObject, Signal
@@ -46,7 +47,7 @@ def _pairs(keys: str | list[str], froms) -> list[tuple[str, str | None]]:
 
 def _clean_char(c: dict) -> dict:
     groups = c.get("groups") if isinstance(c.get("groups"), list) else []
-    return {"groups": [x for x in groups if isinstance(x, str)],
+    return {"groups": list(dict.fromkeys(x for x in groups if isinstance(x, str))),
             "active": c.get("active") if isinstance(c.get("active"), str) else None}
 
 
@@ -61,29 +62,44 @@ class PresetStore(QObject):
         self.characters: dict[str, dict] = {}
         self.backup_path: Path | None = None  # set when an unreadable file was copied aside
         self.save_error = ""                   # last failed save, "" when the file is current
+        self._batch = 0                         # inside batch(): saves wait for its end
+        self._batch_dirty = False
         try:
             text = self.path.read_text(encoding="utf-8")
         except OSError:
             return  # no file yet
         try:
-            self._load(json.loads(text))
-        except (ValueError, AttributeError, TypeError):
-            # Keep the unreadable file: the next save would otherwise overwrite it.
-            self.presets, self.groups, self.characters = [], [], {}
-            self.backup_path = self.path.with_name(self.path.name + ".bak")
+            data = json.loads(text)
+            if not isinstance(data, dict):
+                raise ValueError("not an object")
+        except ValueError:
+            data = None
+        if data is not None:
             try:
-                shutil.copy2(self.path, self.backup_path)
-            except OSError:
-                self.backup_path = None
+                self._load(data)
+                return
+            except (AttributeError, TypeError, KeyError):
+                pass
+        # Keep the unreadable file: the next save would otherwise overwrite it.
+        self.presets, self.groups, self.characters = [], [], {}
+        self.backup_path = paths.backup_name(self.path, ".bak")
+        try:
+            shutil.copy2(self.path, self.backup_path)
+        except OSError:
+            self.backup_path = None
 
     def _load(self, data: dict):
+        """Each section is checked on its own: one damaged part loses only itself."""
         taken: set[str] = set()
         raw = data.get("presets")
         self.presets = [_clean_preset(p, taken) for p in (raw if isinstance(raw, list) else [])
                         if isinstance(p, dict)]
-        for g in data.get("groups", []):
-            if not isinstance(g, dict) or not isinstance(g.get("id"), str):
+        raw_groups = data.get("groups")
+        group_ids: set[str] = set()
+        for g in raw_groups if isinstance(raw_groups, list) else []:
+            if not isinstance(g, dict) or not isinstance(g.get("id"), str) or g["id"] in group_ids:
                 continue
+            group_ids.add(g["id"])
             ids = g.get("presets") if isinstance(g.get("presets"), list) else []
             ids = [x for x in ids if isinstance(x, str)]
             entries = g.get("entries")
@@ -96,10 +112,26 @@ class PresetStore(QObject):
             known = {p["id"] for p in self.presets}
             self.groups.append({"id": g["id"], "name": str(g.get("name") or "Group"),
                                 "presets": list(dict.fromkeys(x for x in ids if x in known))})
-        chars = data.get("characters", {})
-        self.characters = {k: _clean_char(v) for k, v in chars.items() if isinstance(v, dict)}
+        chars = data.get("characters")
+        self.characters = {k: _clean_char(v) for k, v in (chars if isinstance(chars, dict) else {}).items()
+                           if isinstance(k, str) and isinstance(v, dict)}
+
+    @contextmanager
+    def batch(self):
+        """Several changes, one save and one `changed` (e.g. removing a multi-selection)."""
+        self._batch += 1
+        try:
+            yield
+        finally:
+            self._batch -= 1
+            if not self._batch and self._batch_dirty:
+                self._batch_dirty = False
+                self._save()
 
     def _save(self):
+        if self._batch:
+            self._batch_dirty = True
+            return
         tmp = self.path.with_suffix(".tmp")
         try:
             tmp.write_text(json.dumps({"presets": self.presets, "groups": self.groups,
@@ -112,19 +144,11 @@ class PresetStore(QObject):
         self.changed.emit()
 
     @staticmethod
-    def _move(items: list, idx: int | None, delta: int) -> bool:
-        if idx is None:
-            return False
-        new = max(0, min(len(items) - 1, idx + delta))
-        if new == idx:
-            return False
-        items.insert(new, items.pop(idx))
-        return True
-
-    @staticmethod
     def _place(items: list, values: list, index: int) -> bool:
         """Put `values`, in order, before what is now at `index` (len = the end), moving any
         that are already in `items`. Returns whether anything changed."""
+        # The same one picked twice (e.g. from two groups at once) goes in once.
+        values = [v for n, v in enumerate(values) if v not in values[:n]]
         before = list(items)
         anchor = next((x for x in items[max(0, index):] if x not in values), None)
         rest = [x for x in items if x not in values]
@@ -156,11 +180,6 @@ class PresetStore(QObject):
         for g in self.groups:
             g["presets"] = [x for x in g["presets"] if x not in gone]
         self._save()
-
-    def move_preset(self, pid: str, delta: int) -> None:
-        idx = next((n for n, p in enumerate(self.presets) if p["id"] == pid), None)
-        if self._move(self.presets, idx, delta):
-            self._save()
 
     def place_preset(self, pid: str | list[str], index: int) -> None:
         """Move presets so they sit before the preset now at `index` (len = the end)."""
@@ -201,11 +220,6 @@ class PresetStore(QObject):
             if c.get("active") in gone:
                 c["active"] = None
         self._save()
-
-    def move_group(self, gid: str, delta: int) -> None:
-        idx = next((n for n, g in enumerate(self.groups) if g["id"] == gid), None)
-        if self._move(self.groups, idx, delta):
-            self._save()
 
     def place_group(self, gid: str | list[str], index: int) -> None:
         moving = [g for g in map(self.group, _ids(gid)) if g]
@@ -252,21 +266,6 @@ class PresetStore(QObject):
             g["presets"] = [x for x in g["presets"] if x not in gone]
             self._save()
 
-    def move_in_group(self, gid: str, pid: str, delta: int) -> None:
-        g = self.group(gid)
-        if g and pid in g["presets"] and self._move(g["presets"], g["presets"].index(pid), delta):
-            self._save()
-
-    def add_entry(self, gid: str, name: str, regex: str) -> dict | None:
-        """Save a new preset and put it at the end of the group."""
-        if not self.group(gid):
-            return None
-        p = {"id": _new_id(), "name": name, "regex": regex}
-        self.presets.append(p)
-        self.group(gid)["presets"].append(p["id"])
-        self._save()
-        return p
-
     # ----- per-character overlay -----
     def _char(self, char: str) -> dict:
         c = self.characters.get(char) or {}
@@ -298,12 +297,6 @@ class PresetStore(QObject):
             c["groups"] = [x for x in c["groups"] if x not in gone]
             if c["active"] in gone:
                 c["active"] = None
-            self.characters[char] = c
-            self._save()
-
-    def move_char_group(self, char: str, gid: str, delta: int) -> None:
-        c = self._char(char)
-        if gid in c["groups"] and self._move(c["groups"], c["groups"].index(gid), delta):
             self.characters[char] = c
             self._save()
 
@@ -345,6 +338,3 @@ class PresetStore(QObject):
             c["active"] = gid
             self.characters[char] = c
             self._save()
-
-    def known_characters(self) -> list[str]:
-        return sorted(self.characters)

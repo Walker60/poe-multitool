@@ -45,9 +45,14 @@ REVEAL_AFTER_MS = 12000     # show the window if the page is still loading by th
 ALLOWED_HOSTS = ("mobalytics.gg", "cloudflare.com")
 
 
+IN_PAGE_SCHEMES = ("data", "blob", "about")    # stay inside the page; nothing is fetched
+
+
 def allowed(scheme: str, host: str) -> bool:
+    if scheme in IN_PAGE_SCHEMES:
+        return True
     if scheme not in ("http", "https", "ws", "wss"):
-        return True             # data:, blob:, about: and the like stay inside the page
+        return False            # file:, ftp: and the like have no business in a build guide
     host = host.lower().rstrip(".")
     return any(host == d or host.endswith("." + d) for d in ALLOWED_HOSTS)
 

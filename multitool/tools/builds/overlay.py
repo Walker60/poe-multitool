@@ -8,7 +8,7 @@ from PySide6.QtGui import QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import (QComboBox, QFrame, QHBoxLayout, QLabel, QMenu, QScrollArea, QSizeGrip,
                                QToolButton, QVBoxLayout, QWidget)
 
-from multitool.ui.overlay import DragHeader, OverlayWindow
+from multitool.ui.overlay import DragHeader, OverlayWindow, clear_menu
 
 if TYPE_CHECKING:
     from .tool import BuildsTool
@@ -174,7 +174,7 @@ class BuildsOverlay(OverlayWindow):
     # ----- menu -----
     def _build_menu(self):
         m = self.menu
-        m.clear()
+        clear_menu(m)
         store = self.tool.store
         if store.builds:
             sub = m.addMenu("Switch build")

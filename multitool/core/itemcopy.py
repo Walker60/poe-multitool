@@ -18,9 +18,10 @@ NOTHING_COPIED = "No item copied. Hover an item in game and try again."
 class ItemCopier(QObject):
     """Sends Ctrl+Alt+C to the game and waits for the clipboard to change."""
 
-    def __init__(self, parent: QObject | None = None, hotkeys=None):
-        """hotkeys: the HotkeyManager, if one of our own hotkeys may be Ctrl+Alt+C - it is released
-        while the keystroke is sent, or Windows would hand it to us instead of the game."""
+    def __init__(self, hotkeys, parent: QObject | None = None):
+        """hotkeys: the app's HotkeyManager (None only in tests). Our hotkeys are released while
+        the keystroke is sent: one of them may be Ctrl+Alt+C (Compare's default), and Windows
+        would hand the keystroke to us instead of the game."""
         super().__init__(parent)
         self._hotkeys = hotkeys
         self._paused = False    # we suspended the hotkeys and must resume them

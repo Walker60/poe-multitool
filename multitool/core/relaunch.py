@@ -50,7 +50,7 @@ def install_pending(console_python: str, pending: Path) -> str | None:
     return None
 
 
-def _wait_for_exit(pid: int) -> None:
+def wait_for_exit(pid: int) -> None:
     k = ctypes.WinDLL("kernel32")
     k.OpenProcess.restype = ctypes.c_void_p
     k.OpenProcess.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32]
@@ -64,7 +64,7 @@ def _wait_for_exit(pid: int) -> None:
 
 def main(argv: list[str]) -> int:
     pid, console_py, windowed_py, root, pending = argv
-    _wait_for_exit(int(pid))
+    wait_for_exit(int(pid))
     err = install_pending(console_py, Path(pending))
     if err:
         try:
