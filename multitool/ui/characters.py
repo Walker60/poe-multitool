@@ -10,16 +10,19 @@ from multitool.core.characters import MAX_LEVEL, CharacterStore
 
 
 def ask_new_character(parent: QWidget | None, store: CharacterStore, make_current: bool = True) -> str:
-    """Ask for a name and level and create the profile. Returns the name, "" if cancelled.
+    """Ask for a name, class and level and create the profile. Returns the name, "" if cancelled.
     Stays above the always-on-top overlays, like ask_text."""
     dlg = QDialog(parent)
     dlg.setWindowFlag(Qt.WindowStaysOnTopHint, True)
     dlg.setWindowTitle("New character")
     form = QFormLayout(dlg)
     name = QLineEdit()
+    cls = QLineEdit()
+    cls.setPlaceholderText("optional")
     level = QSpinBox()
     level.setRange(1, MAX_LEVEL)
     form.addRow("Name", name)
+    form.addRow("Class", cls)
     form.addRow("Level", level)
     buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
     buttons.accepted.connect(dlg.accept)
@@ -31,7 +34,7 @@ def ask_new_character(parent: QWidget | None, store: CharacterStore, make_curren
     result = ""
     if dlg.exec() == QDialog.Accepted and name.text().strip():
         result = name.text().strip()
-        store.add(result, level.value(), make_current=make_current)
+        store.add(result, level.value(), cls.text().strip(), make_current=make_current)
     dlg.deleteLater()
     return result
 
