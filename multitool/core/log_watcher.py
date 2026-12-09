@@ -5,7 +5,7 @@ import os
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
-from .logparse import (AreaEvent, ChatEvent, DeathEvent, LevelEvent, PresenceEvent, SceneEvent,
+from .logparse import (AreaEvent, DeathEvent, LevelEvent, PresenceEvent, SceneEvent,
                        parse_line)
 
 BACKFILL_BYTES = 2 * 1024 * 1024
@@ -16,7 +16,7 @@ class LogWatcher(QObject):
     zone_entered = Signal(str, str, int, bool)
     level_up = Signal(str, str, int, bool)  # character, class, level, is_backfill
     # The character being played, or its level, changed: name, class ("" if unknown),
-    # level (0 if unknown), is_backfill. Comes from level-ups, deaths and your own chat lines.
+    # level (0 if unknown), is_backfill. Comes from level-ups and deaths.
     character_changed = Signal(str, str, int, bool)
     own_character_found = Signal(str)       # a name not seen before is one of yours: save it
     status_changed = Signal(str)
@@ -43,8 +43,8 @@ class LogWatcher(QObject):
             self.status_changed.emit(text)
 
     def set_known_characters(self, names) -> None:
-        """Seed your characters (saved from earlier runs), so a chat line can switch to one
-        that hasn't levelled or died in the part of the log that is replayed."""
+        """Seed your characters (saved from earlier runs), so a death line is recognised as
+        yours even if the name was seen joining your area."""
         self.own = {n: ("", 0) for n in names if n}
 
     def start(self, path: str) -> None:
@@ -118,10 +118,6 @@ class LogWatcher(QObject):
             if ev.character in self._others and ev.character not in self.own:
                 return []        # someone in your area
             return self._claim(ev.character)
-        elif isinstance(ev, ChatEvent):
-            # Anyone can chat: only a name already known to be yours can switch character.
-            if ev.character in self.own:
-                return self._claim(ev.character)
         elif isinstance(ev, PresenceEvent):
             if ev.character not in self.own:
                 self._others.add(ev.character)

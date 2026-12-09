@@ -8,14 +8,11 @@ _SCENE_RE = re.compile(r"\[SCENE\] Set Source \[(?P<name>[^\]]+)\]")
 _GEN_RE = re.compile(r'Generating level (?P<level>\d+) area "(?P<code>[^"]+)"')
 _LEVEL_RE = re.compile(r": (?P<char>[^\s:()]+) \((?P<cls>[^)]+)\) is now level (?P<level>\d+)")
 _ACT_CODE_RE = re.compile(r"^(?:C_)?G(?P<act>\d+)_", re.IGNORECASE)
-# Everything after the "[INFO Client 1234] " prefix; chat and game messages are INFO lines.
+# Everything after the "[INFO Client 1234] " prefix; game messages are INFO lines.
 _INFO_RE = re.compile(r"\[INFO Client \d+\] (?P<body>.*)$")
 _NAME = r"[^\s:()<>@#$%&]+"
 _DEATH_RE = re.compile(rf"^: (?P<char>{_NAME}) has been slain\.")
 _PRESENCE_RE = re.compile(rf"^: (?P<char>{_NAME}) has (?:joined|left) the area\.")
-# "#Name: hi" global, "$" trade, "%" party, "&" guild, no prefix = local; an optional
-# "<GUILD> " tag before the name. Whispers ("@From X:" / "@To X:") never carry your own name.
-_CHAT_RE = re.compile(rf"^(?P<channel>[#$%&]?)(?:<[^>]*> ?)?(?P<char>{_NAME}): ")
 
 IGNORED_SCENES = {"(null)", "(unknown)", ""}
 
@@ -45,19 +42,12 @@ class DeathEvent:
 
 
 @dataclass(frozen=True)
-class ChatEvent:
-    """A chat message: from you or from anyone else, the line doesn't say which."""
-    channel: str        # "" local, "#" global, "$" trade, "%" party, "&" guild
-    character: str
-
-
-@dataclass(frozen=True)
 class PresenceEvent:
     """Another player joined or left your area: this name is not one of yours."""
     character: str
 
 
-Event = SceneEvent | AreaEvent | LevelEvent | DeathEvent | ChatEvent | PresenceEvent
+Event = SceneEvent | AreaEvent | LevelEvent | DeathEvent | PresenceEvent
 
 
 def parse_line(line: str) -> Event | None:
@@ -80,14 +70,13 @@ def parse_line(line: str) -> Event | None:
     if not m:
         return None
     body = m.group("body").rstrip()     # Client.txt lines end in "\r\n"
-    if body.startswith(": "):
-        if body.endswith("has been slain."):
-            d = _DEATH_RE.match(body)
-            return DeathEvent(d.group("char")) if d else None
-        p = _PRESENCE_RE.match(body)
-        return PresenceEvent(p.group("char")) if p else None
-    c = _CHAT_RE.match(body)
-    return ChatEvent(c.group("channel"), c.group("char")) if c else None
+    if not body.startswith(": "):
+        return None
+    if body.endswith("has been slain."):
+        d = _DEATH_RE.match(body)
+        return DeathEvent(d.group("char")) if d else None
+    p = _PRESENCE_RE.match(body)
+    return PresenceEvent(p.group("char")) if p else None
 
 
 def act_from_area_code(code: str | None) -> int | None:
