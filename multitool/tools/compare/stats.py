@@ -2,7 +2,8 @@
 
 Weapon and armour properties in the copied text already include the item's local mods and
 quality (the game marks them "(augmented)"), so DPS is worked out from those lines, and the
-local mods themselves are left out of the mod diff to avoid counting them twice.
+local mods themselves are left out of the mod diff to avoid counting them twice. An item
+without those lines (a build's gear lists only some stats) keeps its local mods in the diff.
 """
 from __future__ import annotations
 
@@ -10,9 +11,10 @@ import re
 from dataclasses import dataclass, field
 
 from multitool.tools.economy.itemparse import parse
+from multitool.tools.economy.query import ELEMENTS
+from multitool.tools.economy.tradedata import GLOBAL_CLASSES
 
 DAMAGE_TYPES = ("Physical", "Fire", "Cold", "Lightning", "Chaos")
-ELEMENTS = ("Fire", "Cold", "Lightning")
 
 # (property, unit, decimals). Order is the display order.
 PROPERTIES = [
@@ -41,7 +43,7 @@ RANGED_CLASSES = {"Bows", "Crossbows"}
 WEAPON_CLASSES = MELEE_CLASSES | RANGED_CLASSES | {"Wands", "Staves", "Sceptres", "Weapons"}
 OFFHAND_CLASSES = {"Shields", "Bucklers", "Quivers", "Foci", "Off-hands"}
 # Classes whose mods are global (they never change the item's own properties).
-JEWELLERY_CLASSES = {"Amulets", "Rings", "Belts", "Charms", "Jewels", "Life Flasks", "Mana Flasks"}
+JEWELLERY_CLASSES = GLOBAL_CLASSES
 
 # Mods that are folded into the item's own properties on weapons / armour.
 _LOCAL_WEAPON = [re.compile(p) for p in (
@@ -89,6 +91,7 @@ class ItemStats:
     props: dict[str, float] = field(default_factory=dict)
     damage: dict[str, tuple[float, float]] = field(default_factory=dict)   # type -> (min, max)
     mods: dict[str, list[float]] = field(default_factory=dict)             # template -> summed values
+    from_build: bool = False    # a build's gear entry: base properties / damage may be missing
 
     @property
     def slot(self) -> tuple[str, str, int]:
@@ -110,11 +113,20 @@ class ItemStats:
         return {"Total": phys + ele + chaos, "Physical": phys, "Elemental": ele, "Chaos": chaos}
 
 
-def _is_local(template: str, item_class: str) -> bool:
-    if item_class in JEWELLERY_CLASSES:
+_DEFENCE_PROPS = ("Armour", "Evasion Rating", "Energy Shield", "Block chance")
+
+
+def _is_local(template: str, stats: "ItemStats") -> bool:
+    """Whether the mod is already counted in the item's own property / damage lines. Only when
+    the item has those lines: otherwise the mod would vanish from the comparison."""
+    if stats.item_class in JEWELLERY_CLASSES:
         return False
-    if item_class in WEAPON_CLASSES:
+    if stats.item_class in WEAPON_CLASSES:
+        if not stats.damage and "Attacks per Second" not in stats.props:
+            return False
         return any(p.match(template) for p in _LOCAL_WEAPON)
+    if not any(p in stats.props for p in _DEFENCE_PROPS):
+        return False
     return any(p.match(template) for p in _LOCAL_ARMOUR)
 
 
@@ -150,7 +162,7 @@ def read_item(text: str) -> ItemStats | None:
             name = PROPERTY_ALIASES.get(m.group(1), m.group(1))
             stats.props.setdefault(name, float(m.group(2).rstrip(".")))
     for mod in item.mods:
-        if not mod.values or _is_local(mod.template, item.item_class):
+        if not mod.values or _is_local(mod.template, stats):
             continue
         have = stats.mods.get(mod.template)
         if have is None or len(have) != len(mod.values):
@@ -184,7 +196,10 @@ def item_from_build(gear: dict) -> ItemStats | None:
     for block in (gear.get("stats") or [], gear.get("mods") or []):
         if block:
             lines += ["--------"] + [str(ln) for ln in block]
-    return read_item("\n".join(lines))
+    stats = read_item("\n".join(lines))
+    if stats is not None:
+        stats.from_build = True
+    return stats
 
 
 # ----- comparing -----
@@ -228,7 +243,8 @@ def _dps_rows(new: ItemStats, old: ItemStats | None) -> list[Row]:
     nd = new.dps()
     if nd is None:
         return []
-    has_old = old is not None
+    # A build's weapon usually has no damage lines: its DPS is unknown, not 0.
+    has_old = old is not None and not (old.from_build and old.dps() is None)
     # An equipped item without attack damage (e.g. a wand against a bow) counts as 0 DPS.
     od = (old.dps() if has_old else None) or {}
     rows = []
@@ -243,6 +259,8 @@ def _dps_rows(new: ItemStats, old: ItemStats | None) -> list[Row]:
 
 def _property_rows(new: ItemStats, old: ItemStats | None) -> list[Row]:
     rows = []
+    if old is not None and old.from_build and not old.props:
+        old = None                  # the build lists no base properties for it: unknown, not 0
     old_props = old.props if old is not None else {}
     for name, unit, decimals in PROPERTIES:
         if name not in new.props and name not in old_props:

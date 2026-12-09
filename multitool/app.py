@@ -130,6 +130,7 @@ class AppContext:
         self._tools_shut_down = True
         for t in self.tools:
             t.shutdown()
+        self.settings.flush()           # saves are batched: write the last changes now
 
     def quit(self):
         self.quitting = True
@@ -199,14 +200,14 @@ def _listen_for_instances(ctx: AppContext) -> None:
 def _wait_for_previous_instance() -> None:
     """After an update the old process starts us with `--relaunch-after <pid>`: let it finish
     exiting (and release the single-instance pipe) before we start."""
-    from multitool.core.relaunch import _wait_for_exit
+    from multitool.core.relaunch import wait_for_exit
     from multitool.core.updater import RELAUNCH_ARG
     if RELAUNCH_ARG in sys.argv:
         i = sys.argv.index(RELAUNCH_ARG)
         pid = sys.argv[i + 1] if i + 1 < len(sys.argv) else ""
         del sys.argv[i:i + 2]
         if pid.isdigit():
-            _wait_for_exit(int(pid))
+            wait_for_exit(int(pid))
 
 
 def main() -> int:
@@ -240,6 +241,11 @@ def main() -> int:
         app.setQuitOnLastWindowClosed(True)
     app.aboutToQuit.connect(ctx.shutdown_tools)
     ctx.window.show()
+    if ctx.settings.save_error:     # settings.json is locked: running on defaults, not saving
+        from PySide6.QtWidgets import QMessageBox
+        QTimer.singleShot(0, lambda: QMessageBox.warning(
+            ctx.window, "PoE MultiTool", f"{ctx.settings.save_error}\n\nClose whatever has "
+            f"{ctx.settings.path} open (a sync tool or antivirus), then restart MultiTool."))
 
     # Ctrl+C in the launching terminal: Qt's loop starves Python signal handlers, so tick it.
     signal.signal(signal.SIGINT, lambda *_: ctx.quit())

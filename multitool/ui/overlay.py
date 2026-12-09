@@ -10,10 +10,18 @@ from __future__ import annotations
 
 from PySide6.QtCore import QPoint, QRect, Qt, QTimer, Signal
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtWidgets import (QHBoxLayout, QInputDialog, QLabel, QLineEdit, QSizeGrip, QSlider, QToolButton,
-                               QWidget, QWidgetAction)
+from PySide6.QtWidgets import (QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMenu, QSizeGrip, QSlider,
+                               QToolButton, QWidget, QWidgetAction)
 
 SAVE_GEOMETRY_MS = 400
+
+
+def clear_menu(menu: QMenu) -> None:
+    """QMenu.clear() for a menu rebuilt each time it opens: clear() deletes the actions but not
+    the submenus made with addMenu() (or what is parented to them), which would pile up."""
+    for child in menu.findChildren(QMenu, options=Qt.FindDirectChildrenOnly):
+        child.deleteLater()
+    menu.clear()
 
 
 def ask_text(parent: QWidget | None, title: str, label: str, text: str = "") -> tuple[str, bool]:
@@ -114,8 +122,9 @@ class OverlayWindow(QWidget):
     # ----- geometry -----
     def _restore_geometry(self):
         geo = self.settings.get(f"{self.prefix}.geometry")
-        if geo and len(geo) == 4:
-            rect = QRect(*geo)
+        if (isinstance(geo, list) and len(geo) == 4
+                and all(isinstance(v, int) and not isinstance(v, bool) for v in geo)):
+            rect = QRect(*geo)              # a hand-edited value of another type is ignored
             if any(s.availableGeometry().intersects(rect) for s in QGuiApplication.screens()):
                 self.setGeometry(rect)
                 return

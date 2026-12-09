@@ -13,6 +13,11 @@ RANGE_RE = re.compile(r"(-?\d+(?:\.\d+)?)\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)
 SUFFIX_RE = re.compile(r"\s*\((implicit|rune|enchant|crafted|fractured|desecrated)\)\s*$", re.I)
 PROPERTY_RE = re.compile(r"^[A-Za-z][A-Za-z '\-]{0,40}:\s")
 SKIP_LINES = {"corrupted", "unidentified", "mirrored", "unmodifiable", "split"}
+AUGMENTED_RE = re.compile(r"\s*\(augmented\)", re.I)
+# Flask and charm properties: lines with numbers but no "Key:" prefix, which aren't mods.
+CHARGE_PROPERTY_RE = re.compile(
+    r"^(Recovers [\d.,]+ (Life|Mana) over [\d.]+ Seconds?|Consumes [\d,]+ of [\d,]+ Charges? on use"
+    r"|Currently has [\d,]+ Charges?|Lasts [\d.]+ Seconds?)$")
 
 
 @dataclass
@@ -104,8 +109,10 @@ def _parse_mod_section(sec: list[str], item: ParsedItem) -> None:
         line_kind = suffix.group(1).lower() if suffix else kind
         if suffix:
             ln = ln[:suffix.start()]
-        if not braced and not suffix and (PROPERTY_RE.match(ln) or not re.search(r"\d", ln)):
-            continue
+        if not braced and not suffix:
+            ln = AUGMENTED_RE.sub("", ln)
+            if PROPERTY_RE.match(ln) or CHARGE_PROPERTY_RE.match(ln) or not re.search(r"\d", ln):
+                continue
         ln = RANGE_RE.sub(lambda m: m.group(1), ln)     # '+25(20-30)' -> '+25'
         template, values = normalise(ln)
         item.mods.append(ModLine(raw=ln, template=template, values=values, kind=line_kind, tier=tier))

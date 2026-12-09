@@ -49,6 +49,10 @@ class BuildError(Exception):
 class Refused(BuildError):
     """The site declined a direct download (403/429); the page has to be opened in a browser."""
 
+    def __init__(self, message: str, code: int = 0):
+        super().__init__(message)
+        self.code = code
+
 
 def parse_link(text: str, allow_bare: bool = True) -> tuple[str, str] | None:
     """A build link -> (key, canonical url), or None.
@@ -110,7 +114,8 @@ def _download(req: urllib.request.Request, timeout: int) -> str:
             raise BuildError("Mobalytics has no build at that address.")
         if e.code in (403, 429):
             raise Refused(f"Mobalytics refused the download ({e.code}). Open the guide in your browser, "
-                             "save the page (Ctrl+S) as “Webpage, HTML only” and use “Load saved page…”.")
+                             "save the page (Ctrl+S) as “Webpage, HTML only” and use “Load saved page…”.",
+                          e.code)
         raise BuildError(f"Mobalytics returned an error ({e.code}).")
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         raise BuildError(f"Can't reach Mobalytics ({getattr(e, 'reason', e)}).")
@@ -240,7 +245,15 @@ def load(text: str) -> dict:
     key, url = ref
     user, _, slug = key.rpartition("/")
     if user and _ID_RE.match(slug):
-        return parse_document(fetch_by_id(slug), key, url)
+        try:
+            doc = fetch_by_id(slug)
+        except Refused as e:
+            # The page never embeds these builds, so the browser window and saved-page fallbacks
+            # can't find it either: only trying again later helps.
+            raise BuildError(f"Mobalytics refused the download ({e.code}). "
+                             "This build is linked by an id, so it can only be read straight from the "
+                             "site: try again in a few minutes.") from e
+        return parse_document(doc, key, url)
     return parse_document(find_document(extract_state(fetch_page(url))), key, url)
 
 

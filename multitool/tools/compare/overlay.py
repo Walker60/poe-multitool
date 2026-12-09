@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (QComboBox, QFrame, QGridLayout, QHBoxLayout, QLab
                                QScrollArea, QSizeGrip, QToolButton, QVBoxLayout, QWidget)
 
 from multitool.ui.characters import add_character_menu
-from multitool.ui.overlay import DragHeader, OverlayWindow
+from multitool.ui.overlay import DragHeader, OverlayWindow, clear_menu
 
 from .stats import GENERIC_CLASSES, Comparison, ItemStats, Row, compare, slot_for
 
@@ -71,6 +71,7 @@ class CompareOverlay(OverlayWindow):
                          style=STYLE)
         self.tool = tool
         self.item: ItemStats | None = None          # the hovered item being compared
+        self._last: ItemStats | None = None         # the item a message replaced (for `recent`)
         self.message = ("", False)                   # shown instead of a comparison
         self.recent: list[ItemStats] = []            # recently hovered items, newest first (not equipped)
 
@@ -136,24 +137,32 @@ class CompareOverlay(OverlayWindow):
 
     # ----- what to show -----
     def show_message(self, text: str, error: bool = False):
+        if self.item is not None:
+            self._last = self.item      # a failed copy between two hovers keeps it in `recent`
         self.item = None
         self.message = (text, error)
         self.present()
         self.refresh()
 
     def show_item(self, item: ItemStats):
-        if self.item is not None and self.item.slot[0] != item.slot[0]:
+        prev = self.item if self.item is not None else self._last
+        if prev is not None and prev.slot[0] != item.slot[0]:
             self.recent = []                       # a different type of item: start over
-        elif self.item is not None and self.item.text != item.text and self.isVisible():
-            self.recent = [self.item] + [r for r in self.recent if r.text != self.item.text]
+        elif prev is not None and prev.text != item.text and self.isVisible():
+            self.recent = [prev] + [r for r in self.recent if r.text != prev.text]
             del self.recent[8:]
-        self.item = item
+        self.item, self._last = item, None
         self.message = ("", False)
         self.present()
         self.refresh()
 
+    def forget_choices(self):
+        """The character changed: a saved index chosen for a ring or charm means another item now."""
+        self._against_by_slot = {k: v for k, v in self._against_by_slot.items() if not isinstance(v, int)}
+
     def hideEvent(self, e):
         self.recent = []                           # closing the overlay ends the comparison session
+        self._last = None
         super().hideEvent(e)
 
     def _candidates(self) -> list[tuple[int | str, ItemStats, bool, str]]:
@@ -198,7 +207,7 @@ class CompareOverlay(OverlayWindow):
     # ----- menu -----
     def _build_menu(self):
         m = self.menu
-        m.clear()
+        clear_menu(m)
         char = self.tool.character()
         saved = self.tool.store.all_equipped(char)
         sub = m.addMenu(f"Saved gear for {char}".replace("&", "&&"))

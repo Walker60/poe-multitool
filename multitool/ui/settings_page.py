@@ -143,10 +143,12 @@ class SettingsPage(QScrollArea):
             self._log_edited()
 
     def _detect(self):
+        key = f"log_paths.{self._cur_game()}"
+        had_path = bool(self.settings.get(key))
         self.log_edit.clear()
-        self._log_edited()          # no-op (and no restart) if the saved path was already empty
+        self._log_edited()          # clearing a saved path restarts the log by itself
         self._load_game_fields()
-        if self._cur_game() == self.settings.get("game"):
+        if not had_path and self._cur_game() == self.settings.get("game"):
             self.ctx.restart_log()  # pick up a Client.txt that has appeared since start-up
 
     def _hotkey_changed(self, key: str, seq: str):

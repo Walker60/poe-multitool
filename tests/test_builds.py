@@ -422,3 +422,85 @@ def test_pob_build_survives_the_store(tmp_path):
     from multitool.tools.builds.store import normalize_build
     b = pob.parse_code(_pob_code(POB_XML))
     assert normalize_build(json.loads(json.dumps(b))) == json.loads(json.dumps(b))
+
+
+def test_refused_build_linked_by_id_is_not_sent_to_the_browser(monkeypatch):
+    import urllib.error
+
+    def refuse(*_a, **_k):
+        raise urllib.error.HTTPError("u", 403, "Forbidden", {}, None)
+
+    monkeypatch.setattr(mobalytics.urllib.request, "urlopen", refuse)
+    with pytest.raises(mobalytics.BuildError, match="try again") as e:
+        mobalytics.load(BY_ID_URL)
+    assert not isinstance(e.value, mobalytics.Refused)     # the page fallbacks can't find it
+
+
+def test_browser_blocks_local_files():
+    from multitool.tools.builds import browser
+    assert browser.allowed("blob", "") and browser.allowed("about", "")
+    assert not browser.allowed("file", "") and not browser.allowed("ftp", "example.com")
+
+
+def test_pob_slug_follows_the_build_not_the_code_text():
+    import base64
+    import zlib
+    from multitool.tools.builds import pob
+    raw = zlib.compress(POB_XML.encode())
+    codes = [base64.urlsafe_b64encode(raw).decode(), base64.urlsafe_b64encode(raw).decode().rstrip("="),
+             base64.b64encode(raw).decode()]
+    assert len({pob.parse_code(c)["slug"] for c in codes}) == 1
+    assert pob.parse_code(_pob_code(POB_XML.replace("Act 1", "Act 2")))["slug"] != pob.parse_code(codes[0])["slug"]
+
+
+def test_pob_unique_rolls_are_resolved():
+    from multitool.tools.builds import pob
+    text = ("Rarity: UNIQUE\nGoldrim\nFeathered Tiara\nImplicits: 0\n"
+            "{range:0.5}+(80-100) to all Attributes\n{range:1}(10-20)% increased Rarity of Items found\n"
+            "+(30-40) to maximum Life\n")
+    assert pob._item(text)["mods"] == ["+90 to all Attributes", "20% increased Rarity of Items found",
+                                       "+35 to maximum Life"]
+
+
+def test_pob_update_replaces_the_saved_build(tmp_path, monkeypatch, qapp):
+    monkeypatch.setenv("MULTITOOL_HOME", str(tmp_path))
+    from PySide6.QtGui import QGuiApplication
+    from multitool.app import AppContext
+    from multitool.core.settings import Settings
+    from multitool.tools.builds import pob
+    from multitool.tools.builds.tool import BuildsTool
+    ctx = AppContext.__new__(AppContext)
+    ctx.settings = Settings()
+    tool = BuildsTool(ctx)
+    tool.pool.start = lambda job: job.run()          # run jobs inline
+    tool.signals.done.disconnect()
+    tool.signals.done.connect(tool._on_done)
+    old = pob.parse_code(_pob_code(POB_XML))
+    tool.store.add(old)
+    QGuiApplication.clipboard().setText(_pob_code(POB_XML.replace("Act 1", "Leveling")))
+    tool.reload_build(old["slug"])
+    qapp.processEvents()
+    assert [b["slug"] for b in tool.store.builds] == [old["slug"]]
+    assert tool.store.builds[0]["variants"][0]["title"] == "Leveling"
+
+
+def test_failed_icon_is_retried_later(tmp_path, monkeypatch, qapp):
+    monkeypatch.setenv("MULTITOOL_HOME", str(tmp_path))
+    from multitool.tools.builds import icons
+    cache = icons.IconCache()
+    started = []
+    cache.pool.start = started.append
+    url = "https://cdn.mobalytics.gg/x.png"
+    cache.get(url)
+    cache._on_fetched(url, False)
+    assert cache.get(url) is None and len(started) == 1      # not straight away
+    cache._failed[url] -= icons.RETRY_AFTER_S + 1
+    cache.get(url)
+    assert len(started) == 2
+
+
+def test_store_save_failure_keeps_the_build(tmp_path, build):
+    from multitool.tools.builds.store import BuildStore
+    store = BuildStore(tmp_path / "missing" / "builds.json")      # folder doesn't exist
+    store.add(build)
+    assert store.get(build["slug"]) and "Couldn't save" in store.save_error

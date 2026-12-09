@@ -283,6 +283,7 @@ def test_settings_unreadable_file_is_backed_up(tmp_path):
     f.write_text("{not json", encoding="utf-8")
     s = Settings(f)
     s.set("game", "poe1")
+    s.flush()
     assert (tmp_path / "settings.json.bad").read_text(encoding="utf-8") == "{not json"
     assert json.loads(f.read_text(encoding="utf-8"))["game"] == "poe1"
 
@@ -297,6 +298,7 @@ def test_settings_save_failure_still_emits(tmp_path, monkeypatch):
         raise PermissionError("locked")
     monkeypatch.setattr(Path, "replace", locked)
     s.set("game", "poe1")
+    assert not s.flush()
     assert seen == ["game"] and s.get("game") == "poe1" and "locked" in s.save_error
 
 
@@ -365,3 +367,101 @@ def test_shifted_digit_maps_to_digit_key():
 def test_unknown_game_has_no_log_candidates():
     from multitool.core import paths
     assert paths.candidate_log_paths("poe3") == []
+
+
+def test_log_replaced_by_a_smaller_file_is_backfilled_not_streamed(tmp_path, watcher):
+    w, events = watcher
+    log = tmp_path / "Client.txt"
+    log.write_text("".join(SCENE.format(z) for z in ("Clearfell", "Grelwood", "Red Vale", "Grim Tangle")))
+    w.start(str(log))
+    log.write_text("".join(SCENE.format(z) for z in ("Ogham Farmlands", "Ogham Village")))  # new, smaller
+    w.poll()
+    assert events[-1] == ("Ogham Village", True) and ("Ogham Farmlands", False) not in events
+
+
+def test_settings_batches_saves(tmp_path, monkeypatch):
+    from multitool.core.settings import Settings
+    s = Settings(tmp_path / "settings.json")
+    writes = []
+    real = Path.write_text
+    monkeypatch.setattr(Path, "write_text", lambda self, *a, **k: writes.append(1) or real(self, *a, **k))
+    for v in range(30, 60):             # an opacity slider drag
+        s.set("campaign.opacity", v / 100)
+    assert writes == []
+    s.flush()
+    assert len(writes) == 1
+    assert json.loads((tmp_path / "settings.json").read_text(encoding="utf-8"))["campaign"]["opacity"] == 0.59
+
+
+def test_settings_locked_file_is_not_replaced_by_defaults(tmp_path, monkeypatch):
+    from multitool.core import settings as settings_mod
+    f = tmp_path / "settings.json"
+    f.write_text(json.dumps({"game": "poe1"}), encoding="utf-8")
+    real = Path.read_text
+
+    def locked(self, *a, **k):
+        if self == f:
+            raise PermissionError("in use")
+        return real(self, *a, **k)
+    monkeypatch.setattr(Path, "read_text", locked)
+    monkeypatch.setattr(settings_mod, "READ_RETRY_S", 0)
+    s = settings_mod.Settings(f)
+    s.set("game", "poe2")
+    assert not s.flush() and "Couldn't read" in s.save_error
+    monkeypatch.setattr(Path, "read_text", real)
+    assert json.loads(f.read_text(encoding="utf-8")) == {"game": "poe1"}
+    assert not list(tmp_path.glob("*.bad"))         # a locked file isn't corrupt
+
+
+def test_settings_briefly_locked_file_is_read_on_retry(tmp_path, monkeypatch):
+    from multitool.core import settings as settings_mod
+    f = tmp_path / "settings.json"
+    f.write_text(json.dumps({"game": "poe1"}), encoding="utf-8")
+    real, fails = Path.read_text, [1]
+
+    def flaky(self, *a, **k):
+        if self == f and fails:
+            fails.pop()
+            raise PermissionError("in use")
+        return real(self, *a, **k)
+    monkeypatch.setattr(Path, "read_text", flaky)
+    monkeypatch.setattr(settings_mod, "READ_RETRY_S", 0)
+    assert settings_mod.Settings(f).get("game") == "poe1"
+
+
+def test_backup_name_is_never_reused(tmp_path):
+    from multitool.core.paths import backup_name
+    f = tmp_path / "settings.json"
+    first = backup_name(f, ".bad")
+    assert first.name == "settings.json.bad"
+    first.write_text("x")
+    second = backup_name(f, ".bad")
+    assert second != first and second.name.endswith(".bad")
+    second.write_text("y")
+    assert backup_name(f, ".bad") not in (first, second)
+
+
+def test_hand_edited_geometry_falls_back_to_the_default(tmp_path):
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    from multitool.core.settings import Settings
+    from multitool.ui.overlay import OverlayWindow
+    s = Settings(tmp_path / "settings.json")
+    s.set("compare.geometry", [10.5, "20", 300, 400])
+    w = OverlayWindow(s, "compare", "x", min_size=(100, 100), default_geometry=("left", 5, 6, 200, 210),
+                      default_opacity=1.0, style="")
+    w.finish_setup()                    # no TypeError
+    assert (w.width(), w.height()) == (200, 210)
+
+
+def test_clear_menu_deletes_submenus():
+    from PySide6.QtCore import QCoreApplication, QEvent
+    from PySide6.QtWidgets import QApplication, QMenu
+    QApplication.instance() or QApplication([])
+    from multitool.ui.overlay import clear_menu
+    m = QMenu()
+    for _ in range(5):
+        clear_menu(m)
+        m.addMenu("Sub").addAction("a")
+    QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+    assert len(m.findChildren(QMenu)) == 1

@@ -37,10 +37,14 @@ _SLOT_LABEL = dict(SLOTS)
 _STAT_KEYS = ("Armour", "Evasion", "Energy Shield", "Spirit", "Ward")
 _COLOUR_RE = re.compile(r"\^(?:x[0-9A-Fa-f]{6}|[0-9])")
 _TAG_RE = re.compile(r"^\{([^}]*)\}")
+# A unique's roll range, "+(80-100) to all Attributes"; PoB keeps the roll in a {range:0.5} tag.
+_ROLL_RE = re.compile(r"\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)")
+_DEFAULT_ROLL = 0.5             # PoB's default when an item has no range tag
 
 
-def _decode(text: str) -> str | None:
-    """A PoB code -> its XML, or None if the text isn't one."""
+def _decode(text: str, limit: int = _MAX_XML) -> str | None:
+    """A PoB code -> its XML, or None if the text isn't one. With a small `limit` only the
+    start of the XML is decompressed (enough to recognise a code)."""
     code = re.sub(r"\s+", "", text or "")
     if len(code) < _MIN_CODE_LEN or not _CODE_RE.match(code):
         return None
@@ -48,8 +52,8 @@ def _decode(text: str) -> str | None:
     try:
         raw = base64.b64decode(code + "=" * (-len(code) % 4), validate=True)
         d = zlib.decompressobj()
-        xml = d.decompress(raw, _MAX_XML)
-        if d.unconsumed_tail:
+        xml = d.decompress(raw, limit)
+        if d.unconsumed_tail and limit == _MAX_XML:
             return None
         return xml.decode("utf-8", errors="replace")
     except (binascii.Error, ValueError, zlib.error):
@@ -57,8 +61,19 @@ def _decode(text: str) -> str | None:
 
 
 def looks_like_code(text: str) -> bool:
-    xml = _decode(text)
+    """Cheap enough for the GUI thread: only the first kilobyte is decompressed."""
+    xml = _decode(text, limit=1024)
     return xml is not None and "<PathOfBuilding" in xml[:500]
+
+
+def _resolve_rolls(line: str, roll: float) -> str:
+    """'+(80-100) to all Attributes' with roll 0.5 -> '+90 to all Attributes'."""
+    def pick(m):
+        lo, hi = float(m.group(1)), float(m.group(2))
+        decimals = max(len(g.partition(".")[2]) for g in m.groups())
+        v = round(lo + (hi - lo) * roll, decimals)
+        return f"{v:.{decimals}f}" if decimals else str(int(v))
+    return _ROLL_RE.sub(pick, line)
 
 
 def parse_code(text: str) -> dict:
@@ -75,7 +90,11 @@ def parse_code(text: str) -> dict:
         raise BuildError("That's a Path of Exile 1 build. Only Path of Building for PoE2 codes are supported.")
     if root.tag != "PathOfBuilding2":
         raise BuildError("That code doesn't hold a Path of Building build.")
-    return parse_xml(root, re.sub(r"\s+", "", text))
+    build = parse_xml(root, re.sub(r"\s+", "", text))
+    # The id comes from the build itself, not the code's text: the same build copied with the
+    # other base64 alphabet or padding is the same saved build.
+    build["slug"] = "pob-" + hashlib.sha1(xml.encode("utf-8")).hexdigest()[:12]
+    return build
 
 
 # ----- parsing -----
@@ -119,6 +138,12 @@ def _item(text: str) -> dict:
         variants = next((t.split(":", 1)[1] for t in tags if t.startswith("variant:")), None)
         if variants is not None and selected and selected not in variants.split(","):
             continue        # a mod of another version of this unique
+        roll = next((t.split(":", 1)[1] for t in tags if t.startswith("range:")), "")
+        try:
+            roll = min(1.0, max(0.0, float(roll)))
+        except ValueError:
+            roll = _DEFAULT_ROLL
+        ln = _resolve_rolls(ln, roll)
         if ln:
             mods.append(ln)
     return {"name": name, "unique": rarity in ("UNIQUE", "RELIC"), "mods": mods, "stats": stats,

@@ -250,3 +250,51 @@ def test_ago():
     assert ago("2024-12-01T10:00:00", now) == "3 hours ago"      # no zone: taken as UTC
     assert ago("2024-11-30T13:00:00Z", now) == "1 day ago"
     assert ago("garbage", now) == "" and ago(None, now) == ""
+
+
+def test_price_check_copier_releases_our_hotkeys(monkeypatch):
+    # Compare's default hotkey is Ctrl+Alt+C, the keystroke that copies the item: unless our
+    # hotkeys are released while it is sent, Windows hands it to us instead of the game.
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    from multitool.core import itemcopy, sendkeys
+    calls = []
+
+    class Hotkeys:
+        suspended = False
+
+        def suspend(self):
+            calls.append("suspend")
+
+        def resume(self):
+            calls.append("resume")
+
+    monkeypatch.setattr(sendkeys, "release_modifiers", lambda: None)
+    monkeypatch.setattr(sendkeys, "ctrl_alt_chord", lambda k: calls.append("send " + k) or True)
+    copier = itemcopy.ItemCopier(Hotkeys())
+    copier.copy(lambda _t: None, lambda _e: None)
+    assert calls == ["suspend", "send C"]
+
+
+def test_price_check_tool_passes_the_hotkeys_to_its_copier(tmp_path, monkeypatch):
+    monkeypatch.setenv("MULTITOOL_HOME", str(tmp_path))
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    from multitool.app import AppContext
+    from multitool.core.settings import Settings
+    from multitool.tools.economy.tool import EconomyTool
+    ctx = AppContext.__new__(AppContext)
+    ctx.settings, ctx.hotkeys = Settings(), object()
+    tool = EconomyTool(ctx)
+    assert tool.copier._hotkeys is ctx.hotkeys
+    tool.shutdown()
+
+
+def test_empty_stats_download_is_rejected():
+    payload = {"stats": {"result": []}, "items": _fixture("items.json"), "leagues": ["Standard"]}
+    with pytest.raises(net.TradeError):
+        tradedata.check_payload(payload)
+
+
+def test_flasks_use_global_stats():
+    assert {"Life Flasks", "Mana Flasks"} <= tradedata.GLOBAL_CLASSES

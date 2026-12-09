@@ -102,10 +102,11 @@ class EconomyTool(Tool):
         self.signals.currency_done.connect(self._on_currency_done)
         self.ninja = Ninja()
         self._price_gen = 0
+        self._currency_league = ""                 # the league of the running currency lookup
         self.overlay = EconomyOverlay(self)
         self._pending_text = ""
         self._downloading = False
-        self.copier = ItemCopier()
+        self.copier = ItemCopier(ctx.hotkeys)
         self._page: QWidget | None = None
         self._header: QWidget | None = None
         self._status_text = ""
@@ -210,7 +211,7 @@ class EconomyTool(Tool):
         self.overlay.on_result(gen, result, error)
 
     def _lookup_currency(self, gen: int, item):
-        league = self.league()
+        league = self._currency_league = self.league()
 
         def work():
             quote = self.ninja.lookup(league, item.name or item.base, item.item_class,
@@ -226,6 +227,9 @@ class EconomyTool(Tool):
     def _on_currency_done(self, gen: int, item, quote, icon, error: str):
         if gen != self._price_gen:
             return                                # a newer item was checked meanwhile
+        if self._currency_league != self.league():
+            self.price_item(item)                 # the league changed while we looked: look again
+            return
         if quote is not None:
             self.overlay.show_currency(item, quote, icon)
         elif error and self.data.ready and not item.mods and item.rarity == "Currency":

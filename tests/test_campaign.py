@@ -114,3 +114,22 @@ def test_malformed_user_guide_falls_back_to_bundled(tmp_path, content):
     p.write_text(content, encoding="utf-8")
     g = guide_mod.load("poe2")
     assert g is not None and len(g.sections) > 50
+
+
+def test_layout_menu_checkmark_and_setting_agree(tmp_path, monkeypatch):
+    monkeypatch.setenv("MULTITOOL_HOME", str(tmp_path))
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    from multitool.core.settings import Settings
+    from multitool.tools.campaign.layout import LayoutOverlay
+
+    class Tool:
+        settings = Settings(tmp_path / "settings.json")
+    ov = LayoutOverlay(Tool())
+    action = ov._actions["show_tips"]
+    assert action.isChecked()
+    ov.settings.set("layout.show_tips", False, save=False)      # changed elsewhere: the menu is stale
+    action.trigger()                                            # the user unticks it
+    assert not action.isChecked() and ov.settings.get("layout.show_tips") is False
+    action.trigger()
+    assert action.isChecked() and ov.settings.get("layout.show_tips") is True

@@ -146,20 +146,18 @@ class LogWatcher(QObject):
         except OSError:
             self._mark_missing()
             return
+        if (self._missing and self._pos == 0) or size < self._pos:
+            # First sight of the file, or it was truncated / replaced: replay its end as backfill
+            # instead of streaming the whole, possibly huge, log as live events.
+            self._buf, self._area = b"", None
+            try:
+                self._backfill()
+            except OSError:
+                self._mark_missing()
+            return
         if self._missing:
-            if self._pos == 0 or self._pos > size:
-                # First sight of the file (or it was replaced): replay its end as backfill
-                # instead of streaming the whole, possibly huge, log as live events.
-                self._buf, self._area = b"", None
-                try:
-                    self._backfill()
-                except OSError:
-                    pass
-                return
             self._missing = False
             self._set_status(f"Watching {self.path}")
-        if size < self._pos:  # truncated / replaced
-            self._pos, self._buf = 0, b""
         if size == self._pos:
             return
         try:

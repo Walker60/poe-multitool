@@ -3,9 +3,10 @@ from __future__ import annotations
 
 import copy
 import json
+import time
 from typing import Any
 
-from PySide6.QtCore import QObject, Signal
+from PySide6.QtCore import QObject, QTimer, Signal
 
 from . import paths
 
@@ -93,6 +94,11 @@ def _merge(base: dict, over: dict) -> dict:
     return out
 
 
+READ_TRIES = 5                  # a settings file briefly locked by antivirus / a sync tool
+READ_RETRY_S = 0.1
+SAVE_DELAY_MS = 300             # set() calls this close together are written once
+
+
 class Settings(QObject):
     changed = Signal(str)  # dotted key that changed, e.g. "hotkeys.campaign_toggle"
 
@@ -100,13 +106,11 @@ class Settings(QObject):
         super().__init__()
         self.path = path or (paths.app_data_dir() / "settings.json")
         self.save_error = ""            # last failed save, for display; "" when fine
-        data = {}
-        try:
-            data = json.loads(self.path.read_text(encoding="utf-8"))
-        except FileNotFoundError:
-            pass
-        except (OSError, ValueError):
-            self._back_up_unreadable()
+        self._read_only = False         # the file exists but couldn't be read: never overwrite it
+        self._dirty = False             # a change waits for the save timer
+        self._save_timer = QTimer(self, singleShot=True, interval=SAVE_DELAY_MS)
+        self._save_timer.timeout.connect(self.save)
+        data = self._read()
         if not isinstance(data, dict):
             self._back_up_unreadable()
             data = {}
@@ -117,10 +121,31 @@ class Settings(QObject):
         if self.data.get("game") not in paths.GAMES:
             self.data["game"] = DEFAULTS["game"]
 
+    def _read(self):
+        """The file's JSON; {} when there is no file; None when it isn't valid JSON. A file that
+        stays unreadable (locked) gives {} and turns saving off, so the defaults we run on
+        can't replace the user's settings."""
+        for attempt in range(READ_TRIES):
+            try:
+                text = self.path.read_text(encoding="utf-8")
+                break
+            except FileNotFoundError:
+                return {}
+            except OSError as e:
+                if attempt == READ_TRIES - 1:
+                    self._read_only = True
+                    self.save_error = f"Couldn't read settings ({e}); changes won't be saved."
+                    return {}
+                time.sleep(READ_RETRY_S)
+        try:
+            return json.loads(text)
+        except ValueError:
+            return None
+
     def _back_up_unreadable(self) -> None:
         """Keep a copy of a settings file we couldn't use, before the next save replaces it."""
         try:
-            self.path.replace(self.path.with_suffix(".json.bad"))
+            self.path.replace(paths.backup_name(self.path, ".bad"))
         except OSError:
             pass
 
@@ -144,18 +169,28 @@ class Settings(QObject):
             return
         node[parts[-1]] = copy.deepcopy(value)
         if save:
-            self.save()
+            self._dirty = True
+            self._save_timer.start()    # a slider drag or a burst of log events: one write
         self.changed.emit(key)
+
+    def flush(self) -> bool:
+        """Write now if a save is pending (call before quitting)."""
+        return self.save() if self._dirty else not self.save_error
 
     def save(self) -> bool:
         """Write the settings file. A failure (file locked by antivirus or a sync tool) keeps the
         change in memory, records it in save_error and is retried by the next save."""
+        self._save_timer.stop()
+        self._dirty = False
+        if self._read_only:
+            return False
         tmp = self.path.with_suffix(".tmp")
         try:
             tmp.write_text(json.dumps(self.data, indent=2), encoding="utf-8")
             tmp.replace(self.path)
         except OSError as e:
             self.save_error = f"Couldn't save settings: {e}"
+            self._dirty = True          # flush() at quit tries again
             return False
         self.save_error = ""
         return True

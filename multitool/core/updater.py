@@ -127,6 +127,10 @@ def parse_version(text: str) -> tuple[int, ...]:
     return tuple(int(x) for x in m.group(1).split(".")) if m else ()
 
 
+def _padded(v: tuple[int, ...], n: int) -> tuple[int, ...]:
+    return v + (0,) * (n - len(v))
+
+
 def _fetch_json(url: str) -> dict:
     req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json",
                                                "User-Agent": "app-updater"})
@@ -154,7 +158,8 @@ def check_release() -> UpdateInfo:
     data = _fetch_json(RELEASES_API)
     tag = str(data.get("tag_name", ""))
     latest, current = parse_version(tag), parse_version(version.__version__)
-    if not latest or latest <= current:
+    n = max(len(latest), len(current))
+    if not latest or _padded(latest, n) <= _padded(current, n):      # "0.2" is "0.2.0"
         return UpdateInfo()
     assets = {a.get("name"): a.get("browser_download_url", "") for a in data.get("assets", [])}
     if not assets.get(EXE_ASSET):
@@ -267,6 +272,7 @@ class Updater(QObject):
     up_to_date = Signal()
     applied = Signal()
     apply_failed = Signal(str)
+    busy = Signal()                 # a check was skipped: another check or the update is running
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -282,10 +288,12 @@ class Updater(QObject):
             QTimer.singleShot(first_delay_ms, self.check_now)
             self._timer.start(CHECK_INTERVAL_MS)
 
-    def _run(self, fn, ok, fail, wait: bool):
+    def _run(self, fn, ok, fail, wait: bool, busy=None):
         def work():
-            # A check skips if git is busy; an apply waits for a running check to finish.
+            # A check skips if one is already running (busy() says so); an apply waits for it.
             if not self._lock.acquire(blocking=wait):
+                if busy is not None:
+                    busy()
                 return
             try:
                 result = fn()
@@ -304,7 +312,7 @@ class Updater(QObject):
         def found(info):
             self._info = info
             self.available.emit(info) if info.behind else self.up_to_date.emit()
-        self._run(check, found, self.check_failed.emit, wait=False)
+        self._run(check, found, self.check_failed.emit, wait=False, busy=self.busy.emit)
 
     def apply_update(self):
         self._run(lambda: apply(self._info), lambda _: self.applied.emit(),

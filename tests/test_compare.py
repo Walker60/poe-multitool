@@ -182,3 +182,106 @@ def test_item_from_build_compares_by_slot():
     assert item_from_build({"slot": "mainHand", "name": "Staff"}).slot[0] == "weapon"
     assert item_from_build({"slot": "flask1", "name": "Greater Mana Flask"}).item_class == "Mana Flasks"
     assert item_from_build({"slot": "nope", "name": "x"}) is None
+
+
+def test_build_weapon_keeps_its_local_mods_and_unknown_dps():
+    from multitool.tools.compare.stats import item_from_build
+    # A build's weapon has no damage lines, so its local damage mods can't be folded into them.
+    gear = {"slot": "mainHand", "name": "Doom Hammer · Temple Maul",
+            "mods": ["150% increased Physical Damage", "Adds 20 to 40 Fire Damage"]}
+    old = item_from_build(gear)
+    assert old.mods["#% increased Physical Damage"] == [150]
+    assert old.mods["Adds # to # Fire Damage"] == [20, 40]
+    c = compare(read_item(MACE_NEW), old)
+    total = next(r for r in c.dps if r.label == "Total DPS")
+    assert total.old == "" and total.change == ""          # unknown, not "0 → 112"
+    assert any("Physical Damage" in r.label and r.delta < 0 for r in c.mods)
+    # a real copied weapon still folds them into its damage lines
+    assert "#% increased Physical Damage" not in read_item(MACE_OLD).mods
+
+
+def test_build_armour_without_stats_compares_mods_not_zero_properties():
+    from multitool.tools.compare.stats import item_from_build
+    old = item_from_build({"slot": "body", "name": "Shroud · Vaal Regalia",
+                           "mods": ["50% increased Energy Shield"]})
+    assert old.mods["#% increased Energy Shield"] == [50]
+    new = read_item("Item Class: Body Armours\nRarity: Rare\nX\nVaal Regalia\n--------\n"
+                    "Energy Shield: 200 (augmented)\n--------\nItem Level: 80\n--------\n"
+                    "+50 to maximum Life\n")
+    props = compare(new, old).properties
+    assert props and all(r.old == "" for r in props)
+
+
+FLASK = """Item Class: Life Flasks
+Rarity: Magic
+Concentrated Ultimate Life Flask of the Medic
+--------
+Quality: +20% (augmented)
+Recovers 1200 (augmented) Life over 3.00 Seconds
+Consumes 10 of 75 Charges on use
+Currently has 75 Charges
+--------
+Requires: Level 50
+--------
+Item Level: 80
+--------
+25% increased Amount Recovered
+--------
+Right click to drink. Can only hold charges while in belt.
+"""
+
+CHARM = """Item Class: Charms
+Rarity: Magic
+Thawing Charm
+--------
+Lasts 3.00 (augmented) Seconds
+Consumes 40 of 80 Charges on use
+Currently has 80 Charges
+--------
+Item Level: 60
+--------
++12 to maximum Life
+"""
+
+
+def test_flask_and_charm_properties_are_not_mods():
+    assert list(read_item(FLASK).mods) == ["#% increased Amount Recovered"]
+    assert list(read_item(CHARM).mods) == ["# to maximum Life"]
+
+
+@pytest.fixture(scope="module")
+def qapp():
+    from PySide6.QtWidgets import QApplication
+    return QApplication.instance() or QApplication([])
+
+
+class _OverlayTool:
+    """Just what CompareOverlay asks of its tool."""
+
+    def __init__(self, tmp_path):
+        from multitool.core.settings import Settings
+        self.store = GearStore(tmp_path / "gear.json")
+        self.settings = Settings(tmp_path / "settings.json")
+
+    def character(self):
+        return "Hero"
+
+    def build_items(self, _slot):
+        return []
+
+    def usage_text(self):
+        return ""
+
+    def equip_hotkey(self):
+        return "Ctrl+Alt+E"
+
+
+def test_failed_copy_keeps_the_last_item_in_recent(qapp, tmp_path):
+    from multitool.tools.compare.overlay import CompareOverlay
+    ov = CompareOverlay(_OverlayTool(tmp_path))
+    ov.present()
+    ov.show_item(read_item(MACE_OLD))
+    ov.show_message("No item copied.", error=True)
+    ov.show_item(read_item(MACE_NEW))
+    assert [r.name for r in ov.recent] == ["Brood Mallet"]
+    ov.hide()
