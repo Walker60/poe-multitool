@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Callable
 
-from PySide6.QtCore import QItemSelectionModel, Qt, QTimer
+from PySide6.QtCore import QEvent, QItemSelectionModel, Qt, QTimer
 from PySide6.QtGui import QFont, QGuiApplication
 from PySide6.QtWidgets import (QAbstractItemView, QHBoxLayout, QHeaderView, QInputDialog, QLabel,
                                QMessageBox, QPushButton, QSplitter, QTableWidget, QTableWidgetItem,
@@ -329,6 +329,12 @@ class PresetsPage(QWidget):
         self.panels.addWidget(self._build_presets())
         self.panels.setSizes([280, 360, 360])
         lay.addWidget(self.panels, 1)
+        # keep the three columns' content level: every title takes the tallest title's height
+        self._titles = [self.chars_title, self.group_title, self.presets_title]
+        self._syncing = False
+        for t in self._titles:
+            t.setAlignment(Qt.AlignTop | Qt.AlignLeft)
+            t.installEventFilter(self)
         # each panel drags into the one on its left
         self.group_tree.source, self.group_tree.source_keys = self.table, self._selected_presets
         self.chars.source, self.chars.source_keys = self.group_tree, self.group_tree.selected_parents
@@ -340,6 +346,24 @@ class PresetsPage(QWidget):
                 self.chars.expanded.add(characters.current())
         self.refresh()
 
+    def eventFilter(self, obj, event):
+        if event.type() == QEvent.Resize and obj in getattr(self, "_titles", ()):
+            self._sync_titles()
+        return super().eventFilter(obj, event)
+
+    def _sync_titles(self):
+        if self._syncing:
+            return
+        self._syncing = True
+        try:
+            for t in self._titles:
+                t.setMinimumHeight(0)
+            h = max(t.heightForWidth(t.width()) for t in self._titles)
+            for t in self._titles:
+                t.setMinimumHeight(h)
+        finally:
+            self._syncing = False
+
     # ================================================================ building
     def _build_characters(self) -> QWidget:
         self.chars = _DropTree(["Character / group", ""], self._chars_drop,
@@ -349,9 +373,10 @@ class PresetsPage(QWidget):
                                       "overlays (the groups are kept)", self._char_remove),))
         self.char_remove_button = b[0]
         self.chars.itemSelectionChanged.connect(self._update_buttons)
-        return _pane(QLabel("<b>Characters</b> — drag groups here from the middle, in the order "
-                            "the overlay shows them. Add or rename characters in the Characters "
-                            "tool."), self.chars, row)
+        self.chars_title = QLabel("<b>Characters</b> — drag groups here from the middle, in the "
+                                  "order the overlay shows them. Add or rename characters in the "
+                                  "Characters tool.")
+        return _pane(self.chars_title, self.chars, row)
 
     def _build_groups(self) -> QWidget:
         self.group_tree = _DropTree(["Group / regex", "Regex"], self._groups_drop)
@@ -372,8 +397,9 @@ class PresetsPage(QWidget):
                 if self.table.item(r, 0)]
 
     def _build_presets(self) -> QWidget:
-        title = QLabel("<b>Saved Regex</b> — drag onto a group, or drag to reorder. Ctrl- or "
-                       "Shift-click to pick several. Double-click a name or regex to edit it.")
+        self.presets_title = title = QLabel(
+            "<b>Saved Regex</b> — drag onto a group, or drag to reorder. Ctrl- or "
+            "Shift-click to pick several. Double-click a name or regex to edit it.")
         self.table = _RowDragTable(3, self._preset_dropped)
         self.table.setHorizontalHeaderLabels(["Name", "Regex", "Chars"])
         hh = self.table.horizontalHeader()
@@ -443,6 +469,8 @@ class PresetsPage(QWidget):
             f"<b>Groups</b> — drag saved regexes here from the right, and drag a group onto a "
             f"character. The number before a regex is its key in game: {mod}+number "
             f"(the 10th is {mod}+0).")
+        if getattr(self, "_titles", None):
+            self._sync_titles()
         parents = []
         for g in self.store.groups:
             entries = self.store.entries(g["id"])
