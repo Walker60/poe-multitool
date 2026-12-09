@@ -93,3 +93,12 @@ def test_tolerates_a_corrupt_section(settings, qapp):
     s = CharacterStore.__new__(CharacterStore)
     s.settings = settings
     assert s.current() == "" and s.level("Bad") == 0 and s.level("Hero") == 0
+
+
+def test_set_class_and_clear(settings, qapp):
+    s = CharacterStore(settings)
+    s.add("Hero", 10, "Witch")
+    s.set_class("Hero", "Infernalist")
+    assert s.char_class("Hero") == "Infernalist" and s.level("Hero") == 10
+    s.set_class("Hero", "")
+    assert s.char_class("Hero") == ""

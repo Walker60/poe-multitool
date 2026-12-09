@@ -4,7 +4,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QActionGroup
 from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel,
-                               QLineEdit, QPushButton, QSpinBox, QWidget)
+                               QLineEdit, QSpinBox, QWidget)
 
 from multitool.core.characters import MAX_LEVEL, CharacterStore
 
@@ -59,7 +59,7 @@ def add_character_menu(menu, store: CharacterStore, parent: QWidget | None = Non
 
 
 class CharacterPicker(QWidget):
-    """Combo box of the profiles with a New button; sits in the main window's header."""
+    """Combo box of the profiles; sits in the main window's header."""
 
     def __init__(self, store: CharacterStore, parent: QWidget | None = None):
         super().__init__(parent)
@@ -71,9 +71,6 @@ class CharacterPicker(QWidget):
         self.combo.setMinimumWidth(190)
         self.combo.activated.connect(self._picked)
         lay.addWidget(self.combo)
-        new = QPushButton("New…")
-        new.clicked.connect(lambda: ask_new_character(self.window(), store))
-        lay.addWidget(new)
         store.changed.connect(self.refresh)
         self.refresh()
 
