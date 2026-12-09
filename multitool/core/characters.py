@@ -88,6 +88,13 @@ class CharacterStore(QObject):
             sec["profiles"][name] = {**self._profile(name), "level": max(0, min(MAX_LEVEL, level))}
             self._write(sec)
 
+    def set_class(self, name: str, cls: str) -> None:
+        """Set an existing profile's class exactly ("" clears it)."""
+        sec = self._section()
+        if name in sec["profiles"]:
+            sec["profiles"][name] = {**self._profile(name), "class": cls}
+            self._write(sec)
+
     def set_current(self, name: str) -> None:
         """Make `name` current, creating its profile if it doesn't exist yet."""
         name = (name or "").strip()
