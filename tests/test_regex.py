@@ -461,7 +461,7 @@ def test_presets_page_sections(tmp_path, qapp, monkeypatch):
     page = PresetsPage(s, lambda: "Shift")
     page.show()
     QTest.qWait(20)
-    assert "&lt;b&gt;a&amp;b" in page.group_title.text()
+    assert page.group_tree.topLevelItem(0).text(0) == "<b>a&b"  # plain text, not HTML
     page._add_preset()
     QTest.qWait(20)  # the store's deferred refresh must not close the editor
     assert page.table.state() == QAbstractItemView.EditingState
@@ -472,23 +472,147 @@ def test_presets_page_sections(tmp_path, qapp, monkeypatch):
     monkeypatch.setattr(QInputDialog, "getText", lambda *a, **k: ("Juicy", True))
     page._add_clipboard()
     assert [p["regex"] for p in s.presets] == ["", '"m rar"']
-    # groups -> presets and characters -> groups through the add menus
-    from PySide6.QtWidgets import QMenu
-    menu = QMenu()
-    page._group_add_menu(menu)
-    assert [a.text() for a in menu.actions()] == ["New regex", "Juicy"]
-    menu.actions()[1].trigger()
+    assert page.table.columnCount() == 3  # no "In groups" column
+    # drag a preset from the right-hand list onto the group
+    from PySide6.QtCore import QMimeData, QPointF, Qt
+    from PySide6.QtGui import QDropEvent
+
+    def drop(view, source, item):
+        class Drop(QDropEvent):
+            def source(self):
+                return source
+        pos = QPointF(view.visualItemRect(item).center())
+        view.dropEvent(Drop(pos, Qt.CopyAction | Qt.MoveAction, QMimeData(), Qt.LeftButton,
+                            Qt.NoModifier))
+        QTest.qWait(20)
+
+    # drag preset rows from the right-hand panel onto the group in the middle
+    page.table.selectRow(1)
+    drop(page.group_tree, page.table, page.group_tree.topLevelItem(0))
     assert [p["name"] for p in s.entries(g["id"])] == ["Juicy"]
+    top = page.group_tree.topLevelItem(0)
+    assert top.isExpanded() and top.childCount() == 1 and top.child(0).text(0) == "1   Juicy"
+    page.table.selectRow(0)
+    drop(page.group_tree, page.table, page.group_tree.topLevelItem(0))
+    assert [p["name"] for p in s.entries(g["id"])] == ["Juicy", "New regex"]
+    # a preset dragged from a group can't go onto a character
+    page.group_tree.setCurrentItem(page.group_tree.topLevelItem(0).child(0))
+    drop(page.chars, page.group_tree, page.chars.topLevelItem(0))
+    assert s.overlay_groups("default") == []
+    page.group_tree.setCurrentItem(page.group_tree.topLevelItem(0).child(1))
+    page._group_remove()  # a preset selected: removed from the group only
+    assert [p["name"] for p in s.entries(g["id"])] == ["Juicy"] and len(s.presets) == 2
+    # dragging rows in the preset table reorders the library
+    page.table.selectRow(1)
+    page._preset_dropped(0)
+    assert [p["name"] for p in s.presets] == ["Juicy", "New regex"]
+    # characters: drag a group from the middle panel onto a character
     QTest.qWait(20)
-    assert page.group_table.rowCount() == 1 and page.table.item(1, 3).text() == "<b>a&b"
-    assert page.chars.item(0).data(0x0100) == "default"  # no profiles yet
-    menu = QMenu()
-    page._char_add_menu(menu)
-    menu.actions()[0].trigger()
+    assert page.chars.topLevelItem(0).data(0, Qt.UserRole) == "default"  # no profiles yet
+    page.group_tree.setCurrentItem(page.group_tree.topLevelItem(0))
+    drop(page.chars, page.group_tree, page.chars.topLevelItem(0))
+    assert page.chars.topLevelItem(0).isExpanded()
     assert [x["id"] for x in s.overlay_groups("default")] == [g["id"]]
-    QTest.qWait(20)
-    assert page.char_groups.count() == 1
+    assert page.chars.topLevelItem(0).childCount() == 1
+    page.chars.setCurrentItem(page.chars.topLevelItem(0).child(0))
+    page._char_remove()
+    assert s.overlay_groups("default") == []
     page.close()
+
+
+def test_presets_page_multi_select(tmp_path, qapp, monkeypatch):
+    from PySide6.QtCore import QItemSelectionModel
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QMessageBox
+    from multitool.tools.regex.presets_page import PresetsPage
+    s = PresetStore(tmp_path / "presets.json")
+    a, b, c = (s.add_preset(n, n) for n in "abc")
+    g1, g2, g3 = s.add_group("One"), s.add_group("Two"), s.add_group("Three")
+    s.place_in_group(g3["id"], [a["id"], b["id"], c["id"]], 0)
+    s.show_group("default", g1["id"])
+    s.show_group("default", g2["id"])
+    page = PresetsPage(s, lambda: "Shift")
+    page.show()
+    asked = []
+    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: asked.append(a[2]) or
+                        QMessageBox.Yes)
+    add = QItemSelectionModel.Select
+
+    def pick(tree, *items):
+        tree.clearSelection()
+        for it in items:
+            tree.setCurrentItem(it, 0, add)
+
+    # several presets selected in the table: dragged and deleted together
+    page.table.selectRow(0)
+    page.table.selectionModel().select(page.table.model().index(2, 0),
+                                       add | QItemSelectionModel.Rows)
+    assert page._selected_presets() == [a["id"], c["id"]]
+    page._preset_dropped(3)
+    assert [p["name"] for p in s.presets] == ["b", "a", "c"]
+    QTest.qWait(20)
+    assert page._selected_presets() == [a["id"], c["id"]]  # the selection survives the rebuild
+    page._delete_preset()
+    assert [p["name"] for p in s.presets] == ["b"] and len(asked) == 1
+    assert [p["name"] for p in s.entries(g3["id"])] == ["b"]
+    QTest.qWait(20)
+    # several groups selected: one question, all deleted
+    t = page.group_tree
+    pick(t, t.topLevelItem(0), t.topLevelItem(1))
+    assert t.selected_parents() == [g1["id"], g2["id"]] and not page.rename_button.isEnabled()
+    page._group_remove()
+    assert [g["name"] for g in s.groups] == ["Three"] and len(asked) == 2
+    assert s.overlay_groups("default") == []
+    page.close()
+
+
+def test_presets_place_by_drag(tmp_path, qapp):
+    s = PresetStore(tmp_path / "presets.json")
+    a, b, c = (s.add_preset(n, n) for n in "abc")
+    s.place_preset(a["id"], 3)  # to the end
+    assert [p["name"] for p in s.presets] == ["b", "c", "a"]
+    s.place_preset(a["id"], 0)
+    assert [p["name"] for p in s.presets] == ["a", "b", "c"]
+    s.place_preset(b["id"], 1)  # its own place: nothing changes
+    assert [p["name"] for p in s.presets] == ["a", "b", "c"]
+    g1, g2 = s.add_group("One"), s.add_group("Two")
+    s.place_group(g2["id"], 0)
+    assert [g["name"] for g in s.groups] == ["Two", "One"]
+    s.place_in_group(g1["id"], a["id"], 0)
+    s.place_in_group(g1["id"], b["id"], 0)
+    s.place_in_group(g1["id"], c["id"], 5)
+    assert [p["name"] for p in s.entries(g1["id"])] == ["b", "a", "c"]
+    s.place_in_group(g1["id"], b["id"], 3, from_gid=g1["id"])  # reorder inside the group
+    assert [p["name"] for p in s.entries(g1["id"])] == ["a", "c", "b"]
+    s.place_in_group(g1["id"], a["id"], 3)  # dragged in again from the list: no duplicate
+    assert [p["name"] for p in s.entries(g1["id"])] == ["a", "c", "b"]
+    s.place_in_group(g2["id"], c["id"], 0, from_gid=g1["id"])  # moved to another group
+    assert [p["name"] for p in s.entries(g1["id"])] == ["a", "b"]
+    assert [p["name"] for p in PresetStore(s.path).entries(g2["id"])] == ["c"]
+    s.place_char_group("Alice", g1["id"], 0)
+    s.place_char_group("Alice", g2["id"], 0)
+    assert [g["name"] for g in s.overlay_groups("Alice")] == ["Two", "One"]
+    assert s.active_group("Alice")["name"] == "One"
+    s.place_char_group("Alice", g1["id"], 0, from_char="Alice")
+    assert [g["name"] for g in s.overlay_groups("Alice")] == ["One", "Two"]
+    s.place_char_group("Bob", g1["id"], 0, from_char="Alice")
+    assert [g["name"] for g in s.overlay_groups("Alice")] == ["Two"]
+    assert s.active_group("Alice") is None and s.active_group("Bob")["name"] == "One"
+    # several at once keep their order and land before the item at `index`
+    s.place_preset([c["id"], a["id"]], 0)
+    assert [p["name"] for p in s.presets] == ["c", "a", "b"]
+    s.place_preset([c["id"], b["id"]], 2)  # before "b", which is one of those moving
+    assert [p["name"] for p in s.presets] == ["a", "c", "b"]
+    s.place_in_group(g1["id"], [c["id"], a["id"]], 1, [g2["id"], g1["id"]])
+    assert [p["name"] for p in s.entries(g1["id"])] == ["c", "a", "b"]
+    assert s.entries(g2["id"]) == []
+    s.place_char_group("Bob", [g2["id"], g1["id"]], 0, ["Alice", "Bob"])
+    assert [g["name"] for g in s.overlay_groups("Bob")] == ["Two", "One"]
+    assert s.overlay_groups("Alice") == []
+    s.remove_group([g1["id"], g2["id"]])
+    assert s.groups == [] and s.overlay_groups("Bob") == []
+    s.remove_preset([a["id"], b["id"]])
+    assert [p["name"] for p in s.presets] == ["c"]
 
 
 def test_builder_add_to_presets(tmp_path, qapp, monkeypatch):

@@ -34,6 +34,16 @@ def _clean_preset(p: dict, taken: set[str]) -> dict:
     return {"id": pid, "name": str(p.get("name") or ""), "regex": str(p.get("regex") or "")}
 
 
+def _ids(keys: str | list[str]) -> list[str]:
+    return [keys] if isinstance(keys, str) else list(keys)
+
+
+def _pairs(keys: str | list[str], froms) -> list[tuple[str, str | None]]:
+    """Each key with the place it came from: `froms` is one for all, or a list matching `keys`."""
+    keys = _ids(keys)
+    return list(zip(keys, froms if isinstance(froms, list) else [froms] * len(keys)))
+
+
 def _clean_char(c: dict) -> dict:
     groups = c.get("groups") if isinstance(c.get("groups"), list) else []
     return {"groups": [x for x in groups if isinstance(x, str)],
@@ -111,6 +121,17 @@ class PresetStore(QObject):
         items.insert(new, items.pop(idx))
         return True
 
+    @staticmethod
+    def _place(items: list, values: list, index: int) -> bool:
+        """Put `values`, in order, before what is now at `index` (len = the end), moving any
+        that are already in `items`. Returns whether anything changed."""
+        before = list(items)
+        anchor = next((x for x in items[max(0, index):] if x not in values), None)
+        rest = [x for x in items if x not in values]
+        at = rest.index(anchor) if anchor is not None else len(rest)
+        items[:] = rest[:at] + list(values) + rest[at:]
+        return items != before
+
     # ----- presets (the saved regexes) -----
     def preset(self, pid: str | None) -> dict | None:
         return next((p for p in self.presets if p["id"] == pid), None)
@@ -128,15 +149,23 @@ class PresetStore(QObject):
             p.update(fields)
             self._save()
 
-    def remove_preset(self, pid: str) -> None:
-        self.presets = [p for p in self.presets if p["id"] != pid]
+    def remove_preset(self, pid: str | list[str]) -> None:
+        """Delete one preset, or several, from the library and from every group."""
+        gone = set(_ids(pid))
+        self.presets = [p for p in self.presets if p["id"] not in gone]
         for g in self.groups:
-            g["presets"] = [x for x in g["presets"] if x != pid]
+            g["presets"] = [x for x in g["presets"] if x not in gone]
         self._save()
 
     def move_preset(self, pid: str, delta: int) -> None:
         idx = next((n for n, p in enumerate(self.presets) if p["id"] == pid), None)
         if self._move(self.presets, idx, delta):
+            self._save()
+
+    def place_preset(self, pid: str | list[str], index: int) -> None:
+        """Move presets so they sit before the preset now at `index` (len = the end)."""
+        moving = [p for p in map(self.preset, _ids(pid)) if p]
+        if moving and self._place(self.presets, moving, index):
             self._save()
 
     def groups_using(self, pid: str) -> list[dict]:
@@ -163,11 +192,13 @@ class PresetStore(QObject):
             g["name"] = name
             self._save()
 
-    def remove_group(self, gid: str) -> None:
-        self.groups = [g for g in self.groups if g["id"] != gid]
+    def remove_group(self, gid: str | list[str]) -> None:
+        """Delete one group, or several (their presets are kept), and hide them everywhere."""
+        gone = set(_ids(gid))
+        self.groups = [g for g in self.groups if g["id"] not in gone]
         for c in self.characters.values():
-            c["groups"] = [x for x in c.get("groups", []) if x != gid]
-            if c.get("active") == gid:
+            c["groups"] = [x for x in c.get("groups", []) if x not in gone]
+            if c.get("active") in gone:
                 c["active"] = None
         self._save()
 
@@ -176,16 +207,49 @@ class PresetStore(QObject):
         if self._move(self.groups, idx, delta):
             self._save()
 
+    def place_group(self, gid: str | list[str], index: int) -> None:
+        moving = [g for g in map(self.group, _ids(gid)) if g]
+        if moving and self._place(self.groups, moving, index):
+            self._save()
+
+    def place_in_group(self, gid: str, pid: str | list[str], index: int,
+                       from_gid: str | list | None = None) -> None:
+        """Put presets into a group before its preset at `index`. `from_gid` is the group each
+        came from (one for all, or one per preset; None = the library): a preset from another
+        group moves out of it, and one from the library that is already in the group is left."""
+        g = self.group(gid)
+        if not g:
+            return
+        changed, moving = False, []
+        for p, src in _pairs(pid, from_gid):
+            sg = self.group(src)
+            if not self.preset(p):
+                continue
+            if sg is not None and sg is not g:
+                if p in sg["presets"]:
+                    sg["presets"].remove(p)
+                    changed = True
+                if p in g["presets"]:
+                    continue
+            elif sg is None and p in g["presets"]:
+                continue
+            moving.append(p)
+        if moving and self._place(g["presets"], moving, index):
+            changed = True
+        if changed:
+            self._save()
+
     def add_to_group(self, gid: str, pid: str) -> None:
         g = self.group(gid)
         if g and self.preset(pid) and pid not in g["presets"]:
             g["presets"].append(pid)
             self._save()
 
-    def remove_from_group(self, gid: str, pid: str) -> None:
+    def remove_from_group(self, gid: str, pid: str | list[str]) -> None:
         g = self.group(gid)
-        if g and pid in g["presets"]:
-            g["presets"].remove(pid)
+        gone = set(_ids(pid)) & set(g["presets"]) if g else set()
+        if gone:
+            g["presets"] = [x for x in g["presets"] if x not in gone]
             self._save()
 
     def move_in_group(self, gid: str, pid: str, delta: int) -> None:
@@ -227,11 +291,12 @@ class PresetStore(QObject):
             self.characters[char] = c
             self._save()
 
-    def hide_group(self, char: str, gid: str) -> None:
+    def hide_group(self, char: str, gid: str | list[str]) -> None:
         c = self._char(char)
-        if gid in c["groups"]:
-            c["groups"].remove(gid)
-            if c["active"] == gid:
+        gone = set(_ids(gid)) & set(c["groups"])
+        if gone:
+            c["groups"] = [x for x in c["groups"] if x not in gone]
+            if c["active"] in gone:
                 c["active"] = None
             self.characters[char] = c
             self._save()
@@ -239,6 +304,36 @@ class PresetStore(QObject):
     def move_char_group(self, char: str, gid: str, delta: int) -> None:
         c = self._char(char)
         if gid in c["groups"] and self._move(c["groups"], c["groups"].index(gid), delta):
+            self.characters[char] = c
+            self._save()
+
+    def place_char_group(self, char: str, gid: str | list[str], index: int,
+                         from_char: str | list | None = None) -> None:
+        """Show groups in a character's overlay before its group at `index`. `from_char` is the
+        character each came from (one for all, or one per group; None = the group list): a group
+        from another character moves out of it, and one already shown is left where it is."""
+        c = self._char(char)
+        changed, moving = False, []
+        for g, src in _pairs(gid, from_char):
+            if not self.group(g):
+                continue
+            if src is not None and src != char:
+                s = self._char(src)
+                if g in s["groups"]:
+                    s["groups"].remove(g)
+                    if s["active"] == g:
+                        s["active"] = None
+                    self.characters[src] = s
+                    changed = True
+            if src != char and g in c["groups"]:
+                continue
+            moving.append(g)
+        added = [g for g in moving if g not in c["groups"]]
+        if moving and self._place(c["groups"], moving, index):
+            changed = True
+            if c["active"] is None and added:
+                c["active"] = added[0]
+        if changed:
             self.characters[char] = c
             self._save()
 
