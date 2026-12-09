@@ -209,6 +209,7 @@ class ModList(QWidget):
 class OutputBar(QWidget):
     reset = Signal()
     custom_changed = Signal()
+    add_preset = Signal(str)  # the current regex, to save as a named preset
 
     def __init__(self):
         super().__init__()
@@ -229,9 +230,13 @@ class OutputBar(QWidget):
         row.addStretch(1)
         self.copy_btn = QPushButton("Copy")
         self.copy_btn.clicked.connect(self._copy)
+        self.preset_btn = QPushButton("Add to presets…")
+        self.preset_btn.setToolTip("Save this regex under a name in the Presets tab")
+        self.preset_btn.clicked.connect(lambda: self.add_preset.emit(self.text.toPlainText()))
         reset = QPushButton("Reset")
         reset.clicked.connect(self.reset)
         row.addWidget(self.copy_btn)
+        row.addWidget(self.preset_btn)
         row.addWidget(reset)
         lay.addLayout(row)
 
@@ -251,11 +256,16 @@ class OutputBar(QWidget):
                                                                       if over else ""))
         self.count.setStyleSheet("color:#ff8f80;" if over else "color:#8a8f98;")
         self.copy_btn.setEnabled(bool(regex))
+        self.preset_btn.setEnabled(bool(regex))
 
     def _copy(self):
         QGuiApplication.clipboard().setText(self.text.toPlainText())
         self.copy_btn.setText("Copied ✓")
         QTimer.singleShot(1200, lambda: self.copy_btn.setText("Copy"))
+
+    def preset_added(self):
+        self.preset_btn.setText("Added ✓")
+        QTimer.singleShot(1200, lambda: self.preset_btn.setText("Add to presets…"))
 
 
 # ---------------------------------------------------------------- builder base
