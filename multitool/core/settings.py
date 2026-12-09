@@ -12,8 +12,14 @@ from . import paths
 DEFAULTS: dict[str, Any] = {
     "game": "poe2",
     "log_paths": {"poe1": "", "poe2": ""},   # empty = auto-detect
-    # Your characters as seen in the log (level-ups, deaths), so chat lines can switch to them.
+    # Your characters as seen in the log (level-ups, deaths).
     "log_characters": {"poe1": [], "poe2": []},
+    # The shared character profiles (see core/characters.py).
+    "characters": {
+        "migrated": False,
+        "poe1": {"current": "", "profiles": {}},
+        "poe2": {"current": "", "profiles": {}},
+    },
     "hotkeys": {
         "campaign_toggle": "Ctrl+Alt+G",
         "campaign_lock": "",
@@ -34,7 +40,6 @@ DEFAULTS: dict[str, Any] = {
         "hide_done": False,
         "show_cues": True,
         "show_notes": True,
-        "profile": "",              # "" = follow character from log
     },
     "layout": {                     # opacity: shares campaign.opacity
         "geometry": None,
@@ -47,7 +52,6 @@ DEFAULTS: dict[str, Any] = {
         "opacity": 0.92,
         "locked": False,
         "hide_after_copy": False,
-        "character": "",            # "" = follow character from log
         "slot_paste": True,         # modifier + 1..0 pastes from the highlighted group
         "slot_modifier": "Shift",
         "focus_search": True,       # send Ctrl+F before Ctrl+V
@@ -71,7 +75,6 @@ DEFAULTS: dict[str, Any] = {
         "geometry": None,
         "opacity": 0.95,
         "locked": False,
-        "character": "",            # "" = follow character from log
     },
 }
 

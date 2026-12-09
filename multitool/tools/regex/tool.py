@@ -44,14 +44,13 @@ class RegexTool(Tool):
         super().__init__(ctx)
         self.data = moddata.ModData()
         self.presets = PresetStore()
-        self.char_name = ""
         self._armed_with = ""          # modifier the slot hotkeys are registered with ("" = off)
         self._slot_error = ""
         self.overlay = RegexOverlay(self)
         self.presets.changed.connect(self.overlay.refresh)
         self.overlay.visibility_changed.connect(lambda _: self._update_slots())
         self.settings.changed.connect(self._on_setting)
-        ctx.log.character_changed.connect(self._on_character)
+        ctx.characters.changed.connect(self.overlay.refresh)
         self._page: QWidget | None = None
         self.builders: dict[str, Builder] = {}
         # The slot keys are only registered while they can be used, so modifier+number
@@ -93,24 +92,8 @@ class RegexTool(Tool):
             self._update_hint()
 
     # ----- character -----
-    def _on_character(self, char: str, _cls: str, _level: int, _backfill: bool):
-        if char != self.char_name:
-            self.char_name = char
-            if not self.settings.get("regex.character"):
-                self.overlay.refresh()
-
     def character(self) -> str:
-        return self.settings.get("regex.character") or self.char_name or "default"
-
-    def known_characters(self) -> list[str]:
-        names = set(self.presets.known_characters())
-        if self.char_name:
-            names.add(self.char_name)
-        return sorted(names)
-
-    def set_character(self, name: str):
-        self.settings.set("regex.character", name)
-        self.overlay.refresh()
+        return self.ctx.characters.current() or "default"
 
     # ----- overlay groups -----
     def overlay_groups(self) -> list[dict]:

@@ -8,11 +8,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtGui import QAction, QActionGroup, QGuiApplication
+from PySide6.QtGui import QAction, QGuiApplication
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QMenu, QScrollArea,
                                QSizeGrip, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
-from multitool.ui.overlay import DragHeader, OverlayWindow, ask_text
+from multitool.ui.characters import add_character_menu
+from multitool.ui.overlay import DragHeader, OverlayWindow
 
 from .presets import SLOT_KEYS
 
@@ -255,22 +256,7 @@ class RegexOverlay(OverlayWindow):
     def _build_menu(self):
         m = self.menu
         m.clear()
-        chars = m.addMenu("Character")
-        group = QActionGroup(chars)
-        auto = chars.addAction("Follow character from game log")
-        auto.setCheckable(True)
-        auto.setChecked(not self.settings.get("regex.character"))
-        auto.triggered.connect(lambda: self.tool.set_character(""))
-        group.addAction(auto)
-        chars.addSeparator()
-        for name in self.tool.known_characters():
-            a = chars.addAction(name)
-            a.setCheckable(True)
-            a.setChecked(self.settings.get("regex.character") == name)
-            a.triggered.connect(lambda _=False, n=name: self.tool.set_character(n))
-            group.addAction(a)
-        chars.addSeparator()
-        chars.addAction("Other character…", self._ask_character)
+        add_character_menu(m, self.tool.ctx.characters)
         a = QAction("Hide overlay after copying or pasting", m, checkable=True)
         a.setChecked(bool(self.settings.get("regex.hide_after_copy")))
         a.toggled.connect(lambda c: self.settings.set("regex.hide_after_copy", c))
@@ -278,11 +264,6 @@ class RegexOverlay(OverlayWindow):
         m.addSeparator()
         m.addAction("Create or edit presets…", self.tool.open_page)
         m.addAction("Open MultiTool settings", self.tool.ctx.show_settings)
-
-    def _ask_character(self):
-        name, ok = ask_text(None, "Character", "Character name:")
-        if ok and name.strip():
-            self.tool.set_character(name.strip())
 
     # ----- content -----
     def show_message(self, text: str, transient: bool = True):

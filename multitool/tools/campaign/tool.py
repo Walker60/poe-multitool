@@ -45,8 +45,6 @@ class CampaignTool(Tool):
         self.guide = None
         self.tracker: Tracker | None = None
         self.progress: Progress | None = None
-        self.char_name = ""
-        self.char_level: int | None = None
         self.live_zone: str | None = None
         self.live_act: int | None = None
         self.live_area_level = 0
@@ -60,7 +58,7 @@ class CampaignTool(Tool):
         self._rendered_index: int | None = None
 
         ctx.log.zone_entered.connect(self.on_zone_entered)
-        ctx.log.character_changed.connect(self.on_character)
+        ctx.characters.changed.connect(self.on_character)
         ctx.log.status_changed.connect(lambda _: self._update_page())
         self.settings.changed.connect(self._on_setting)
         self.load_game(self.game)
@@ -87,8 +85,16 @@ class CampaignTool(Tool):
         self._open_profile()
         self.refresh()
 
+    @property
+    def char_name(self) -> str:
+        return self.ctx.characters.current()
+
+    @property
+    def char_level(self) -> int | None:
+        return self.ctx.characters.level(self.char_name) or None
+
     def _profile_name(self) -> str:
-        return self.settings.get("campaign.profile") or self.char_name or "default"
+        return self.char_name or "default"
 
     def _open_profile(self):
         if self.progress and self.tracker:
@@ -105,23 +111,12 @@ class CampaignTool(Tool):
             sec = self.tracker.enter_zone(self.live_zone, self.live_act)
             self.live_section = sec.index if sec else None
 
-    def known_profiles(self) -> list[str]:
-        names = set(Progress.profiles(self.game))
-        if self.char_name:
-            names.add(self.char_name)
-        return sorted(names)
-
-    def set_profile(self, name: str):
-        self.settings.set("campaign.profile", name)
-        self._open_profile()
-        self.refresh()
-
     # ----- log events -----
-    def on_character(self, char: str, _cls: str, level: int, _backfill: bool):
-        changed = char != self.char_name
-        # Level 0: switched to by a death or chat line before this character was seen levelling.
-        self.char_name, self.char_level = char, level or None
-        if changed and not self.settings.get("campaign.profile"):
+    def on_character(self):
+        """The shared character (or its level) changed: switch progress profile if the name did."""
+        if self.settings.get("game") != self.game:
+            return                     # the game is switching: load_game opens the right profile
+        if not self.progress or self.progress.profile != self._profile_name():
             self._open_profile()
         self.refresh()
 
