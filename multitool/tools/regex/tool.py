@@ -171,11 +171,15 @@ class RegexTool(Tool):
         QGuiApplication.clipboard().setText(e["regex"])
         self.overlay.flash_entry(g["id"], e["id"], f"Pasted “{e['name']}”.")
 
+        def paste():
+            sendkeys.release_modifiers()  # the hotkey's Shift may still be held
+            sendkeys.ctrl_chord("V")
+
         def focus_search():
-            sendkeys.release_modifiers()  # otherwise the game sees Ctrl+Shift+V
+            sendkeys.release_modifiers()  # otherwise the game sees Ctrl+Shift+F
             if self.settings.get("regex.focus_search", True):
                 sendkeys.ctrl_chord("F")
-            QTimer.singleShot(60, lambda: sendkeys.ctrl_chord("V"))
+            QTimer.singleShot(60, paste)
 
         QTimer.singleShot(30, focus_search)
         if self.settings.get("regex.hide_after_copy"):

@@ -1,15 +1,13 @@
 """Price Check tool: hover an item, press the hotkey, see live PoE2 trade listings in an overlay."""
 from __future__ import annotations
 
-import queue
-import threading
-
 from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtWidgets import (QComboBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QPushButton,
                                QVBoxLayout, QWidget)
 
 from multitool.core import sendkeys
 from multitool.core.itemcopy import ItemCopier
+from multitool.core.workers import DaemonPool
 from multitool.tools.base import HotkeyAction, Tool
 
 from . import tradeapi
@@ -43,34 +41,30 @@ class _Worker:
     were superseded before sending anything; those finish silently."""
 
     def __init__(self):
-        self._jobs: queue.Queue = queue.Queue()
+        self._pool = DaemonPool(1, "economy-net")
         self.closing = False
-        threading.Thread(target=self._loop, name="economy-net", daemon=True).start()
 
     def start(self, fn, on_done):
         if not self.closing:
-            self._jobs.put((fn, on_done))
+            self._pool.start(lambda: self._run(fn, on_done))
 
     def close(self):
         self.closing = True       # a request still running drops its result instead of emitting
-        self._jobs.put(None)
+        self._pool.clear()
 
-    def _loop(self):
-        while True:
-            job = self._jobs.get()
-            if job is None or self.closing:
-                return
-            fn, on_done = job
-            try:
-                result, error = fn(), ""
-            except Cancelled:
-                continue
-            except TradeError as e:
-                result, error = None, str(e)
-            except Exception as e:  # unexpected shape of a response
-                result, error = None, f"Unexpected trade site response: {e}"
-            if not self.closing:
-                on_done(result, error)
+    def _run(self, fn, on_done):
+        if self.closing:
+            return
+        try:
+            result, error = fn(), ""
+        except Cancelled:
+            return
+        except TradeError as e:
+            result, error = None, str(e)
+        except Exception as e:  # unexpected shape of a response
+            result, error = None, f"Unexpected trade site response: {e}"
+        if not self.closing:
+            on_done(result, error)
 
 
 EXCHANGE_CLASS_WORDS = ("currency", "socket", "rune", "core", "omen", "essence", "fragment", "bone", "gem",

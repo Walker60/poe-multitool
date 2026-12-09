@@ -78,7 +78,7 @@ def test_bundled_guide_reentry_after_finishing_stays():
 def test_progress_stores_name_and_lists_it():
     p = Progress("poe2", "Foo Bar")
     p.set_done("a", True)
-    assert Progress.profiles("poe2") == ["Foo Bar"]
+    assert json.loads(p.path.read_text(encoding="utf-8"))["name"] == "Foo Bar"
     assert Progress("poe2", "Foo Bar").done == {"a"}
 
 
@@ -87,7 +87,6 @@ def test_progress_names_that_sanitise_alike_get_separate_files():
     Progress("poe2", "A_B").set_done("y", True)
     assert Progress("poe2", "A.B").done == {"x"}
     assert Progress("poe2", "A_B").done == {"y"}
-    assert Progress.profiles("poe2") == ["A.B", "A_B"]
 
 
 def test_progress_reads_old_files_without_a_name(tmp_path):

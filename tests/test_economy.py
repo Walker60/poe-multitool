@@ -298,3 +298,26 @@ def test_empty_stats_download_is_rejected():
 
 def test_flasks_use_global_stats():
     assert {"Life Flasks", "Mana Flasks"} <= tradedata.GLOBAL_CLASSES
+
+
+def test_worker_runs_jobs_in_order_and_reports_errors():
+    import threading
+    from multitool.tools.economy.net import Cancelled, TradeError
+    from multitool.tools.economy.tool import _Worker
+    w, got, finished = _Worker(), [], threading.Event()
+
+    def cancelled():
+        raise Cancelled()
+
+    def failed():
+        raise TradeError("rate limited")
+
+    w.start(lambda: 1, lambda r, e: got.append((r, e)))
+    w.start(cancelled, lambda r, e: got.append("cancelled"))   # finishes silently
+    w.start(failed, lambda r, e: got.append((r, e)))
+    w.start(lambda: {}["x"], lambda r, e: (got.append((r, e.startswith("Unexpected trade site response"))), finished.set()))
+    assert finished.wait(5)
+    assert got == [(1, ""), (None, "rate limited"), (None, True)]
+    w.close()
+    w.start(lambda: 2, lambda r, e: got.append(r))             # ignored once closing
+    assert len(got) == 3

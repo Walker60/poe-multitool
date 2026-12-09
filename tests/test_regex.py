@@ -353,7 +353,7 @@ def test_tool_slots_and_paste(qapp, tmp_path, monkeypatch):
     from PySide6.QtTest import QTest
     QTest.qWait(150)
     assert QGuiApplication.clipboard().text() == "two"
-    assert sent == ["release", "ctrl+F", "ctrl+V"]
+    assert sent == ["release", "ctrl+F", "release", "ctrl+V"]  # Shift may still be held at the paste
     tool.toggle_active(g["id"])  # un-highlight -> keys released
     tool._update_slots()
     assert not registered
