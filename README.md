@@ -47,7 +47,9 @@ A Windows companion app for Path of Exile with several tools behind one main win
   - **Tablet:** rarity, type, minimum uses remaining, and modifiers to match (any or all), with a filter box.
   - **Relic:** prefix and suffix modifiers, matching either one or both.
   - Every builder has a character count (the game's search limit is 250), a custom-text field and Copy. **Round down to nearest 10** makes value matches shorter.
-- **Presets tab:** make named groups of named regexes. Copy a string from a builder, then click **Add from clipboard**. You can rename and reorder groups and their entries; double-click a cell to edit it. An entry's row number is its key in game: rows 1–9 use 1–9 and row 10 uses 0.
+- **Presets tab:** three panels side by side: **Characters**, **Groups** and **Presets**. Save regexes in Presets (a builder's **Add to presets**, or copy a string and click **Add from clipboard**). Drag presets onto a group, then drag groups onto a character. Expand a character or group to see what's in it, and drag inside a panel to reorder. Ctrl- or Shift-click to select several items, then drag them together or remove them with one click.
+  - **Presets:** double-click a cell to edit it.
+  - **Groups:** a preset's number is its key in game: 1–9 use 1–9 and the 10th uses 0.
 - **Overlay:** press the hotkey (default **Ctrl+Alt+R**) to show the current character's preset groups.
   - **+ Add preset group** adds a group to the overlay, and ✕ removes it. The preset itself is kept.
   - Click a group's title to highlight it. Then **Shift+1…9 / Shift+0** pastes that entry into the game: the tool copies the entry, presses Ctrl+F to focus the search box (this replaces its text), and then presses Ctrl+V. Clicking an entry only copies it.
