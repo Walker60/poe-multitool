@@ -195,6 +195,7 @@ class BuildsOverlay(OverlayWindow):
             pob = m.addAction("Copy Path of Building code", self._copy_pob)
             pob.setEnabled(bool(build.get("pob")))
         m.addSeparator()
+        self.add_opacity_slider(m)
         m.addAction("Manage builds…", self.tool.open_page)
         m.addAction("Open MultiTool settings", self.tool.ctx.show_settings)
 

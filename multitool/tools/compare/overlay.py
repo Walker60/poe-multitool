@@ -203,6 +203,7 @@ class CompareOverlay(OverlayWindow):
             sub.addAction(label, lambda s=slot, i=index: self.tool.store.remove(char, s, i))
         add_character_menu(m, self.tool.ctx.characters)
         m.addSeparator()
+        self.add_opacity_slider(m)
         m.addAction("Manage saved gear…", self.tool.open_page)
         m.addAction("Open MultiTool settings", self.tool.ctx.show_settings)
 

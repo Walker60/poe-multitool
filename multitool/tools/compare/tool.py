@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import (QFormLayout, QGroupBox, QHBoxLayout, QLabel,
+from PySide6.QtWidgets import (QGroupBox, QHBoxLayout, QLabel,
                                QMessageBox, QPushButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from multitool.core import sendkeys
@@ -227,9 +227,3 @@ class CompareTool(Tool):
                                 ) != QMessageBox.Yes:
             return
         self.store.clear(char)
-
-    def settings_widget(self) -> QWidget | None:
-        box = QGroupBox("Item compare")
-        form = QFormLayout(box)
-        form.addRow("Overlay opacity", self.opacity_slider("compare", 0.95))
-        return box

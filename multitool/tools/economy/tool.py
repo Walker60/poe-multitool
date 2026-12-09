@@ -354,7 +354,6 @@ class EconomyTool(Tool):
     def settings_widget(self) -> QWidget | None:
         box = QGroupBox("Price check")
         form = QFormLayout(box)
-        form.addRow("Overlay opacity", self.opacity_slider("economy", DEFAULT_OPACITY))
         pct = QComboBox()
         for p in MIN_PERCENTS:
             pct.addItem("exact roll" if p == 100 else f"{p}% of the roll", p)

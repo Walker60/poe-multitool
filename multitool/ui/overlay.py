@@ -10,7 +10,8 @@ from __future__ import annotations
 
 from PySide6.QtCore import QPoint, QRect, Qt, QTimer, Signal
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtWidgets import QInputDialog, QLabel, QLineEdit, QSizeGrip, QToolButton, QWidget
+from PySide6.QtWidgets import (QHBoxLayout, QInputDialog, QLabel, QLineEdit, QSizeGrip, QSlider, QToolButton,
+                               QWidget, QWidgetAction)
 
 SAVE_GEOMETRY_MS = 400
 
@@ -171,6 +172,23 @@ class OverlayWindow(QWidget):
 
     def set_opacity(self, value: float):
         self.setWindowOpacity(value)
+
+    def add_opacity_slider(self, menu):
+        """Append a separator and a 30-100% "Opacity" slider (bound to this overlay's opacity setting)."""
+        menu.addSeparator()
+        box = QWidget(menu)
+        row = QHBoxLayout(box)
+        row.setContentsMargins(12, 4, 12, 4)
+        slider = QSlider(Qt.Horizontal)
+        slider.setRange(30, 100)
+        slider.setFixedWidth(110)
+        slider.setValue(round(float(self.settings.get(self._opacity_key, self._default_opacity)) * 100))
+        slider.valueChanged.connect(lambda v: self.settings.set(self._opacity_key, v / 100))
+        row.addWidget(QLabel("Opacity"))
+        row.addWidget(slider)
+        action = QWidgetAction(menu)
+        action.setDefaultWidget(box)
+        menu.addAction(action)
 
     # ----- footer messages -----
     def flash(self, message: str):
