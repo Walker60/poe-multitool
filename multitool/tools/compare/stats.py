@@ -38,8 +38,8 @@ MELEE_CLASSES = {
 }
 RANGED_CLASSES = {"Bows", "Crossbows"}
 # Wands, staves and sceptres have no attack damage lines, so they never get a DPS figure.
-WEAPON_CLASSES = MELEE_CLASSES | RANGED_CLASSES | {"Wands", "Staves", "Sceptres"}
-OFFHAND_CLASSES = {"Shields", "Bucklers", "Quivers", "Foci"}
+WEAPON_CLASSES = MELEE_CLASSES | RANGED_CLASSES | {"Wands", "Staves", "Sceptres", "Weapons"}
+OFFHAND_CLASSES = {"Shields", "Bucklers", "Quivers", "Foci", "Off-hands"}
 # Classes whose mods are global (they never change the item's own properties).
 JEWELLERY_CLASSES = {"Amulets", "Rings", "Belts", "Charms", "Jewels", "Life Flasks", "Mana Flasks"}
 
@@ -158,6 +158,33 @@ def read_item(text: str) -> ItemStats | None:
         else:
             stats.mods[mod.template] = [a + b for a, b in zip(have, mod.values)]
     return stats
+
+
+# ----- items from a saved build -----
+# A build lists gear by slot, not item class; these stand in so the item lands in the right slot
+# ("Weapons" and "Off-hands" are any weapon / off-hand, whose exact type the build doesn't say).
+BUILD_SLOT_CLASS = {"helmet": "Helmets", "body": "Body Armours", "gloves": "Gloves", "boots": "Boots",
+                    "amulet": "Amulets", "leftRing": "Rings", "rightRing": "Rings", "extraRing": "Rings",
+                    "belt": "Belts", "charm1": "Charms", "charm2": "Charms", "charm3": "Charms",
+                    "mainHand": "Weapons", "offHand": "Off-hands",
+                    "flask1": "Life Flasks", "flask2": "Life Flasks"}
+GENERIC_CLASSES = {"Weapons", "Off-hands"}
+
+
+def item_from_build(gear: dict) -> ItemStats | None:
+    """A gear entry of a saved build ({slot, name, unique, stats, mods}) as an item to compare against."""
+    item_class = BUILD_SLOT_CLASS.get(gear.get("slot", ""))
+    name = gear.get("name") or ""
+    if not item_class or not name:
+        return None
+    if item_class == "Life Flasks" and "mana" in name.lower():
+        item_class = "Mana Flasks"
+    lines = [f"Item Class: {item_class}", f"Rarity: {'Unique' if gear.get('unique') else 'Rare'}"]
+    lines += [part.strip() for part in name.split("·") if part.strip()]
+    for block in (gear.get("stats") or [], gear.get("mods") or []):
+        if block:
+            lines += ["--------"] + [str(ln) for ln in block]
+    return read_item("\n".join(lines))
 
 
 # ----- comparing -----

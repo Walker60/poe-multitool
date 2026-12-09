@@ -170,3 +170,15 @@ def test_weapon_against_item_without_attack_damage_shows_zero_old_dps():
     total = next(r for r in rows if r.label == "Total DPS")
     assert total.old == "0" or float(total.old) == 0
     assert total.change
+
+
+def test_item_from_build_compares_by_slot():
+    from multitool.tools.compare.stats import item_from_build
+    gear = {"slot": "body", "name": "Doom Shroud · Vaal Regalia", "unique": False,
+            "stats": ["Energy Shield: 300"], "mods": ["+80 to maximum Life", "+30% to Fire Resistance"]}
+    item = item_from_build(gear)
+    assert item.slot[0] == "Body Armours"
+    assert item.mods["# to maximum Life"] == [80]
+    assert item_from_build({"slot": "mainHand", "name": "Staff"}).slot[0] == "weapon"
+    assert item_from_build({"slot": "flask1", "name": "Greater Mana Flask"}).item_class == "Mana Flasks"
+    assert item_from_build({"slot": "nope", "name": "x"}) is None

@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (QComboBox, QFrame, QGridLayout, QHBoxLayout, QLab
 from multitool.ui.characters import add_character_menu
 from multitool.ui.overlay import DragHeader, OverlayWindow
 
-from .stats import Comparison, ItemStats, Row, compare, slot_for
+from .stats import GENERIC_CLASSES, Comparison, ItemStats, Row, compare, slot_for
 
 if TYPE_CHECKING:
     from .tool import CompareTool
@@ -72,6 +72,7 @@ class CompareOverlay(OverlayWindow):
         self.tool = tool
         self.item: ItemStats | None = None          # the hovered item being compared
         self.message = ("", False)                   # shown instead of a comparison
+        self.recent: list[ItemStats] = []            # recently hovered items, newest first (not equipped)
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -141,16 +142,30 @@ class CompareOverlay(OverlayWindow):
         self.refresh()
 
     def show_item(self, item: ItemStats):
+        if self.item is not None and self.item.text != item.text:
+            self.recent = [self.item] + [r for r in self.recent if r.text != self.item.text]
+            del self.recent[8:]
         self.item = item
         self.message = ("", False)
         self.present()
         self.refresh()
 
-    def _candidates(self) -> list[tuple[int, ItemStats]]:
-        """(saved index, item) of what is equipped in the shown item's slot."""
+    def _candidates(self) -> list[tuple[int | str, ItemStats, bool, str]]:
+        """(key, item, equipped, build label) to compare the shown item against: what is equipped in
+        its slot (key = saved index), then recently hovered items of the same slot (key = item
+        text), then the active build's gear for the slot (key = "build:...", label says which)."""
         if self.item is None:
             return []
-        return self.tool.store.equipped_indexed(self.tool.character(), self.item.slot[0])
+        slot = self.item.slot[0]
+        equipped = self.tool.store.equipped_indexed(self.tool.character(), slot)
+        cands: list[tuple[int | str, ItemStats, bool, str]] = [(i, c, True, "") for i, c in equipped]
+        seen = {c.text for _, c in equipped} | {self.item.text}
+        for r in self.recent:
+            if r.slot[0] == slot and r.text not in seen:
+                seen.add(r.text)
+                cands.append((r.text, r, False, ""))
+        cands += [(key, c, False, label) for key, c, label in self.tool.build_items(slot)]
+        return cands
 
     def _against_chosen(self, row: int):
         cands = self._candidates()
@@ -158,17 +173,19 @@ class CompareOverlay(OverlayWindow):
             self._against_by_slot[self.item.slot[0]] = cands[row][0]
         self.refresh()
 
-    def _chosen_row(self, cands: list[tuple[int, ItemStats]]) -> int:
+    def _chosen_row(self, cands) -> int:
         want = self._against_by_slot.get(self.item.slot[0]) if self.item is not None else None
-        return next((row for row, (i, _) in enumerate(cands) if i == want), 0)
+        return next((row for row, (i, *_rest) in enumerate(cands) if i == want), 0)
 
     def _equip_shown(self):
         if self.item is None:
             return
         cands = self._candidates()
         replace = None
-        if cands and len(cands) >= self.item.slot[2]:
-            replace = cands[self._chosen_row(cands)][0]        # the saved index, not the row
+        equipped = [c for c in cands if c[2]]
+        if equipped and len(equipped) >= self.item.slot[2]:
+            chosen = cands[self._chosen_row(cands)]
+            replace = chosen[0] if chosen[2] else equipped[0][0]   # the saved index, not the row
         self.tool.equip(self.item, replace)
 
     # ----- menu -----
@@ -200,10 +217,18 @@ class CompareOverlay(OverlayWindow):
         row = self._chosen_row(cands)
         self.against.blockSignals(True)
         self.against.clear()
-        for n, (_, c) in enumerate(cands):
-            self.against.addItem(f"vs {self.item.slot[1]} {n + 1}: {c.name}")
+        n_equipped = sum(1 for c in cands if c[2])
+        for n, (_, c, equipped, build_label) in enumerate(cands):
+            if build_label:
+                self.against.addItem(f"vs build: {build_label}")
+            elif not equipped:
+                self.against.addItem(f"vs {c.name} (not equipped)")
+            elif n_equipped > 1:
+                self.against.addItem(f"vs {self.item.slot[1]} {n + 1}: {c.name}")
+            else:
+                self.against.addItem(f"vs {c.name} (equipped)")
         self.against.setCurrentIndex(row)
-        self.against.setVisible(len(cands) > 1)
+        self.against.setVisible(len(cands) > 1 or any(not c[2] for c in cands))
         self.against.blockSignals(False)
         self.equip_btn.setVisible(self.item is not None)
 
@@ -235,7 +260,8 @@ class CompareOverlay(OverlayWindow):
             self.sub.setText(f"{slot_label} · this is your equipped item")
         else:
             self.sub.setText(f"{slot_label} · vs {old.name}")
-        if old is not None and slot_for(old.item_class)[0] == "weapon" and old.item_class != item.item_class:
+        if (old is not None and slot_for(old.item_class)[0] == "weapon" and old.item_class != item.item_class
+                and not {old.item_class, item.item_class} & GENERIC_CLASSES):
             lay.addWidget(_label(f"Different weapon type: {old.item_class} → {item.item_class}.", "Muted"))
 
         result: Comparison = compare(item, old)

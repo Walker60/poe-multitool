@@ -11,7 +11,7 @@ from multitool.tools.base import HotkeyAction, Tool
 from multitool.ui.characters import ask_new_character
 
 from .overlay import CompareOverlay
-from .stats import ItemStats, read_item
+from .stats import ItemStats, item_from_build, read_item
 from .store import GearStore
 
 NOT_AN_ITEM = "That doesn't look like a Path of Exile item."
@@ -66,6 +66,23 @@ class CompareTool(Tool):
         return (f"Hover an item in game and press {self.compare_hotkey()} to compare it with what you "
                 f"wear. First save your gear: hover each item you have equipped and press "
                 f"{self.equip_hotkey()}.")
+
+    def build_items(self, slot: str) -> list[tuple[str, ItemStats, str]]:
+        """(key, item, label) for the gear of the Builds tool's active build, at the stage it shows,
+        that fits `slot` - so a hovered item can be compared against the build's."""
+        builds = next((t for t in self.ctx.tools if t.id == "builds"), None)
+        build = builds.store.active() if builds is not None else None
+        if build is None:
+            return []
+        index = builds.store.variant_index(build)
+        variant = build["variants"][index]
+        out = []
+        for n, gear in enumerate(variant["gear"]):
+            item = item_from_build(gear)
+            if item is not None and item.slot[0] == slot:
+                out.append((f"build:{build['slug']}:{variant['id']}:{n}", item,
+                            f"{gear['label']}: {item.name} - {build['name']}, {variant['title']}"))
+        return out
 
     # ----- hotkeys -----
     def _hotkey_compare(self):
