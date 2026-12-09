@@ -73,6 +73,7 @@ DEFAULTS: dict[str, Any] = {
         "tab": "gear",
     },
     "compare": {
+        "show_build_items": True,   # offer the active build's gear to compare against
         "geometry": None,
         "opacity": 0.95,
         "locked": False,
