@@ -10,6 +10,7 @@ from PySide6.QtGui import QAction, QColor, QFont, QIcon, QPainter, QPixmap
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
+from multitool.core.characters import CharacterStore
 from multitool.core.hotkeys import HotkeyManager
 from multitool.core.log_watcher import LogWatcher
 from multitool.core.settings import Settings
@@ -42,6 +43,7 @@ class AppContext:
     def __init__(self, app: QApplication):
         self.app = app
         self.settings = Settings()
+        self.characters = CharacterStore(self.settings)
         self.log = LogWatcher()
         self.hotkeys = HotkeyManager()
         self.tools = []
@@ -52,6 +54,8 @@ class AppContext:
         self._log_redetect = QTimer(interval=LOG_REDETECT_MS)
         self._log_redetect.timeout.connect(self._redetect_log)
         self.log.own_character_found.connect(self.remember_character)
+        self.log.character_changed.connect(self.characters.on_character_changed)
+        self.log.level_up.connect(self.characters.on_level_up)
         self._tools_shut_down = False
         self.tray_available = QSystemTrayIcon.isSystemTrayAvailable()
         self._tray_notified = False
@@ -82,7 +86,8 @@ class AppContext:
     def restart_log(self):
         path = self.settings.log_path()
         names = self.settings.get(f"log_characters.{self.settings.get('game')}")
-        self.log.set_known_characters(names if isinstance(names, list) else [])
+        known = set(names if isinstance(names, list) else []) | set(self.characters.names())
+        self.log.set_known_characters(sorted(known))
         self.log.start(path)
         # Auto-detect found nothing (game not installed yet, drive not mounted): keep looking.
         if path:
@@ -216,6 +221,7 @@ def main() -> int:
 
     from multitool.tools.builds.tool import BuildsTool
     from multitool.tools.campaign.tool import CampaignTool
+    from multitool.tools.characters.tool import CharactersTool
     from multitool.tools.compare.tool import CompareTool
     from multitool.tools.economy.tool import EconomyTool
     from multitool.tools.regex.tool import RegexTool
@@ -223,7 +229,7 @@ def main() -> int:
 
     ctx = AppContext(app)
     ctx.tools = [CampaignTool(ctx), RegexTool(ctx), EconomyTool(ctx), CompareTool(ctx),
-                 BuildsTool(ctx)]   # future tools get appended here
+                 BuildsTool(ctx), CharactersTool(ctx)]   # future tools get appended here
     ctx.window = MainWindow(ctx)
     _listen_for_instances(ctx)
     ctx.build_tray()

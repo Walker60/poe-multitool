@@ -293,7 +293,10 @@ def test_tool_slots_and_paste(qapp, tmp_path, monkeypatch):
     ctx = AppContext.__new__(AppContext)
     from multitool.core.log_watcher import LogWatcher
     from multitool.core.settings import Settings
+    from multitool.core.characters import CharacterStore
     ctx.settings, ctx.log, ctx.hotkeys, ctx.tools = Settings(), LogWatcher(), FakeHotkeys(), []
+    ctx.characters = CharacterStore(ctx.settings)
+    ctx.log.character_changed.connect(ctx.characters.on_character_changed)  # as AppContext does
     tool = RegexTool(ctx)
     ctx.log.character_changed.emit("Alice", "Witch", 90, True)
     assert tool.character() == "Alice"
@@ -323,7 +326,7 @@ def test_tool_slots_and_paste(qapp, tmp_path, monkeypatch):
     # another character sees its own (empty) overlay
     ctx.log.character_changed.emit("Bob", "Monk", 12, False)
     assert tool.overlay_groups() == []
-    tool.set_character("Alice")
+    ctx.characters.set_current("Alice")
     assert [x["name"] for x in tool.overlay_groups()] == ["Maps"]
     tool.overlay.hide()
 

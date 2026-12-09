@@ -4,10 +4,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QAction, QActionGroup
+from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (QCheckBox, QFrame, QHBoxLayout, QLabel, QMenu, QScrollArea,
                                QSizeGrip, QToolButton, QVBoxLayout, QWidget)
 
+from multitool.ui.characters import add_character_menu
 from multitool.ui.overlay import DragHeader, OverlayWindow
 
 from . import xp
@@ -183,7 +184,7 @@ class CampaignOverlay(OverlayWindow):
         m.addSeparator()
         if self.tool.guide:
             self._add_jump_menu(m.addMenu("Jump to zone"))
-        self._add_profile_menu(m.addMenu("Progress profile"))
+        add_character_menu(m, self.tool.ctx.characters)
         m.addAction("Mark this zone complete", self.tool.complete_current)
         m.addAction("Reset progress for this profile…", self.tool.confirm_reset)
         m.addSeparator()
@@ -214,21 +215,6 @@ class CampaignOverlay(OverlayWindow):
                     f.setBold(True)
                     a.setFont(f)
                 a.triggered.connect(lambda _=False, i=s.index: self.tool.jump(i))
-
-    def _add_profile_menu(self, prof):
-        group = QActionGroup(prof)
-        auto = prof.addAction("Follow character from game log")
-        auto.setCheckable(True)
-        auto.setChecked(not self.settings.get("campaign.profile"))
-        auto.triggered.connect(lambda: self.tool.set_profile(""))
-        group.addAction(auto)
-        prof.addSeparator()
-        for name in self.tool.known_profiles():
-            a = prof.addAction(name)
-            a.setCheckable(True)
-            a.setChecked(self.settings.get("campaign.profile") == name)
-            a.triggered.connect(lambda _=False, n=name: self.tool.set_profile(n))
-            group.addAction(a)
 
     # ----- content -----
     def show_message(self, title: str, text: str):

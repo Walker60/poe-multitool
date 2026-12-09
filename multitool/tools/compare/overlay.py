@@ -7,6 +7,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QMenu, QPushButton,
                                QScrollArea, QSizeGrip, QToolButton, QVBoxLayout, QWidget)
 
+from multitool.ui.characters import add_character_menu
 from multitool.ui.overlay import DragHeader, OverlayWindow
 
 from .stats import Comparison, ItemStats, Row, compare, slot_for
@@ -183,18 +184,7 @@ class CompareOverlay(OverlayWindow):
         for slot, index, item in sorted(saved, key=lambda s: (s[2].slot[1], s[1])):
             label = f"{item.slot[1]}: {item.name}  — remove".replace("&", "&&")
             sub.addAction(label, lambda s=slot, i=index: self.tool.store.remove(char, s, i))
-        cm = m.addMenu("Character")
-        follow = cm.addAction("Follow game log")
-        follow.setCheckable(True)
-        follow.setChecked(not self.settings.get("compare.character"))
-        follow.triggered.connect(lambda: self.tool.set_character(""))
-        for name in self.tool.known_characters():
-            a = cm.addAction(name.replace("&", "&&"))
-            a.setCheckable(True)
-            a.setChecked(bool(self.settings.get("compare.character")) and name == char)
-            a.triggered.connect(lambda _=False, n=name: self.tool.set_character(n))
-        cm.addSeparator()
-        cm.addAction("New character…", lambda: self.tool.new_character(self))
+        add_character_menu(m, self.tool.ctx.characters)
         m.addSeparator()
         m.addAction("Manage saved gear…", self.tool.open_page)
         m.addAction("Open MultiTool settings", self.tool.ctx.show_settings)

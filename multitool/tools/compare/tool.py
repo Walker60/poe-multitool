@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (QFormLayout, QGroupBox, QHBoxLayout, QLabel,
 from multitool.core import sendkeys
 from multitool.core.itemcopy import ItemCopier
 from multitool.tools.base import HotkeyAction, Tool
-from multitool.ui.overlay import ask_text
+from multitool.ui.characters import ask_new_character
 
 from .overlay import CompareOverlay
 from .stats import ItemStats, read_item
@@ -26,12 +26,11 @@ class CompareTool(Tool):
     def __init__(self, ctx):
         super().__init__(ctx)
         self.store = GearStore()
-        self.char_name = ""
         self.copier = ItemCopier()
         self.overlay = CompareOverlay(self)
         self.store.changed.connect(self._on_store_changed)
         self.settings.changed.connect(self._on_setting)
-        ctx.log.character_changed.connect(self._on_character)
+        ctx.characters.changed.connect(self._on_store_changed)
         self._page: QWidget | None = None
 
     # ----- Tool interface -----
@@ -43,9 +42,6 @@ class CompareTool(Tool):
     def _on_setting(self, key: str):
         if key == "compare.opacity":
             self.overlay.set_opacity(float(self.settings.get(key)))
-        elif key == "compare.character":
-            self.overlay.refresh()
-            self._fill_tree()
         elif key in ("hotkeys.compare_check", "hotkeys.compare_equip"):
             self._update_hint()
 
@@ -54,33 +50,11 @@ class CompareTool(Tool):
         self._fill_tree()
 
     # ----- character -----
-    def _on_character(self, char: str, _cls: str, _level: int, _backfill: bool):
-        if char != self.char_name:
-            self.char_name = char
-            if not self.settings.get("compare.character"):
-                self.overlay.refresh()
-                self._fill_tree()
-
     def character(self) -> str:
-        return self.settings.get("compare.character") or self.char_name or "default"
+        return self.ctx.characters.current() or "default"
 
     def known_characters(self) -> list[str]:
-        names = set(self.store.known_characters())
-        if self.char_name:
-            names.add(self.char_name)
-        return sorted(names)
-
-    def set_character(self, name: str):
-        self.settings.set("compare.character", name)
-
-    def new_character(self, parent: QWidget | None = None):
-        """Ask for a name, add the character and make it the one gear is saved to."""
-        name, ok = ask_text(parent or self._page, "New character", "Character name:")
-        name = name.strip()
-        if not ok or not name:
-            return
-        self.store.add_character(name)             # an existing name just switches to it
-        self.set_character(name)
+        return sorted(set(self.store.known_characters()) | set(self.ctx.characters.names()))
 
     def compare_hotkey(self) -> str:
         return self.settings.get("hotkeys.compare_check") or "the compare hotkey"
@@ -152,13 +126,13 @@ class CompareTool(Tool):
         row = QHBoxLayout()
         self.remove_btn = QPushButton("Remove selected")
         self.remove_btn.clicked.connect(self._remove_selected)
-        self.clear_btn = QPushButton("Delete character")
+        self.clear_btn = QPushButton("Delete saved gear")
         self.clear_btn.clicked.connect(self._clear_selected)
         self.use_btn = QPushButton("Use this character")
-        self.use_btn.setToolTip("Save and compare gear for this character instead of following the game log.")
+        self.use_btn.setToolTip("Make this the current character for every tool.")
         self.use_btn.clicked.connect(self._use_selected)
         new_btn = QPushButton("New character…")
-        new_btn.clicked.connect(lambda: self.new_character())
+        new_btn.clicked.connect(lambda: ask_new_character(self._page, self.ctx.characters))
         row.addWidget(new_btn)
         row.addWidget(self.use_btn)
         row.addWidget(self.remove_btn)
@@ -176,7 +150,7 @@ class CompareTool(Tool):
             return
         self.hint.setText(
             f"<b>1. Save what you wear:</b> open your character panel, hover each equipped item and "
-            f"press <b>{self.equip_hotkey()}</b>. Gear is saved per character (from the game log). Two rings "
+            f"press <b>{self.equip_hotkey()}</b>. Gear is saved per character (the current one, shown above). Two rings "
             "and three charms are kept; saving another replaces the oldest.<br>"
             f"<b>2. Compare:</b> hover any item and press <b>{self.compare_hotkey()}</b>. The overlay shows "
             "what changes if you swap it in: <span style='color:#2e9b48'>gains</span> and "
@@ -189,7 +163,7 @@ class CompareTool(Tool):
             return
         self.tree.clear()
         current = self.character()
-        for char in sorted(set(self.store.known_characters()) | {current}):
+        for char in sorted(set(self.known_characters()) | {current}):
             gear = self.store.all_equipped(char)
             top = QTreeWidgetItem([char + ("  (current)" if char == current else ""),
                                    f"{len(gear)} item{'s' if len(gear) != 1 else ''}", ""])
@@ -219,7 +193,7 @@ class CompareTool(Tool):
     def _use_selected(self):
         sel = self._selected()
         if sel:
-            self.set_character(sel[0])
+            self.ctx.characters.set_current(sel[0])
 
     def _remove_selected(self):
         sel = self._selected()
@@ -231,11 +205,10 @@ class CompareTool(Tool):
         if not sel:
             return
         char = sel[0]
-        if QMessageBox.question(self._page, "Delete character",
-                                f"Delete {char} and all the gear saved for them?") != QMessageBox.Yes:
+        if QMessageBox.question(self._page, "Delete saved gear",
+                                f"Delete all the gear saved for {char}? Their character profile is kept."
+                                ) != QMessageBox.Yes:
             return
-        if self.settings.get("compare.character") == char:
-            self.set_character("")                 # back to following the game log
         self.store.clear(char)
 
     def settings_widget(self) -> QWidget | None:

@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (QHBoxLayout, QListWidget, QMainWindow, QMessageBo
 
 from multitool.core.updater import UpdateError, Updater, install_pending_deps, schedule_relaunch
 
+from .characters import CharacterPicker
 from .settings_page import SettingsDialog
 
 if TYPE_CHECKING:
@@ -26,6 +27,7 @@ class MainWindow(QMainWindow):
         self.header = QHBoxLayout()
         self.header.setContentsMargins(4, 4, 4, 0)
         outer.addLayout(self.header)
+        self.header.addWidget(CharacterPicker(ctx.characters))   # one character for every tool
         lay = QHBoxLayout()
         outer.addLayout(lay, 1)
         self.nav = QListWidget()
