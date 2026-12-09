@@ -295,7 +295,7 @@ def test_tool_slots_and_paste(qapp, tmp_path, monkeypatch):
     from multitool.core.settings import Settings
     ctx.settings, ctx.log, ctx.hotkeys, ctx.tools = Settings(), LogWatcher(), FakeHotkeys(), []
     tool = RegexTool(ctx)
-    ctx.log.level_up.emit("Alice", "Witch", 90, True)
+    ctx.log.character_changed.emit("Alice", "Witch", 90, True)
     assert tool.character() == "Alice"
     g = tool.presets.add_group("Maps")
     tool.presets.add_entry(g["id"], "One", "one")
@@ -321,7 +321,7 @@ def test_tool_slots_and_paste(qapp, tmp_path, monkeypatch):
     tool._update_slots()
     assert not registered
     # another character sees its own (empty) overlay
-    ctx.log.level_up.emit("Bob", "Monk", 12, False)
+    ctx.log.character_changed.emit("Bob", "Monk", 12, False)
     assert tool.overlay_groups() == []
     tool.set_character("Alice")
     assert [x["name"] for x in tool.overlay_groups()] == ["Maps"]

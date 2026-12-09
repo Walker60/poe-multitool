@@ -12,6 +12,8 @@ from . import paths
 DEFAULTS: dict[str, Any] = {
     "game": "poe2",
     "log_paths": {"poe1": "", "poe2": ""},   # empty = auto-detect
+    # Your characters as seen in the log (level-ups, deaths), so chat lines can switch to them.
+    "log_characters": {"poe1": [], "poe2": []},
     "hotkeys": {
         "campaign_toggle": "Ctrl+Alt+G",
         "campaign_lock": "",

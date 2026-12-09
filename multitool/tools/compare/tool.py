@@ -31,7 +31,7 @@ class CompareTool(Tool):
         self.overlay = CompareOverlay(self)
         self.store.changed.connect(self._on_store_changed)
         self.settings.changed.connect(self._on_setting)
-        ctx.log.level_up.connect(self._on_level_up)
+        ctx.log.character_changed.connect(self._on_character)
         self._page: QWidget | None = None
 
     # ----- Tool interface -----
@@ -54,7 +54,7 @@ class CompareTool(Tool):
         self._fill_tree()
 
     # ----- character -----
-    def _on_level_up(self, char: str, _cls: str, _level: int, _backfill: bool):
+    def _on_character(self, char: str, _cls: str, _level: int, _backfill: bool):
         if char != self.char_name:
             self.char_name = char
             if not self.settings.get("compare.character"):
