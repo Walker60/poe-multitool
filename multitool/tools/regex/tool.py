@@ -39,7 +39,7 @@ class RegexTool(Tool):
     id = "regex"
     name = "Regex Builder"
     description = ("Build PoE2 search strings for vendor items, waystones, tablets and relics, "
-                   "collect them in preset groups, and paste them in game with hotkeys.")
+                   "collect them in saved-regex groups, and paste them in game with hotkeys.")
 
     def __init__(self, ctx):
         super().__init__(ctx)
@@ -194,7 +194,7 @@ class RegexTool(Tool):
             self.builders[cls.kind] = builder
             self.tabs.addTab(builder, cls.title)
         self.presets_page = PresetsPage(self.presets, self.slot_modifier, self.ctx.characters)
-        self.tabs.addTab(self.presets_page, "Presets")
+        self.tabs.addTab(self.presets_page, "Saved Regex")
         lay.addWidget(self.tabs, 1)
         self._page = w
         self._update_hint()
@@ -205,7 +205,7 @@ class RegexTool(Tool):
         if not regex:
             return
         n = sum(1 for p in self.presets.presets if p["name"].startswith(builder.title)) + 1
-        name, ok = QInputDialog.getText(builder, "Add to presets", "Name for this regex:",
+        name, ok = QInputDialog.getText(builder, "Add to Saved Regex", "Name for this regex:",
                                         text=f"{builder.title} {n}")
         if ok:
             self.presets.add_preset(name.strip() or builder.title, regex)
@@ -226,7 +226,7 @@ class RegexTool(Tool):
         paste = QCheckBox("Paste with modifier + number while a group is highlighted")
         paste.setChecked(bool(self.settings.get("regex.slot_paste", True)))
         paste.toggled.connect(lambda c: self.settings.set("regex.slot_paste", c))
-        form.addRow("Preset keys", paste)
+        form.addRow("Saved Regex keys", paste)
         mod = QComboBox()
         mod.addItems(SLOT_MODIFIERS)
         mod.setCurrentText(self.slot_modifier())

@@ -230,8 +230,8 @@ class OutputBar(QWidget):
         row.addStretch(1)
         self.copy_btn = QPushButton("Copy")
         self.copy_btn.clicked.connect(self._copy)
-        self.preset_btn = QPushButton("Add to presets…")
-        self.preset_btn.setToolTip("Save this regex under a name in the Presets tab")
+        self.preset_btn = QPushButton("Add to Saved Regex…")
+        self.preset_btn.setToolTip("Save this regex under a name in the Saved Regex tab")
         self.preset_btn.clicked.connect(lambda: self.add_preset.emit(self.text.toPlainText()))
         reset = QPushButton("Reset")
         reset.clicked.connect(self.reset)
@@ -265,7 +265,7 @@ class OutputBar(QWidget):
 
     def preset_added(self):
         self.preset_btn.setText("Added ✓")
-        QTimer.singleShot(1200, lambda: self.preset_btn.setText("Add to presets…"))
+        QTimer.singleShot(1200, lambda: self.preset_btn.setText("Add to Saved Regex…"))
 
 
 # ---------------------------------------------------------------- builder base

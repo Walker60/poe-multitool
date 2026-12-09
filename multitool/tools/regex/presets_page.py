@@ -1,8 +1,8 @@
-"""Presets tab: three panels side by side, each feeding the one to its left.
+"""Saved Regex tab: three panels side by side, each feeding the one to its left.
 
 Characters — which groups each character's overlay shows, in order.
 Groups     — named groups of presets, in the order the overlay's number keys use.
-Presets    — every saved regex (from a builder's "Add to presets" or the clipboard).
+Saved Regex — every saved regex (from a builder's "Add to Saved Regex" or the clipboard).
 
 Characters and Groups are expandable trees (each character or group holding its groups or
 presets). Drag a preset row onto a group, or a group onto a character, and drag inside a panel to
@@ -308,7 +308,7 @@ class PresetsPage(QWidget):
         self._mono = mono
 
         lay = QVBoxLayout(self)
-        intro = QLabel("Save regexes in <b>Presets</b> (a builder's <b>Add to presets</b>, or "
+        intro = QLabel("Save regexes in <b>Saved Regex</b> (a builder's <b>Add to Saved Regex</b>, or "
                        "<b>Add from clipboard</b>), drag them onto <b>Groups</b>, then drag groups "
                        "onto your <b>Characters</b> to show them in the overlay. In game, click a "
                        "group to highlight it and press the modifier + the row number to paste "
@@ -354,12 +354,12 @@ class PresetsPage(QWidget):
                             "tool."), self.chars, row)
 
     def _build_groups(self) -> QWidget:
-        self.group_tree = _DropTree(["Group / preset", "Regex"], self._groups_drop)
+        self.group_tree = _DropTree(["Group / regex", "Regex"], self._groups_drop)
         self.group_tree.itemDoubleClicked.connect(self._group_double_clicked)
         row, b = _buttons((("New group…", "New group", self._new_group),
                            ("Rename…", "Rename the selected group", self._rename_group),
-                           ("Remove", "Remove the selected presets from their groups, and delete "
-                                      "the selected groups (their presets are kept)",
+                           ("Remove", "Remove the selected regexes from their groups, and delete "
+                                      "the selected groups (their saved regexes are kept)",
                             self._group_remove)))
         self.rename_button, self.group_remove_button = b[1:]
         self.group_tree.itemSelectionChanged.connect(self._update_buttons)
@@ -372,7 +372,7 @@ class PresetsPage(QWidget):
                 if self.table.item(r, 0)]
 
     def _build_presets(self) -> QWidget:
-        title = QLabel("<b>Presets</b> — drag onto a group, or drag to reorder. Ctrl- or "
+        title = QLabel("<b>Saved Regex</b> — drag onto a group, or drag to reorder. Ctrl- or "
                        "Shift-click to pick several. Double-click a name or regex to edit it.")
         self.table = _RowDragTable(3, self._preset_dropped)
         self.table.setHorizontalHeaderLabels(["Name", "Regex", "Chars"])
@@ -440,8 +440,8 @@ class PresetsPage(QWidget):
     def _fill_groups(self):
         mod = self.slot_modifier()
         self.group_title.setText(
-            f"<b>Groups</b> — drag presets here from the right, and drag a group onto a "
-            f"character. The number before a preset is its key in game: {mod}+number "
+            f"<b>Groups</b> — drag saved regexes here from the right, and drag a group onto a "
+            f"character. The number before a regex is its key in game: {mod}+number "
             f"(the 10th is {mod}+0).")
         parents = []
         for g in self.store.groups:
@@ -550,11 +550,11 @@ class PresetsPage(QWidget):
             names = ", ".join(f"“{g['name']}”" for g in groups[:5])
             names += f" and {len(groups) - 5} more" if len(groups) > 5 else ""
             what = "the group" if len(groups) == 1 else f"{len(groups)} groups:"
-            also = (f"\n{sum(map(len, by_group.values()))} selected preset(s) will also be "
+            also = (f"\n{sum(map(len, by_group.values()))} selected regex(es) will also be "
                     "taken out of their groups." if by_group else "")
             if QMessageBox.question(
                     self, "Delete groups",
-                    f"Delete {what} {names}? Their presets are kept.\nThey are also removed "
+                    f"Delete {what} {names}? Their saved regexes are kept.\nThey are also removed "
                     f"from every character's overlay.{also}") != QMessageBox.Yes:
                 return
         for gid, pids in by_group.items():
@@ -577,7 +577,7 @@ class PresetsPage(QWidget):
     def _add_clipboard(self):
         text = QGuiApplication.clipboard().text().strip()
         if not text:
-            QMessageBox.information(self, "Presets", "The clipboard is empty. Copy a regex from a "
+            QMessageBox.information(self, "Saved Regex", "The clipboard is empty. Copy a regex from a "
                                                      "builder tab first.")
             return
         name, ok = QInputDialog.getText(self, "Add regex", "Name for this regex:")
@@ -614,8 +614,8 @@ class PresetsPage(QWidget):
                 text = (f"“{used[0]['name']}” is in {len(groups)} group(s): "
                         f"{', '.join(g['name'] for g in groups)}.\nDelete it from all of them?")
             else:
-                text = (f"Delete {len(presets)} presets? {len(used)} of them are in groups and "
+                text = (f"Delete {len(presets)} saved regexes? {len(used)} of them are in groups and "
                         "will be removed from those groups too.")
-            if QMessageBox.question(self, "Delete presets", text) != QMessageBox.Yes:
+            if QMessageBox.question(self, "Delete saved regexes", text) != QMessageBox.Yes:
                 return
         self.store.remove_preset([p["id"] for p in presets])
