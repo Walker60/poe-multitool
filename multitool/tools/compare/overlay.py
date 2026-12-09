@@ -142,13 +142,19 @@ class CompareOverlay(OverlayWindow):
         self.refresh()
 
     def show_item(self, item: ItemStats):
-        if self.item is not None and self.item.text != item.text:
+        if self.item is not None and self.item.slot[0] != item.slot[0]:
+            self.recent = []                       # a different type of item: start over
+        elif self.item is not None and self.item.text != item.text and self.isVisible():
             self.recent = [self.item] + [r for r in self.recent if r.text != self.item.text]
             del self.recent[8:]
         self.item = item
         self.message = ("", False)
         self.present()
         self.refresh()
+
+    def hideEvent(self, e):
+        self.recent = []                           # closing the overlay ends the comparison session
+        super().hideEvent(e)
 
     def _candidates(self) -> list[tuple[int | str, ItemStats, bool, str]]:
         """(key, item, equipped, build label) to compare the shown item against: what is equipped in
