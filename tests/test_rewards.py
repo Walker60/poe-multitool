@@ -301,6 +301,22 @@ def test_learned_picture_is_recognised_at_another_resolution(qapp, tmp_path):
 
 
 # ----- pricing -----
+class _Clock:
+    def __init__(self, now=1_000_000.0):
+        self.now = now
+
+    def __call__(self):
+        return self.now
+
+
+@pytest.fixture(autouse=True)
+def _trade_cache(tmp_path, monkeypatch):
+    """Every test gets its own empty trade-price cache, never the real one on disk."""
+    cache = pricing.TradeCache(tmp_path / "trade_cache.json")
+    monkeypatch.setattr(pricing, "TRADE_CACHE", cache)
+    return cache
+
+
 class _FakeQuote:
     def __init__(self, values, slug="omens"):
         self.values, self.slug = values, slug
@@ -348,6 +364,80 @@ def test_trade_price_without_listings(monkeypatch):
     monkeypatch.setattr(pricing.tradeapi, "search", lambda *a, **k: {"id": "x", "result": []})
     p = pricing.trade_price(pricing.Rates(_FakeNinja({})), "L", "Nothing")
     assert p.exalted is None and p.note == "no listings"
+
+
+def _counting_trade(monkeypatch, result=("1",), amount=(10, "exalted")):
+    calls = []
+
+    def search(league, query, cancelled=None):
+        calls.append((league, query))
+        return {"id": "abc", "result": list(result)}
+
+    monkeypatch.setattr(pricing.tradeapi, "search", search)
+    monkeypatch.setattr(pricing.tradeapi, "fetch_listings", lambda sid, ids, c=None: [
+        {"listing": {"price": {"amount": amount[0], "currency": amount[1]}}} for _ in ids])
+    return calls
+
+
+def test_trade_prices_are_cached_for_two_days(tmp_path, monkeypatch):
+    calls = _counting_trade(monkeypatch)
+    clock = _Clock()
+    cache = pricing.TradeCache(tmp_path / "c.json", clock)
+    rates = pricing.Rates(_FakeNinja({}))
+    first = pricing.trade_price(rates, "L", "Headhunter", "Leather Belt", cache=cache)
+    again = pricing.trade_price(rates, "L", "Headhunter", "Leather Belt", cache=cache)
+    assert len(calls) == 1 and first.exalted == again.exalted == 10
+    pricing.trade_price(rates, "Other", "Headhunter", "Leather Belt", cache=cache)
+    pricing.trade_price(rates, "L", "Headhunter", "Heavy Belt", cache=cache)
+    assert len(calls) == 3                          # another league or base is another search
+    clock.now += pricing.TRADE_CACHE_SECONDS + 1
+    pricing.trade_price(rates, "L", "Headhunter", "Leather Belt", cache=cache)
+    assert len(calls) == 4                          # expired: fetched again
+
+
+def test_trade_cache_keeps_no_listings_but_not_errors(tmp_path, monkeypatch):
+    cache = pricing.TradeCache(tmp_path / "c.json", _Clock())
+    rates = pricing.Rates(_FakeNinja({}))
+    calls = _counting_trade(monkeypatch, result=())
+    for _ in range(2):
+        assert pricing.trade_price(rates, "L", "Nothing", cache=cache).note == "no listings"
+    assert len(calls) == 1
+
+    def fail(*a, **k):
+        raise pricing.tradeapi.net.TradeError("Rate limited by the trade site: retry in 5s")
+
+    monkeypatch.setattr(pricing.tradeapi, "search", fail)
+    with pytest.raises(pricing.tradeapi.net.TradeError):
+        pricing.trade_price(rates, "L", "Mageblood", cache=cache)
+    assert len(cache) == 1
+
+    calls = _counting_trade(monkeypatch, amount=(1, "nonsense"))   # can't convert: not cached
+    for _ in range(2):
+        assert pricing.trade_price(rates, "L", "Odd", cache=cache).note == "no priced listings"
+    assert len(calls) == 2
+
+
+def test_trade_cache_survives_a_restart_and_drops_expired(tmp_path, monkeypatch):
+    _counting_trade(monkeypatch)
+    clock, file = _Clock(), tmp_path / "c.json"
+    rates = pricing.Rates(_FakeNinja({}))
+    pricing.trade_price(rates, "L", "Headhunter", cache=pricing.TradeCache(file, clock))
+    calls = _counting_trade(monkeypatch)
+    reopened = pricing.TradeCache(file, clock)
+    assert pricing.trade_price(rates, "L", "Headhunter", cache=reopened).exalted == 10
+    assert calls == [] and len(reopened) == 1
+    clock.now += pricing.TRADE_CACHE_SECONDS + 1
+    assert len(pricing.TradeCache(file, clock)) == 0
+    reopened.clear()
+    assert len(pricing.TradeCache(file, _Clock())) == 0
+
+
+def test_price_age():
+    now = 10 * 86400.0
+    assert pricing.fmt_age(pricing.Price(5.0, "ninja"), now) == ""
+    assert pricing.fmt_age(pricing.Price(5.0, "trade", fetched=now - 3600), now) == ""
+    assert pricing.fmt_age(pricing.Price(5.0, "trade", fetched=now - 86400 - 60), now) == "1d old"
+    assert pricing.fmt_age(pricing.Price(5.0, "trade", fetched=now - 2.5 * 86400), now) == "2d old"
 
 
 @pytest.mark.parametrize("ex,div,want", [(None, 200, "?"), (35, 200, "35 ex"), (2.5, 200, "2.5 ex"),
@@ -402,6 +492,7 @@ def _ritual_tags(tmp_path, monkeypatch, rewards, hover_learn=True):
     from multitool.tools.rewards.tool import Analysis
     tool = _tool(tmp_path, monkeypatch)
     tool.settings.set("rewards.hover_learn", hover_learn)
+    tool.settings.set("rewards.uniques", "price")
     monkeypatch.setattr(tool.overlay, "show", lambda: None)
     monkeypatch.setattr(tool, "_price", lambda *a: None)
     monkeypatch.setattr(tool, "league", lambda: "Standard")
@@ -435,6 +526,40 @@ def test_priced_tag_has_no_reason(tmp_path, monkeypatch, qapp):
     tool = _ritual_tags(tmp_path, monkeypatch, [r])
     tool._on_priced(tool._gen, 0, pricing.Price(3.0, "ninja"), "")
     assert tool.overlay.tags[0].reason == ""
+    tool.shutdown()
+
+
+def test_uniques_are_identified_but_not_priced_by_default(tmp_path, monkeypatch, qapp):
+    from multitool.core.settings import DEFAULTS
+    assert DEFAULTS["rewards"]["uniques"] == "identify"
+    from multitool.tools.rewards.tool import Analysis
+    tool = _tool(tmp_path, monkeypatch)
+    monkeypatch.setattr(tool.overlay, "show", lambda: None)
+    monkeypatch.setattr(tool, "league", lambda: "Standard")
+    monkeypatch.setattr(pricing, "trade_price", lambda *a, **k: pytest.fail("searched the trade site"))
+    monkeypatch.setattr(tool, "_run", lambda fn, done: done(fn(), ""))
+    tool._game = Rect(0, 0, 1920, 1080)
+    anchor = detect.Anchor(detect.RITUAL, line("FAVOURS", 100, 50, 50, 20), 1.0)
+    rewards = [detect.Reward("", 1, Rect(100, 200, 105, 105), "Headhunter", "unique", "Leather Belt")]
+    tool._on_analysed(tool._gen, Analysis(detect.RITUAL, anchor, rewards), "")
+    (tag,) = tool.overlay.tags
+    assert tag.text == "Headhunter" and "not priced" in tag.sub and "not price checked" in tag.reason
+    tool.shutdown()
+
+
+def test_old_cached_price_is_flagged(tmp_path, monkeypatch, qapp):
+    import time
+    r = detect.Reward("", 1, Rect(100, 200, 105, 105), "Headhunter", "unique", "Leather Belt")
+    tool = _ritual_tags(tmp_path, monkeypatch, [r])
+    tool._on_priced(tool._gen, 0, pricing.Price(50.0, "trade", fetched=time.time() - 60), "")
+    assert "old" not in tool.overlay.tags[0].sub and tool.overlay.tags[0].reason == ""
+    tool._on_priced(tool._gen, 0, pricing.Price(50.0, "trade", fetched=time.time() - 90000), "")
+    (tag,) = tool.overlay.tags
+    assert tag.sub.endswith("1d old") and "over a day ago" in tag.reason
+    tool._on_priced(tool._gen, 0, pricing.Price(None, "trade", "no listings",
+                                                fetched=time.time() - 90000), "")
+    (tag,) = tool.overlay.tags
+    assert "Nobody is selling" in tag.reason and "over a day ago" in tag.reason
     tool.shutdown()
 
 
@@ -535,11 +660,12 @@ def test_rune_remnant_skill_gems_use_the_trade_site(tmp_path, monkeypatch, qapp)
     tool.shutdown()
 
 
-@pytest.mark.parametrize("uniques", [True, False])
-def test_ritual_uniques_can_be_switched_off(tmp_path, monkeypatch, qapp, uniques):
+@pytest.mark.parametrize("mode", ["identify", "price", "off"])
+def test_ritual_uniques_can_be_switched_off(tmp_path, monkeypatch, qapp, mode):
     from multitool.core import capture
     tool = _tool(tmp_path, monkeypatch)
-    tool.settings.set("rewards.ritual_uniques", uniques)
+    tool.settings.set("rewards.uniques", mode)
+    uniques = mode != "off"
     items = [detect.RitualItem(Rect(0, 0, 20, 20), True), detect.RitualItem(Rect(20, 0, 10, 10), False)]
     monkeypatch.setattr(detect, "refine_grid", lambda frame, grid: detect.Grid(0, 0, 10, 12, 10))
     monkeypatch.setattr(detect, "ritual_items", lambda *a: items)

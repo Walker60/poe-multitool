@@ -6,7 +6,8 @@ gets a price tag beside it, over the game.
   * Ritual rewards (uniques and omens) are recognised by their picture. A picture seen for the
     first time is hovered and copied once (Ctrl+Alt+C), then remembered.
 Rune Remnant rewards are priced on poe.ninja only. In Ritual windows omens and other exchange items
-are priced on poe.ninja, uniques on the trade site.
+are priced on poe.ninja; uniques are identified by name and, if the setting says so, priced on the
+trade site.
 """
 from __future__ import annotations
 
@@ -45,6 +46,13 @@ DEFAULT_TIMEOUT = 60
 DETECT_HEIGHT = 1440        # OCR small frames enlarged to about this height
 PANEL_TEXT_U = 2.0          # OCR the reward panel at about twice 1080p text size
 TITLES = {RITUAL: "Ritual", REMNANT: "Rune Remnant"}
+# What happens to uniques in Ritual windows (setting "rewards.uniques").
+IDENTIFY, PRICE, IGNORE = "identify", "price", "off"
+UNIQUE_MODES = [(IDENTIFY, "Identify only (name, no price check)"),
+                (PRICE, "Identify and price on the trade site"),
+                (IGNORE, "Ignore (omens and other stackables only)")]
+NOT_PRICED = ("Uniques are identified but not price checked. To price them on the trade site, set "
+              "\"Uniques in Ritual windows\" in the Reward Prices settings.")
 NOT_FOUND = ("No Ritual (Favours) or Rune Remnant (Runeshape Combinations) window found. "
              "Open one and try again.")
 
@@ -71,8 +79,8 @@ class RewardsTool(Tool):
     id = "rewards"
     name = "Reward Prices"
     description = ("Open a Ritual window or a Rune Remnant reward window and press the hotkey: every "
-                   "reward gets its price beside it. Rune Remnant rewards and omens come from poe.ninja, uniques "
-                   "from the trade site.")
+                   "reward gets its price beside it. Rune Remnant rewards and omens come from poe.ninja; uniques "
+                   "are named, and priced on the trade site if you switch that on in the settings.")
 
     def __init__(self, ctx):
         super().__init__(ctx)
@@ -226,7 +234,7 @@ class RewardsTool(Tool):
         u = grid.cell / float(spec["cell"])                    # the grid measures the scale best
         items = detect.ritual_items(frame, grid, detect.load_corners(self.layout),
                                     float(spec["corner"]), u)
-        if not self._ritual_uniques():
+        if self._uniques() == IGNORE:
             items = [it for it in items if not it.ornamented]     # omens and other stackables only
         if items:
             navy = np.array([8, 9, 53], np.float32)            # the item background, measured
@@ -236,7 +244,7 @@ class RewardsTool(Tool):
             r = it.rect
             img = frame[r.y:r.bottom, r.x:r.right].copy()
             known, score = self.icons.match(img)
-            if known and known.kind == "unique" and not self._ritual_uniques():
+            if known and known.kind == "unique" and self._uniques() == IGNORE:
                 continue
             rw = Reward("", 1, r, icon=img, score=score)
             if known:
@@ -244,8 +252,13 @@ class RewardsTool(Tool):
             rewards.append(rw)
         return rewards, grid.cell_rect(0, 0, grid.cols, grid.rows)
 
-    def _ritual_uniques(self) -> bool:
-        return bool(self.settings.get("rewards.ritual_uniques", True))
+    def _uniques(self) -> str:
+        mode = self.settings.get("rewards.uniques", IDENTIFY)
+        return mode if mode in (IDENTIFY, PRICE, IGNORE) else IDENTIFY
+
+    def _unpriced_unique(self, r: Reward) -> bool:
+        """A unique shown by name only: identified, but price checking uniques is switched off."""
+        return r.kind == "unique" and self._uniques() != PRICE
 
     def _gem_index(self) -> NameIndex:
         """Skill gem names from the trade data, for "Skill Level 20: <gem>" rewards."""
@@ -344,6 +357,8 @@ class RewardsTool(Tool):
             QTimer.singleShot(0, lambda: self._learn_next(gen))
 
     def _price(self, gen: int, i: int, r: Reward):
+        if self._unpriced_unique(r):
+            return                                 # identified only: no trade search
         league = self.league()
         ninja_only = self._analysis is not None and self._analysis.kind == REMNANT
 
@@ -392,6 +407,8 @@ class RewardsTool(Tool):
                 text, sub = ("…" if i in self._learn_queue else "?"), "unknown item"
                 if text == "?":
                     reason = r.extra.get("why") or "Not recognised from its picture."
+            elif self._unpriced_unique(r):
+                text, sub, reason = r.name, "unique · not priced", NOT_PRICED
             elif p is None:
                 text, sub = "…", name
             elif p.exalted is None:
@@ -400,12 +417,27 @@ class RewardsTool(Tool):
             else:
                 text = pricing.fmt_price(values[i], self._divine)
                 each = f"{pricing.fmt_price(p.exalted, self._divine)} each" if r.count > 1 else ""
-                sub = " · ".join(s for s in (name, each) if s)
+                age = pricing.fmt_age(p)
+                sub = " · ".join(s for s in (name, each, age) if s)
+                if age:
+                    reason = self._old_price_note(p)
             tags.append(Tag(r.rect, text, p.source if p else "", sub, i == best, reason))
         self.overlay.set_tags(tags)
 
+    @staticmethod
+    def _old_price_note(p: pricing.Price) -> str:
+        days = max(1, int(pricing.age_seconds(p) // 86400))
+        when = "a day" if days == 1 else f"{days} days"
+        return (f"This trade price was fetched over {when} ago and comes from MultiTool's cache "
+                "(trade prices are fetched again after two days). Clear cached trade prices in the "
+                "Reward Prices settings to fetch it now.")
+
     def _no_price_reason(self, r: Reward, p: pricing.Price) -> str:
         """Why a reward has no price, for its tag's hover box."""
+        why = self._no_price_why(r, p)
+        return f"{why}\n\n{self._old_price_note(p)}" if pricing.is_stale(p) else why
+
+    def _no_price_why(self, r: Reward, p: pricing.Price) -> str:
         what = r.name + (f" (level {r.extra['level']})" if r.kind == "gem" else "")
         if r.kind == "unique" and r.base and r.base != r.name:
             what += f", {r.base}"
@@ -501,7 +533,7 @@ class RewardsTool(Tool):
         elif item is None or not (item.name or item.base):
             r.extra["why"] = ("Not recognised from its picture, and the text the game copied for it "
                               "wasn't an item MultiTool could read.")
-        if item is not None and item.rarity == "Unique" and not self._ritual_uniques():
+        if item is not None and item.rarity == "Unique" and self._uniques() == IGNORE:
             r.extra["skipped"] = True              # uniques are switched off: no tag
             item = None
         if item is not None and (item.name or item.base):
@@ -553,7 +585,9 @@ class RewardsTool(Tool):
             "The first time a Ritual item is seen, MultiTool briefly moves the mouse over it and copies "
             "it (Ctrl+Alt+C) to learn what it is; after that it is recognised from its picture.<br>"
             "Prices use the league chosen for Price Check. Blue tags come from poe.ninja, gold tags "
-            "from the trade site, and the green tag marks the most valuable reward.")
+            "from the trade site, and the green tag marks the most valuable reward.<br>"
+            "Trade prices are remembered for two days to stay under the trade site's rate limits; a tag "
+            "marked \"1d old\" shows a remembered price fetched more than a day ago.")
 
     def settings_widget(self) -> QWidget | None:
         box = QGroupBox("Reward prices")
@@ -568,10 +602,12 @@ class RewardsTool(Tool):
         learn.setChecked(bool(self.settings.get("rewards.hover_learn", True)))
         learn.toggled.connect(lambda v: self.settings.set("rewards.hover_learn", v))
         form.addRow(learn)
-        uniques = QCheckBox("Price uniques in Ritual windows (off: omens and other stackables only)")
-        uniques.setChecked(self._ritual_uniques())
-        uniques.toggled.connect(lambda v: self.settings.set("rewards.ritual_uniques", v))
-        form.addRow(uniques)
+        uniques = QComboBox()
+        for mode, text in UNIQUE_MODES:
+            uniques.addItem(text, mode)
+        uniques.setCurrentIndex(max(0, uniques.findData(self._uniques())))
+        uniques.currentIndexChanged.connect(lambda: self.settings.set("rewards.uniques", uniques.currentData()))
+        form.addRow("Uniques in Ritual windows", uniques)
         debug = QCheckBox("Save the last capture and the text read from it (for troubleshooting)")
         debug.setChecked(bool(self.settings.get("rewards.save_debug", False)))
         debug.toggled.connect(lambda v: self.settings.set("rewards.save_debug", v))
@@ -588,4 +624,16 @@ class RewardsTool(Tool):
         label()
         forget.clicked.connect(clear)
         form.addRow(forget)
+        cached = QPushButton()
+
+        def cached_label():
+            cached.setText(f"Clear cached trade prices ({len(pricing.TRADE_CACHE)})")
+
+        def clear_cached():
+            pricing.TRADE_CACHE.clear()
+            cached_label()
+
+        cached_label()
+        cached.clicked.connect(clear_cached)
+        form.addRow(cached)
         return box

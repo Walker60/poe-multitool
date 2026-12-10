@@ -72,7 +72,7 @@ DEFAULTS: dict[str, Any] = {
     "rewards": {
         "timeout": 60,              # seconds the price tags stay up (0 = until hidden)
         "hover_learn": True,        # hover + copy Ritual items not recognised yet
-        "ritual_uniques": True,     # price Ritual uniques too (off: omens only, no trade searches)
+        "uniques": "identify",      # Ritual uniques: "identify" (name only), "price" (trade site), "off"
         "match_cutoff": 0.8,        # how closely OCR text must match an item name
         "save_debug": False,        # keep the last capture and its OCR text
     },
