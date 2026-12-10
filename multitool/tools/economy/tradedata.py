@@ -47,6 +47,24 @@ def _index_bases(items: dict) -> set[str]:
     return {e["type"] for g in items["result"] for e in g["entries"] if e.get("type")}
 
 
+def _index_uniques(items: dict) -> dict[str, str]:
+    """Unique name -> its (first listed) base type."""
+    out: dict[str, str] = {}
+    for g in items["result"]:
+        for e in g["entries"]:
+            if e.get("name") and (e.get("flags") or {}).get("unique"):
+                out.setdefault(e["name"], e.get("type", ""))
+    return out
+
+
+EXCHANGE_GROUPS = ("currency", "gem")      # trade-data groups of exchange items (named by type)
+
+
+def _index_exchange(items: dict) -> list[str]:
+    return [e["type"] for g in items["result"] if g.get("id") in EXCHANGE_GROUPS
+            for e in g["entries"] if e.get("type") and not e.get("name")]
+
+
 def check_payload(payload: dict) -> None:
     """Raise TradeError unless a download has the shape the indexers expect."""
     try:
@@ -67,6 +85,8 @@ class TradeData:
         self.stats_loose: dict[tuple[str, str], str] = {}   # (kind, _loose(text)) -> id
         self.stat_ids: set[str] = set()
         self.bases: set[str] = set()
+        self.uniques: dict[str, str] = {}               # unique name -> base type
+        self.exchange_names: list[str] = []             # currency-like items, by type
         self.leagues: list[str] = []
         self.reload()
 
@@ -86,8 +106,12 @@ class TradeData:
         try:
             if items:
                 self.bases = _index_bases(items)
+                self.uniques = _index_uniques(items)
+                self.exchange_names = _index_exchange(items)
         except (KeyError, TypeError, AttributeError):
             self.bases = set()
+            self.uniques = {}
+            self.exchange_names = []
         if isinstance(leagues, list):
             self.leagues = leagues
 

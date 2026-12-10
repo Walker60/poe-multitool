@@ -1,0 +1,46 @@
+{
+  "_doc": "Reward-window layouts, calibrated from tests/fixtures/rewards (4K screenshots, so 1 u = 2 px there). Distances are in u: 1 u = 1 pixel of a 1080-pixel-high game at the default UI size. The real scale is measured at runtime from the text size, so this works at any resolution and UI scale. Re-check with scripts/rewards_calibrate.py after a game patch changes a window.",
+  "calibrated": true,
+  "ritual": {
+    "_doc": "Found by its title (or the button below the grid when the title doesn't read): text = the words, width = its width in u (the scale is measured from it), at = where the FAVOURS title's centre (x) and top (y) are from this text's centre and top. grid = top-left of the item grid from the title's centre and top; the grid then locks onto its own lines, so the scale only needs to be roughly right.",
+    "anchors": [
+      {
+        "text": "favours",
+        "width": 94.5,
+        "at": [
+          0,
+          0
+        ]
+      },
+      {
+        "text": "offer tribute to the king",
+        "width": 196,
+        "at": [
+          -3.25,
+          -734.5
+        ]
+      }
+    ],
+    "grid": [
+      -315.75,
+      123.5
+    ],
+    "cell": 52.6,
+    "cols": 12,
+    "rows": 10,
+    "corner": 12,
+    "label": "inside"
+  },
+  "remnant": {
+    "_doc": "Runeshape Combinations: its handwritten title doesn't OCR, so the window is found by its reward lines ('1x Swift Alloy', 'Unique Spear'), right-aligned in rows. panel = the area read again more closely, from the lines' right edge (x) and the first line's top (y). row = the spacing of the reward rows (the scale is measured from it when two rows are read; line_height otherwise).",
+    "line_height": 19.5,
+    "row": 47.5,
+    "panel": [
+      -480,
+      -40,
+      492,
+      600
+    ],
+    "label": "right"
+  }
+}

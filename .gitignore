@@ -8,3 +8,4 @@ dist/
 /PoE MultiTool.exe
 /launcher.cfg
 /multitool/_version.py
+*.check.png
