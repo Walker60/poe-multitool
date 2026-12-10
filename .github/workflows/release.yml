@@ -38,7 +38,9 @@ jobs:
       - name: Build exe
         run: >
           pyinstaller --onefile --windowed --noconfirm --name PoEMultiTool
-          --add-data "multitool/data;multitool/data" --collect-all winrt multitool/__main__.py
+          --add-data "multitool/data;multitool/data" --collect-all winrt
+          --exclude-module tests --exclude-module pytest --exclude-module _pytest
+          multitool/__main__.py
 
       - name: Checksum
         shell: pwsh
