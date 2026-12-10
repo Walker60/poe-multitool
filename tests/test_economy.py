@@ -321,3 +321,13 @@ def test_worker_runs_jobs_in_order_and_reports_errors():
     w.close()
     w.start(lambda: 2, lambda r, e: got.append(r))             # ignored once closing
     assert len(got) == 3
+
+
+def test_ninja_sparkline_gaps_are_filled():
+    # poe.ninja sends null for days an item didn't trade (seen on Greater Orb of Augmentation).
+    from multitool.tools.economy.ninja import build_quote
+    data = {"core": {"items": [{"id": "divine", "name": "Divine Orb"}], "primary": "divine", "rates": {}}}
+    line = {"id": "x", "primaryValue": 0.002, "sparkline": {"totalChange": -90.0,
+                                                            "data": [None, 0, None, 25.0, -90.0]}}
+    q = build_quote(data, line, {"id": "x", "name": "X"}, ("Currency", "Currency", "currency"))
+    assert q.history == [0.0, 0.0, 25.0, -90.0]

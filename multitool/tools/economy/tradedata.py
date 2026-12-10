@@ -47,6 +47,10 @@ def _index_bases(items: dict) -> set[str]:
     return {e["type"] for g in items["result"] for e in g["entries"] if e.get("type")}
 
 
+def _index_gems(items: dict) -> set[str]:
+    return {e["type"] for g in items["result"] if g.get("id") == "gem" for e in g["entries"] if e.get("type")}
+
+
 def check_payload(payload: dict) -> None:
     """Raise TradeError unless a download has the shape the indexers expect."""
     try:
@@ -67,6 +71,7 @@ class TradeData:
         self.stats_loose: dict[tuple[str, str], str] = {}   # (kind, _loose(text)) -> id
         self.stat_ids: set[str] = set()
         self.bases: set[str] = set()
+        self.gems: set[str] = set()                     # skill and support gem names
         self.leagues: list[str] = []
         self.reload()
 
@@ -86,8 +91,10 @@ class TradeData:
         try:
             if items:
                 self.bases = _index_bases(items)
+                self.gems = _index_gems(items)
         except (KeyError, TypeError, AttributeError):
             self.bases = set()
+            self.gems = set()
         if isinstance(leagues, list):
             self.leagues = leagues
 

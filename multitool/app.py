@@ -226,10 +226,11 @@ def main() -> int:
     from multitool.tools.compare.tool import CompareTool
     from multitool.tools.economy.tool import EconomyTool
     from multitool.tools.regex.tool import RegexTool
+    from multitool.tools.rewards.tool import RewardsTool
     from multitool.ui.main_window import MainWindow
 
     ctx = AppContext(app)
-    ctx.tools = [CampaignTool(ctx), RegexTool(ctx), EconomyTool(ctx), CompareTool(ctx),
+    ctx.tools = [CampaignTool(ctx), RegexTool(ctx), EconomyTool(ctx), RewardsTool(ctx), CompareTool(ctx),
                  BuildsTool(ctx), CharactersTool(ctx)]   # future tools get appended here
     ctx.window = MainWindow(ctx)
     _listen_for_instances(ctx)
