@@ -38,6 +38,7 @@ from .labels import LabelOverlay, Tag
 HOTKEY_DELAY_MS = 30
 HOVER_MS = 150              # let the game show the tooltip before copying
 FOCUS_POLL_MS = 300         # how often the game's focus and the reward window are checked
+HOVER_POLL_MS = 100         # how often the cursor is checked for a tag to explain
 CHANGED_POLLS = 2           # the window must look different this many checks running
 TIMEOUTS = [15, 30, 60, 120, 0]
 DEFAULT_TIMEOUT = 60
@@ -103,6 +104,8 @@ class RewardsTool(Tool):
         self._timeout.timeout.connect(self.clear)
         self._focus = QTimer(interval=FOCUS_POLL_MS)
         self._focus.timeout.connect(self._check_focus)
+        self._hover = QTimer(interval=HOVER_POLL_MS)
+        self._hover.timeout.connect(self._check_hover)
         self._frame: np.ndarray | None = None
         self._watch: list[tuple[Rect, np.ndarray]] = []     # areas and how they looked
         self._changed = 0
@@ -132,6 +135,7 @@ class RewardsTool(Tool):
         self._restore_cursor()
         self._timeout.stop()
         self._focus.stop()
+        self._hover.stop()
         self._watch, self._changed = [], 0
         self.overlay.hide()
 
@@ -311,6 +315,14 @@ class RewardsTool(Tool):
             return
         self._analysis = result
         spec = self.layout.windows[result.kind]
+        unknown = [i for i, r in enumerate(result.rewards) if not r.name and r.icon is not None]
+        if unknown and not self.settings.get("rewards.hover_learn", True):
+            for i in unknown:
+                result.rewards[i].extra["why"] = (
+                    "Not recognised from its picture, and learning new items (hover and copy) is "
+                    "switched off in the Reward Prices settings.")
+        else:
+            self._learn_queue = unknown               # hovered and copied one by one below
         self.overlay.show_on(self._game, result.anchor.u, spec.get("label", "right"))
         self._refresh_tags()
         timeout = int(self.settings.get("rewards.timeout", DEFAULT_TIMEOUT))
@@ -323,12 +335,11 @@ class RewardsTool(Tool):
                            for r in detect.watch_areas(result.anchor, self.layout, w, h)]
             self._frame = None
         self._focus.start()
-        unknown = [i for i, r in enumerate(result.rewards) if not r.name and r.icon is not None]
+        self._hover.start()
         for i, r in enumerate(result.rewards):
             if r.name:
                 self._price(gen, i, r)
-        if unknown and self.settings.get("rewards.hover_learn", True):
-            self._learn_queue = unknown
+        if self._learn_queue:
             self._cursor = gamewindow.cursor_pos()
             QTimer.singleShot(0, lambda: self._learn_next(gen))
 
@@ -376,18 +387,52 @@ class RewardsTool(Tool):
             p = self._prices.get(i)
             # Remnant names are already on screen beside the tag; Ritual pictures aren't labelled.
             name = r.name if a.kind == RITUAL else ""
+            reason = ""
             if not r.name:
                 text, sub = ("…" if i in self._learn_queue else "?"), "unknown item"
+                if text == "?":
+                    reason = r.extra.get("why") or "Not recognised from its picture."
             elif p is None:
                 text, sub = "…", name
             elif p.exalted is None:
                 text, sub = "?", p.note or "no price"
+                reason = self._no_price_reason(r, p)
             else:
                 text = pricing.fmt_price(values[i], self._divine)
                 each = f"{pricing.fmt_price(p.exalted, self._divine)} each" if r.count > 1 else ""
                 sub = " · ".join(s for s in (name, each) if s)
-            tags.append(Tag(r.rect, text, p.source if p else "", sub, i == best))
+            tags.append(Tag(r.rect, text, p.source if p else "", sub, i == best, reason))
         self.overlay.set_tags(tags)
+
+    def _no_price_reason(self, r: Reward, p: pricing.Price) -> str:
+        """Why a reward has no price, for its tag's hover box."""
+        what = r.name + (f" (level {r.extra['level']})" if r.kind == "gem" else "")
+        if r.kind == "unique" and r.base and r.base != r.name:
+            what += f", {r.base}"
+        where = {"ninja": "poe.ninja", "trade": "the trade site"}.get(p.source, "")
+        league = self.league()
+        if r.extra.get("unidentified"):
+            return (f"The game copied this unique unidentified, so only its base type ({r.name}) "
+                    f"is known, and the trade site has no unique by that name to price.")
+        note = p.note or "no price"
+        if note == "no listings":
+            return f"Nobody is selling {what} on {where} in {league} right now."
+        if note == "no priced listings":
+            return f"{what} is listed on {where} in {league}, but no listing has a price MultiTool can convert."
+        if note == "not on poe.ninja":
+            return f"poe.ninja has no price for {what} in {league}."
+        return f"Couldn't price {what}: {note}"
+
+    def _check_hover(self):
+        """Show the reason of a "?" tag while the cursor is over it."""
+        game = self._game
+        if not self.overlay.isVisible() or game is None or self._learn_queue:
+            return
+        cursor = gamewindow.cursor_pos()
+        if cursor is None:
+            self.overlay.hover_at(None, None)
+        else:
+            self.overlay.hover_at(cursor[0] - game.x, cursor[1] - game.y)
 
     def _check_focus(self):
         """Hide the tags once they no longer belong to what is on screen: the game lost focus, or
@@ -427,6 +472,10 @@ class RewardsTool(Tool):
         if gen != self._gen:
             return
         if not self._learn_queue or not sendkeys.game_is_foreground():
+            for i in self._learn_queue:
+                self._analysis.rewards[i].extra["why"] = (
+                    "Not recognised from its picture. MultiTool couldn't hover it to learn what it "
+                    "is because the game lost focus; press the hotkey again to retry.")
             self._learn_queue.clear()
             self._restore_cursor()
             self._refresh_tags()
@@ -438,14 +487,20 @@ class RewardsTool(Tool):
     def _copy_hovered(self, gen: int):
         if gen != self._gen:
             return
-        self.copier.copy(lambda text: self._learned(gen, text), lambda _e: self._learned(gen, ""))
+        self.copier.copy(lambda text: self._learned(gen, text), lambda e: self._learned(gen, "", e))
 
-    def _learned(self, gen: int, text: str):
+    def _learned(self, gen: int, text: str, error: str = ""):
         if gen != self._gen or not self._learn_queue:
             return
         i = self._learn_queue.pop(0)
         r = self._analysis.rewards[i]
         item = parse(text, self.data.find_base) if text else None
+        if not text:
+            r.extra["why"] = ("Not recognised from its picture, and the game didn't copy the item "
+                              f"when MultiTool hovered it and pressed Ctrl+Alt+C ({error or 'nothing copied'}).")
+        elif item is None or not (item.name or item.base):
+            r.extra["why"] = ("Not recognised from its picture, and the text the game copied for it "
+                              "wasn't an item MultiTool could read.")
         if item is not None and item.rarity == "Unique" and not self._ritual_uniques():
             r.extra["skipped"] = True              # uniques are switched off: no tag
             item = None
@@ -453,10 +508,14 @@ class RewardsTool(Tool):
             unique = item.rarity == "Unique"
             r.name = item.name if unique and item.name else (item.name or item.base)
             r.kind, r.base = ("unique", item.base) if unique else ("exchange", "")
-            try:
-                self.icons.learn(r.icon, r.name, r.kind, r.base)
-            except OSError:
-                pass
+            unidentified = unique and any(ln.strip() == "Unidentified" for ln in text.splitlines())
+            if unidentified:
+                r.extra["unidentified"] = True     # only the base type is known: don't learn it
+            else:
+                try:
+                    self.icons.learn(r.icon, r.name, r.kind, r.base)
+                except OSError:
+                    pass
             self._price(gen, i, r)
         self._refresh_tags()
         self._learn_next(gen)

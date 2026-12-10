@@ -15,6 +15,7 @@ from multitool.core.gamewindow import Rect
 from multitool.core.ocr import OcrLine
 from multitool.tools.rewards import detect, pricing
 from multitool.tools.rewards.detect import NameIndex, split_count
+from multitool.tools.rewards.labels import Tag
 
 FIXTURES = Path(__file__).parent / "fixtures" / "rewards"
 # (frame width, frame height, scale of the 4K reference): screen sizes and aspect ratios.
@@ -393,6 +394,106 @@ def test_rewards_get_tags_and_no_total(tmp_path, monkeypatch, qapp, kind):
     tool._on_priced(tool._gen, 1, pricing.Price(1.0, "ninja"), "")
     assert [(t.text, t.best) for t in tool.overlay.tags] == [("200 ex", True), ("2.0 ex", False)]
     assert not hasattr(tool.overlay, "total")
+    tool.shutdown()
+
+
+def _ritual_tags(tmp_path, monkeypatch, rewards, hover_learn=True):
+    """A tool showing tags for these Ritual rewards, with nothing priced or hovered for real."""
+    from multitool.tools.rewards.tool import Analysis
+    tool = _tool(tmp_path, monkeypatch)
+    tool.settings.set("rewards.hover_learn", hover_learn)
+    monkeypatch.setattr(tool.overlay, "show", lambda: None)
+    monkeypatch.setattr(tool, "_price", lambda *a: None)
+    monkeypatch.setattr(tool, "league", lambda: "Standard")
+    monkeypatch.setattr("multitool.tools.rewards.tool.QTimer.singleShot", lambda *a: None)
+    tool._game = Rect(0, 0, 1920, 1080)
+    anchor = detect.Anchor(detect.RITUAL, line("FAVOURS", 100, 50, 50, 20), 1.0)
+    tool._on_analysed(tool._gen, Analysis(detect.RITUAL, anchor, rewards), "")
+    return tool
+
+
+def _picture(x, y, w=105, h=105):
+    return detect.Reward("", 1, Rect(x, y, w, h), icon=np.zeros((4, 4, 3), np.uint8))
+
+
+@pytest.mark.parametrize("note,want", [
+    ("no listings", "Nobody is selling Headhunter, Leather Belt on the trade site in Standard"),
+    ("no priced listings", "no listing has a price"),
+    ("Rate limited by the trade site", "Couldn't price Headhunter, Leather Belt: Rate limited"),
+])
+def test_unpriced_tag_says_why(tmp_path, monkeypatch, qapp, note, want):
+    r = detect.Reward("", 1, Rect(100, 200, 105, 105), "Headhunter", "unique", "Leather Belt")
+    tool = _ritual_tags(tmp_path, monkeypatch, [r])
+    tool._on_priced(tool._gen, 0, pricing.Price(None, "trade", note), "")
+    (tag,) = tool.overlay.tags
+    assert tag.text == "?" and want in tag.reason
+    tool.shutdown()
+
+
+def test_priced_tag_has_no_reason(tmp_path, monkeypatch, qapp):
+    r = detect.Reward("", 1, Rect(100, 200, 105, 105), "Omen of Light", "exchange")
+    tool = _ritual_tags(tmp_path, monkeypatch, [r])
+    tool._on_priced(tool._gen, 0, pricing.Price(3.0, "ninja"), "")
+    assert tool.overlay.tags[0].reason == ""
+    tool.shutdown()
+
+
+def test_unknown_picture_says_why(tmp_path, monkeypatch, qapp):
+    tool = _ritual_tags(tmp_path, monkeypatch, [_picture(100, 200)], hover_learn=False)
+    assert "switched off" in tool.overlay.tags[0].reason
+    tool.shutdown()
+
+    from multitool.core import gamewindow, sendkeys
+    monkeypatch.setattr(sendkeys, "game_is_foreground", lambda: True)
+    monkeypatch.setattr(gamewindow, "set_cursor", lambda *a: None)
+    tool = _ritual_tags(tmp_path, monkeypatch, [_picture(100, 200), _picture(205, 200)])
+    assert [t.text for t in tool.overlay.tags] == ["…", "…"]       # being learned: no reason yet
+    tool._learned(tool._gen, "", "No item copied.")
+    assert "didn't copy the item" in tool.overlay.tags[0].reason
+    tool._learned(tool._gen, "not an item")
+    assert "wasn't an item" in tool.overlay.tags[1].reason
+    tool.shutdown()
+
+
+def test_unidentified_unique_says_why_and_is_not_learned(tmp_path, monkeypatch, qapp):
+    tool = _ritual_tags(tmp_path, monkeypatch, [_picture(100, 200)])
+    monkeypatch.setattr(tool.data, "find_base", lambda name: name)
+    learned = []
+    monkeypatch.setattr(tool.icons, "learn", lambda *a: learned.append(a))
+    text = "\n".join(["Item Class: Belts", "Rarity: Unique", "Leather Belt", "--------",
+                      "Item Level: 80", "--------", "Unidentified", ""])
+    tool._learned(tool._gen, text)
+    tool._on_priced(tool._gen, 0, pricing.Price(None, "trade", "no listings"), "")
+    tag = tool.overlay.tags[0]
+    assert tag.text == "?" and "unidentified" in tag.reason and "Leather Belt" in tag.reason
+    assert learned == []
+    tool.shutdown()
+
+
+def test_reason_shows_while_the_cursor_is_over_the_tag(tmp_path, monkeypatch, qapp):
+    from multitool.core import gamewindow
+    tool = _ritual_tags(tmp_path, monkeypatch, [_picture(100, 200), _picture(205, 200)])
+    tool._learn_queue.clear()
+    ov = tool.overlay
+    ov._game, ov._dpr, ov.u, ov.side = tool._game, 1.0, 2.0, "inside"
+    ov.resize(1920, 1080)
+    monkeypatch.setattr(ov, "isVisible", lambda: True)
+    ov.set_tags([Tag(Rect(100, 200, 105, 105), "?", reason="Nobody is selling it."),
+                 Tag(Rect(205, 200, 105, 105), "3 ex")])
+    boxes = [b for b, _ in ov._boxes()]
+    cursor = {}
+    monkeypatch.setattr(gamewindow, "cursor_pos", lambda: cursor.get("at"))
+    for at, want in [((boxes[0].center().x(), boxes[0].center().y()), 0),
+                     ((boxes[1].center().x(), boxes[1].center().y()), None),  # priced: nothing to say
+                     ((105, 205), None)]:                                     # the item, not its tag
+        cursor["at"] = (round(at[0]), round(at[1]))
+        tool._check_hover()
+        assert ov.hovered == want
+    cursor["at"] = None
+    tool._check_hover()
+    assert ov.hovered is None
+    ov.hover_at(boxes[0].center().x(), boxes[0].center().y())
+    assert not ov.grab().isNull()                  # paints the reason box without trouble
     tool.shutdown()
 
 
