@@ -1,5 +1,6 @@
 """Prices for reward items: poe.ninja for exchange items (omens, currency, runes…), the trade site
-for uniques and for anything poe.ninja doesn't list. Blocking; run on a worker thread.
+for Ritual uniques, Rune Remnant skill gems ("Skill Level 20: …") and anything else poe.ninja doesn't
+list (other Rune Remnant rewards are poe.ninja only). Blocking; run on a worker thread.
 
 Every price is converted to Exalted Orbs so a window's rewards can be compared and summed; the
 label shows Divine Orbs once a value is worth at least one.
@@ -90,10 +91,16 @@ def unique_query(name: str, base: str) -> dict:
     return {"query": q, "sort": {"price": "asc"}}
 
 
+def gem_query(name: str, level: int) -> dict:
+    return {"query": {"status": {"option": "online"}, "type": name,
+                      "filters": {"misc_filters": {"filters": {"gem_level": {"min": level}}}}},
+            "sort": {"price": "asc"}}
+
+
 def trade_price(rates: Rates, league: str, name: str, base: str = "", unique: bool = True,
-                cancelled: Callable[[], bool] | None = None) -> Price:
-    query = unique_query(name, base) if unique else {
-        "query": {"status": {"option": "online"}, "type": name}, "sort": {"price": "asc"}}
+                cancelled: Callable[[], bool] | None = None, query: dict | None = None) -> Price:
+    query = query or (unique_query(name, base) if unique else {
+        "query": {"status": {"option": "online"}, "type": name}, "sort": {"price": "asc"}})
     res = tradeapi.search(league, query, cancelled)
     ids = res.get("result", [])[:TRADE_FETCH]
     url = tradeapi.trade_url(league, res["id"]) if res.get("id") else ""

@@ -32,7 +32,7 @@ DEFAULTS: dict[str, Any] = {
         "compare_check": "Ctrl+Alt+C",
         "compare_equip": "Ctrl+Alt+E",
         "compare_toggle": "",
-        "rewards_check": "Ctrl+Alt+W",
+        "rewards_check": "Ctrl+Alt+Q",
         "rewards_clear": "",
     },
     "campaign": {
@@ -72,6 +72,7 @@ DEFAULTS: dict[str, Any] = {
     "rewards": {
         "timeout": 60,              # seconds the price tags stay up (0 = until hidden)
         "hover_learn": True,        # hover + copy Ritual items not recognised yet
+        "ritual_uniques": True,     # price Ritual uniques too (off: omens only, no trade searches)
         "match_cutoff": 0.8,        # how closely OCR text must match an item name
         "save_debug": False,        # keep the last capture and its OCR text
     },

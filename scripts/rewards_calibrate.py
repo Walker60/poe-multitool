@@ -58,17 +58,21 @@ def main() -> int:
         items = detect.ritual_items(frame, grid, detect.load_corners(layout), float(spec["corner"]),
                                     grid.cell / spec["cell"])
         print(f"{len(items)} items:")
-        for r in items:
+        for it in items:
+            r = it.rect
             print(f"  col {round((r.x - grid.x) / grid.cell)} row {round((r.y - grid.y) / grid.cell)}"
-                  f"  {round(r.w / grid.cell)}x{round(r.h / grid.cell)}")
+                  f"  {round(r.w / grid.cell)}x{round(r.h / grid.cell)}"
+                  f"  {'unique' if it.ornamented else 'stackable'}")
         outlines.append((grid.cell_rect(0, 0, grid.cols, grid.rows), "#60a0ff"))
-        outlines += [(r, "#70e080") for r in items]
+        outlines += [(it.rect, "#70e080") for it in items]
     else:
         panel = anchor.panel(layout, w, h)
         outlines.append((panel, "#60a0ff"))
         crop = frame[panel.y:panel.bottom, panel.x:panel.right]
         for ln in ocr.recognize(crop, min(3.0, max(1.0, 2.0 / u))):
-            kind = "skipped (generic)" if detect.is_generic(ln.text) else repr(detect.split_count(ln.text))
+            kind = ("skipped (generic)" if detect.is_generic(ln.text) else
+                    f"skill gem {detect.skill_reward(ln.text)}" if detect.skill_reward(ln.text) else
+                    repr(detect.split_count(ln.text)))
             print(f"  panel text {ln.text!r:45} -> {kind}")
             outlines.append((detect.Rect(ln.rect.x + panel.x, ln.rect.y + panel.y, ln.rect.w, ln.rect.h),
                              "#70e080"))

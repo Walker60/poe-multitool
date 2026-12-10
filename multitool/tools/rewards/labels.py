@@ -42,26 +42,23 @@ class LabelOverlay(QWidget):
         self.tags: list[Tag] = []
         self.side = "right"
         self.u = 1.0                    # physical pixels per u
-        self.total = ""
-        self.header = ""                # e.g. "Ritual" / "Rune Remnant"
-        self.header_at: Rect | None = None
         self._game: Rect | None = None
         self._dpr = 1.0
 
-    def show_on(self, game: Rect, u: float, side: str, header: str, header_at: Rect | None):
+    def show_on(self, game: Rect, u: float, side: str):
         """Cover the game's client area (physical pixels) and clear the tags."""
         self._game = game
         self._dpr = scale_at(game.x + 1, game.y + 1)
         x, y = to_logical(game.x, game.y)
         self.setGeometry(round(x), round(y), round(game.w / self._dpr), round(game.h / self._dpr))
-        self.u, self.side, self.header, self.header_at = u, side, header, header_at
-        self.tags, self.total = [], ""
+        self.u, self.side = u, side
+        self.tags = []
         self.show()
         self.raise_()
         self.update()
 
-    def set_tags(self, tags: list[Tag], total: str = ""):
-        self.tags, self.total = tags, total
+    def set_tags(self, tags: list[Tag]):
+        self.tags = tags
         self.update()
 
     def paintEvent(self, _e):
@@ -100,23 +97,4 @@ class LabelOverlay(QWidget):
                 p.setPen(DIM)
                 p.drawText(QRectF(x, y + pad / 2 + fm.height(), w, sfm.height()),
                            Qt.AlignHCenter | Qt.AlignVCenter, sub)
-        if self.total or self.header:
-            text = f"{self.header}  ·  total {self.total}" if self.total else self.header
-            p.setFont(font)
-            w, h = fm.horizontalAdvance(text) + 2 * pad, fm.height() + pad
-            if self.header_at is not None:
-                a = self.header_at
-                x = (a.x + a.w / 2) * k - w / 2
-                y = a.y * k - h - pad
-                if y < 0:
-                    y = (a.y + a.h) * k + pad           # no room above: just below it
-            else:
-                x, y = (self.width() - w) / 2, pad
-            x = min(max(0.0, x), self.width() - w)
-            y = min(max(0.0, y), self.height() - h)
-            p.setPen(QPen(BORDER[""], 1))
-            p.setBrush(BG)
-            p.drawRoundedRect(QRectF(x, y, w, h), pad, pad)
-            p.setPen(TEXT)
-            p.drawText(QRectF(x, y, w, h), Qt.AlignCenter, text)
         p.end()

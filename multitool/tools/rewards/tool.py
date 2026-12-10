@@ -5,7 +5,8 @@ gets a price tag beside it, over the game.
     are read with Windows OCR and matched to item names.
   * Ritual rewards (uniques and omens) are recognised by their picture. A picture seen for the
     first time is hovered and copied once (Ctrl+Alt+C), then remembered.
-Omens and other exchange items are priced on poe.ninja; uniques on the trade site.
+Rune Remnant rewards are priced on poe.ninja only. In Ritual windows omens and other exchange items
+are priced on poe.ninja, uniques on the trade site.
 """
 from __future__ import annotations
 
@@ -36,7 +37,8 @@ from .labels import LabelOverlay, Tag
 
 HOTKEY_DELAY_MS = 30
 HOVER_MS = 150              # let the game show the tooltip before copying
-FOCUS_POLL_MS = 300
+FOCUS_POLL_MS = 300         # how often the game's focus and the reward window are checked
+CHANGED_POLLS = 2           # the window must look different this many checks running
 TIMEOUTS = [15, 30, 60, 120, 0]
 DEFAULT_TIMEOUT = 60
 DETECT_HEIGHT = 1440        # OCR small frames enlarged to about this height
@@ -55,6 +57,7 @@ class Analysis:
     kind: str
     anchor: detect.Anchor
     rewards: list[Reward]
+    area: Rect | None = None    # the item grid / reward rows: hovering there shows tooltips
 
 
 class _Signals(QObject):
@@ -67,7 +70,7 @@ class RewardsTool(Tool):
     id = "rewards"
     name = "Reward Prices"
     description = ("Open a Ritual window or a Rune Remnant reward window and press the hotkey: every "
-                   "reward gets its price beside it. Omens and currency come from poe.ninja, uniques "
+                   "reward gets its price beside it. Rune Remnant rewards and omens come from poe.ninja, uniques "
                    "from the trade site.")
 
     def __init__(self, ctx):
@@ -92,6 +95,7 @@ class RewardsTool(Tool):
         self._prices: dict[int, pricing.Price] = {}
         self._divine: float | None = None
         self._names: tuple[str, float, NameIndex] | None = None      # league, built at, index
+        self._gems: NameIndex | None = None
         self._learn_queue: list[int] = []
         self._cursor: tuple[int, int] | None = None
         self._page: QWidget | None = None
@@ -99,6 +103,9 @@ class RewardsTool(Tool):
         self._timeout.timeout.connect(self.clear)
         self._focus = QTimer(interval=FOCUS_POLL_MS)
         self._focus.timeout.connect(self._check_focus)
+        self._frame: np.ndarray | None = None
+        self._watch: list[tuple[Rect, np.ndarray]] = []     # areas and how they looked
+        self._changed = 0
 
     # ----- Tool interface -----
     def hotkey_actions(self):
@@ -125,6 +132,7 @@ class RewardsTool(Tool):
         self._restore_cursor()
         self._timeout.stop()
         self._focus.stop()
+        self._watch, self._changed = [], 0
         self.overlay.hide()
 
     def check(self):
@@ -144,6 +152,7 @@ class RewardsTool(Tool):
         self._gen += 1
         gen, league = self._gen, self.league()
         self._game, self._analysis, self._prices = game, None, {}
+        self._frame = frame
         self.toast.show_message("Reading the reward window…")
         self._run(lambda: self._analyse(frame, league, gen),
                   lambda r, e: self.signals.analysed.emit(gen, r, e))
@@ -181,8 +190,13 @@ class RewardsTool(Tool):
         if anchor is None:
             raise NotFound()
         if anchor.kind == REMNANT:
-            return Analysis(REMNANT, anchor, self._remnant(frame, anchor, league, gen))
-        return Analysis(RITUAL, anchor, self._ritual(frame, anchor, league, gen))
+            rewards = self._remnant(frame, anchor, league, gen)
+            lines = anchor.title.rect
+            panel = anchor.panel(self.layout, w, h)
+            area = Rect(panel.x, lines.y, lines.right - panel.x, lines.h)
+            return Analysis(REMNANT, anchor, rewards, area)
+        rewards, area = self._ritual(frame, anchor, league, gen)
+        return Analysis(RITUAL, anchor, rewards, area)
 
     def _remnant(self, frame: np.ndarray, anchor: detect.Anchor, league: str, gen: int) -> list[Reward]:
         """Read the reward lines again, enlarged, then match them to item names."""
@@ -195,40 +209,55 @@ class RewardsTool(Tool):
         if closer is not None:
             anchor.u = closer.u                    # measured again from the clearer text
         cutoff = float(self.settings.get("rewards.match_cutoff", 0.8))
-        rewards = detect.remnant_rewards(lines, names, cutoff)
+        rewards = detect.remnant_rewards(lines, names, cutoff, self._gem_index())
         for rw in rewards:                         # panel pixels -> frame pixels
             rw.rect = Rect(rw.rect.x + panel.x, rw.rect.y + panel.y, rw.rect.w, rw.rect.h)
         return rewards
 
-    def _ritual(self, frame: np.ndarray, anchor: detect.Anchor, league: str, gen: int) -> list[Reward]:
+    def _ritual(self, frame: np.ndarray, anchor: detect.Anchor, league: str,
+                gen: int) -> tuple[list[Reward], Rect]:
         """Find the items in the grid and recognise each by its picture."""
         spec = self.layout.windows[RITUAL]
         grid = detect.refine_grid(frame, detect.ritual_grid(anchor, self.layout))
         u = grid.cell / float(spec["cell"])                    # the grid measures the scale best
-        rects = detect.ritual_items(frame, grid, detect.load_corners(self.layout),
+        items = detect.ritual_items(frame, grid, detect.load_corners(self.layout),
                                     float(spec["corner"]), u)
-        if rects:
+        if not self._ritual_uniques():
+            items = [it for it in items if not it.ornamented]     # omens and other stackables only
+        if items:
             navy = np.array([8, 9, 53], np.float32)            # the item background, measured
             self._load_omen_icons(league, navy, self._stale(gen))
         rewards = []
-        for r in rects:
+        for it in items:
+            r = it.rect
             img = frame[r.y:r.bottom, r.x:r.right].copy()
             known, score = self.icons.match(img)
+            if known and known.kind == "unique" and not self._ritual_uniques():
+                continue
             rw = Reward("", 1, r, icon=img, score=score)
             if known:
                 rw.name, rw.kind, rw.base = known.name, known.kind, known.base
             rewards.append(rw)
-        return rewards
+        return rewards, grid.cell_rect(0, 0, grid.cols, grid.rows)
+
+    def _ritual_uniques(self) -> bool:
+        return bool(self.settings.get("rewards.ritual_uniques", True))
+
+    def _gem_index(self) -> NameIndex:
+        """Skill gem names from the trade data, for "Skill Level 20: <gem>" rewards."""
+        if not self.data.gems:
+            self.data.reload()
+        if self._gems is None or len(self._gems) != len(self.data.gems):
+            self._gems = NameIndex()
+            for name in self.data.gems:
+                self._gems.add(name, "gem")
+        return self._gems
 
     def _name_index(self, league: str, cancelled) -> NameIndex:
         if self._names and self._names[0] == league and time.time() - self._names[1] < CACHE_SECONDS:
             return self._names[2]
+        # Rune Remnant rewards are all exchange items: only poe.ninja's names (any it lists).
         idx = NameIndex()
-        self.data.reload()
-        for name, base in self.data.uniques.items():
-            idx.add(name, "unique", base)
-        for name in self.data.exchange_names:      # currency etc. the trade site lists
-            idx.add(name, "exchange")
         for name in pricing.ninja_names(self.ninja, league, cancelled):
             idx.add(name, "exchange")
         self._names = (league, time.time(), idx)
@@ -282,12 +311,17 @@ class RewardsTool(Tool):
             return
         self._analysis = result
         spec = self.layout.windows[result.kind]
-        self.overlay.show_on(self._game, result.anchor.u, spec.get("label", "right"),
-                             TITLES[result.kind], result.anchor.title.rect)
+        self.overlay.show_on(self._game, result.anchor.u, spec.get("label", "right"))
         self._refresh_tags()
         timeout = int(self.settings.get("rewards.timeout", DEFAULT_TIMEOUT))
         if timeout:
             self._timeout.start(timeout * 1000)
+        self._watch, self._changed = [], 0
+        if self._frame is not None:
+            h, w = self._frame.shape[:2]
+            self._watch = [(r, self._frame[r.y:r.bottom, r.x:r.right].copy())
+                           for r in detect.watch_areas(result.anchor, self.layout, w, h)]
+            self._frame = None
         self._focus.start()
         unknown = [i for i, r in enumerate(result.rewards) if not r.name and r.icon is not None]
         for i, r in enumerate(result.rewards):
@@ -300,9 +334,16 @@ class RewardsTool(Tool):
 
     def _price(self, gen: int, i: int, r: Reward):
         league = self.league()
+        ninja_only = self._analysis is not None and self._analysis.kind == REMNANT
 
         def work():
             stale = self._stale(gen)
+            if r.kind == "gem":                    # "Skill Level 20: <gem>": a gem on the trade site
+                return pricing.trade_price(self.rates, league, r.name, cancelled=stale,
+                                           query=pricing.gem_query(r.name, r.extra.get("level", 1)))
+            if ninja_only:                         # other Rune Remnant rewards: poe.ninja only
+                p = pricing.ninja_price(self.ninja, self.rates, league, r.name, "", stale)
+                return p or pricing.Price(None, "ninja", "not on poe.ninja")
             if r.kind == "exchange":
                 p = pricing.ninja_price(self.ninja, self.rates, league, r.name, "", stale)
                 return p or pricing.trade_price(self.rates, league, r.name, unique=False, cancelled=stale)
@@ -330,6 +371,8 @@ class RewardsTool(Tool):
         best = max(values, key=values.get) if len(values) > 1 else None
         tags = []
         for i, r in enumerate(a.rewards):
+            if r.extra.get("skipped"):
+                continue
             p = self._prices.get(i)
             # Remnant names are already on screen beside the tag; Ritual pictures aren't labelled.
             name = r.name if a.kind == RITUAL else ""
@@ -344,12 +387,40 @@ class RewardsTool(Tool):
                 each = f"{pricing.fmt_price(p.exalted, self._divine)} each" if r.count > 1 else ""
                 sub = " · ".join(s for s in (name, each) if s)
             tags.append(Tag(r.rect, text, p.source if p else "", sub, i == best))
-        total = pricing.fmt_price(sum(values.values()), self._divine) if values else ""
-        self.overlay.set_tags(tags, total)
+        self.overlay.set_tags(tags)
 
     def _check_focus(self):
-        if self.overlay.isVisible() and not self._learn_queue and not sendkeys.game_is_foreground():
+        """Hide the tags once they no longer belong to what is on screen: the game lost focus, or
+        the reward window closed or changed (rerolled, an item bought)."""
+        if not self.overlay.isVisible() or self._learn_queue:
+            return
+        if not sendkeys.game_is_foreground():
             self.clear()
+            return
+        if self._window_changed():
+            self._changed += 1
+            if self._changed >= CHANGED_POLLS:
+                self.clear()
+        else:
+            self._changed = 0
+
+    def _window_changed(self) -> bool:
+        a, game = self._analysis, self._game
+        if not self._watch or a is None or game is None:
+            return False
+        cursor = gamewindow.cursor_pos()
+        if cursor and a.area is not None and a.area.contains(cursor[0] - game.x, cursor[1] - game.y):
+            return False                # an item's tooltip may cover the window: wait
+        x0 = min(r.x for r, _ in self._watch)
+        y0 = min(r.y for r, _ in self._watch)
+        box = Rect(x0, y0, max(r.right for r, _ in self._watch) - x0,
+                   max(r.bottom for r, _ in self._watch) - y0)
+        try:
+            now = capture.grab(Rect(game.x + box.x, game.y + box.y, box.w, box.h))
+        except capture.CaptureError:
+            return False
+        return any(detect.looks_changed(before, now[r.y - y0:r.bottom - y0, r.x - x0:r.right - x0], a.anchor.u)
+                   for r, before in self._watch)
 
     # ----- learning unknown Ritual pictures: hover + copy -----
     def _learn_next(self, gen: int):
@@ -375,6 +446,9 @@ class RewardsTool(Tool):
         i = self._learn_queue.pop(0)
         r = self._analysis.rewards[i]
         item = parse(text, self.data.find_base) if text else None
+        if item is not None and item.rarity == "Unique" and not self._ritual_uniques():
+            r.extra["skipped"] = True              # uniques are switched off: no tag
+            item = None
         if item is not None and (item.name or item.base):
             unique = item.rarity == "Unique"
             r.name = item.name if unique and item.name else (item.name or item.base)
@@ -435,6 +509,10 @@ class RewardsTool(Tool):
         learn.setChecked(bool(self.settings.get("rewards.hover_learn", True)))
         learn.toggled.connect(lambda v: self.settings.set("rewards.hover_learn", v))
         form.addRow(learn)
+        uniques = QCheckBox("Price uniques in Ritual windows (off: omens and other stackables only)")
+        uniques.setChecked(self._ritual_uniques())
+        uniques.toggled.connect(lambda v: self.settings.set("rewards.ritual_uniques", v))
+        form.addRow(uniques)
         debug = QCheckBox("Save the last capture and the text read from it (for troubleshooting)")
         debug.setChecked(bool(self.settings.get("rewards.save_debug", False)))
         debug.toggled.connect(lambda v: self.settings.set("rewards.save_debug", v))

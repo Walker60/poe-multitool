@@ -89,7 +89,19 @@ def build_quote(data: dict, line: dict, meta: dict, category: tuple[str, str, st
         image_url=meta.get("image", ""), values=values,
         unit_names=names, volume=float(line.get("volumePrimaryValue") or 0), primary=primary,
         pair_name=names.get(pair, pair), pair_rate=float(line.get("maxVolumeRate") or 0),
-        change=float(spark.get("totalChange") or 0), history=[float(x) for x in spark.get("data") or []])
+        change=float(spark.get("totalChange") or 0), history=_filled(spark.get("data") or []))
+
+
+def _filled(samples: list) -> list[float]:
+    """The sparkline's samples as numbers. poe.ninja leaves a gap (null) where an item didn't
+    trade: carry the previous value across it, and drop gaps before the first value."""
+    out: list[float] = []
+    for x in samples:
+        if x is not None:
+            out.append(float(x))
+        elif out:
+            out.append(out[-1])
+    return out
 
 
 class Ninja:

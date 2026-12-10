@@ -114,6 +114,31 @@ def test_generic_unique_rewards_are_ignored(text):
     assert [r.name for r in got] == ["Divine Orb"]        # not joined, not priced
 
 
+@pytest.mark.parametrize("text,want", [
+    ("Skill Level 20: Rain of Blades", ("Rain of Blades", 20)),
+    ("SKILL LEVEL 20; Hollow Shell", ("Hollow Shell", 20)), ("Skill Level 5 Voltaic Barrier", ("Voltaic Barrier", 5)),
+    ("lx Swift Alloy", None), ("Skilled Hands", None),
+])
+def test_skill_reward(text, want):
+    assert detect.skill_reward(text) == want
+
+
+def test_skill_lines_are_gems_with_their_level():
+    gems = NameIndex()
+    gems.add("Rain of Blades", "gem")
+    lines = [line("Skill Level 20: Rain of Blad3s", 100, 100, 200, 20),
+             line("lx Exalted Orb", 150, 150, 150, 20)]
+    got = detect.remnant_rewards(lines, _names(), gems=gems)
+    assert [(r.name, r.kind, r.extra.get("level")) for r in got] == [
+        ("Rain of Blades", "gem", 20), ("Exalted Orb", "exchange", None)]
+
+
+def test_gem_query_asks_for_the_level():
+    q = pricing.gem_query("Rain of Blades", 20)["query"]
+    assert q["type"] == "Rain of Blades"
+    assert q["filters"]["misc_filters"]["filters"]["gem_level"] == {"min": 20}
+
+
 @pytest.mark.parametrize("text", ["Divine Orb", "Omen of Light", "Astramentis", "Unique"])
 def test_named_rewards_are_not_generic(text):
     assert not detect.is_generic(text)
@@ -124,7 +149,16 @@ REMNANT_WANT = {
     "remnant_1.png": [("Swift Alloy", 1), ("Cyclonic Alloy", 1), ("Orb of Alchemy", 1), ("Expansive Alloy", 1),
                       ("Protective Alloy", 1), ("Adaptive Alloy", 1), ("Runic Alloy", 2)],
     "remnant_2.png": [("The Greatwolf's Rune of Willpower", 1), ("The Greatwolf's Rune of Claws", 1)],
+    "remnant_3.png": [("Ancient Rune of Decay", 1), ("Ancient Rune of Discovery", 1),
+                      ("Ancient Rune of Shattering", 1), ("Ancient Rune of the Titan", 1),
+                      ("Ancient Rune of Detonation", 1)],
+    "remnant_4.png": [("Rain of Blades", 1), ("Wardbound Minions", 1), ("Voltaic Barrier", 1),
+                      ("Hollow Shell", 1), ("Explosive Transmutation", 1), ("Animus Splinters", 1),
+                      ("Saqawal's Rune of Memory", 1)],
 }
+# "Skill Level 20: <gem>" rewards: gems, priced on the trade site at that level
+REMNANT_GEMS = {"Rain of Blades", "Wardbound Minions", "Voltaic Barrier", "Hollow Shell",
+                "Explosive Transmutation", "Animus Splinters"}
 # (col, row, width, height) in grid cells
 RITUAL_WANT = {
     "ritual_1.png": [(0, 0, 2, 4), (2, 0, 2, 2), (2, 2, 2, 3), (0, 4, 2, 2), (0, 6, 1, 1), (1, 6, 1, 1),
@@ -134,6 +168,17 @@ RITUAL_WANT = {
     "ritual_3.png": [(0, 0, 2, 2), (0, 2, 1, 2), (0, 4, 2, 1), (0, 5, 2, 1), (0, 6, 1, 1), (0, 7, 2, 3)],
     "ritual_4.png": [(0, 0, 2, 1), (0, 1, 1, 1), (0, 2, 2, 2), (0, 4, 2, 1), (0, 5, 1, 1), (0, 6, 2, 1),
                      (0, 7, 1, 1)],
+    # many omens around big uniques, two of them greyed out
+    "ritual_5.png": [(0, 0, 2, 2), (2, 0, 1, 4), (3, 0, 2, 4), (5, 0, 1, 1), (5, 1, 1, 1), (0, 2, 1, 1),
+                     (1, 2, 1, 1), (5, 2, 1, 1), (0, 3, 1, 1), (1, 3, 1, 1), (0, 4, 1, 1), (1, 4, 1, 1),
+                     (2, 4, 2, 4), (4, 4, 2, 3), (0, 5, 2, 3), (4, 7, 1, 1), (0, 8, 1, 1), (1, 8, 2, 2),
+                     (3, 8, 1, 1), (4, 8, 1, 1), (0, 9, 1, 1), (3, 9, 1, 1), (4, 9, 1, 1)],
+    "ritual_6.png": [(0, 0, 2, 2), (2, 0, 2, 2), (0, 2, 2, 3), (2, 2, 2, 2), (2, 4, 1, 1), (0, 5, 2, 3),
+                     (2, 5, 1, 1), (2, 6, 1, 1), (2, 7, 1, 1), (0, 8, 2, 2)],
+    "ritual_7.png": [(0, 0, 2, 2), (2, 0, 2, 3), (0, 2, 2, 4), (2, 3, 2, 3), (0, 6, 2, 2), (2, 6, 1, 1),
+                     (2, 7, 1, 1), (0, 8, 2, 2)],
+    "ritual_8.png": [(0, 0, 1, 1), (1, 0, 1, 1), (2, 0, 2, 2), (0, 1, 2, 3), (2, 2, 2, 2), (0, 4, 2, 3),
+                     (2, 4, 2, 3), (0, 7, 2, 3)],
 }
 
 
@@ -173,10 +218,17 @@ def _tool(tmp_path, monkeypatch):
     tool = RewardsTool(ctx)
     idx = NameIndex()
     for name, _ in sum(REMNANT_WANT.values(), []):
-        idx.add(name, "exchange")
+        if name not in REMNANT_GEMS:
+            idx.add(name, "exchange")
     for name in ("Celestial Alloy", "Runic Alloy", "Swift Alloy", "Orb of Augmentation", "Exalted Orb"):
         idx.add(name, "exchange")                   # near misses to tell apart
+    for name in ("Explosive Transmutation", "Hollow Shell"):
+        idx.add(name, "exchange")                   # gem lines must still be read as gems
+    gems = NameIndex()
+    for name in REMNANT_GEMS | {"Rain of Arrows", "Voltaic Mark", "Explosive Shot"}:
+        gems.add(name, "gem")
     monkeypatch.setattr(tool, "_name_index", lambda league, cancelled: idx)
+    monkeypatch.setattr(tool, "_gem_index", lambda: gems)
     monkeypatch.setattr(tool, "_load_omen_icons", lambda *a: None)
     return tool
 
@@ -189,6 +241,10 @@ def test_remnant_rewards_at_every_screen_size(tmp_path, monkeypatch, qapp, name,
     result = tool._analyse(_frame(name, w, h, scale), "L", tool._gen)
     assert result.kind == detect.REMNANT
     assert [(r.name, r.count) for r in result.rewards] == REMNANT_WANT[name]
+    for r in result.rewards:
+        assert (r.kind == "gem") == (r.name in REMNANT_GEMS)
+        if r.kind == "gem":
+            assert r.extra["level"] == 20
     assert result.anchor.u == pytest.approx(2 * scale, rel=0.1)
     tool.shutdown()
 
@@ -205,8 +261,8 @@ def test_ritual_items_at_every_screen_size(qapp, name, w, h, scale):
     grid = detect.refine_grid(frame, detect.ritual_grid(a, layout))
     assert grid.cell == pytest.approx(105.2 * scale, rel=0.01)
     spec = layout.windows[detect.RITUAL]
-    rects = detect.ritual_items(frame, grid, detect.load_corners(layout), spec["corner"],
-                                grid.cell / spec["cell"])
+    rects = [it.rect for it in detect.ritual_items(frame, grid, detect.load_corners(layout),
+                                                   spec["corner"], grid.cell / spec["cell"])]
     cells = [(round((r.x - grid.x) / grid.cell), round((r.y - grid.y) / grid.cell),
               round(r.w / grid.cell), round(r.h / grid.cell)) for r in rects]
     assert cells == RITUAL_WANT[name]
@@ -225,8 +281,8 @@ def test_learned_picture_is_recognised_at_another_resolution(qapp, tmp_path):
         a = detect.find_anchor([line("FAVOURS", 720 * scale, 43 * scale, 189 * scale, 36 * scale)],
                                layout, img.shape[0])
         grid = detect.refine_grid(img, detect.ritual_grid(a, layout))
-        rects = detect.ritual_items(img, grid, detect.load_corners(layout), 12, u)
-        return [img[r.y:r.bottom, r.x:r.right].copy() for r in rects]
+        items = detect.ritual_items(img, grid, detect.load_corners(layout), 12, u)
+        return [img[it.rect.y:it.rect.bottom, it.rect.x:it.rect.right].copy() for it in items]
 
     big, small = items(1.0), items(0.5)
     lib = IconLibrary(tmp_path)
@@ -319,4 +375,156 @@ def test_tool_registers_its_hotkey_and_defaults(tmp_path, monkeypatch, qapp):
     tool = RewardsTool(ctx)
     assert [a.key for a in tool.hotkey_actions()] == ["rewards_check", "rewards_clear"]
     assert tool.settings_widget() is not None and tool.page() is not None
+    tool.shutdown()
+
+
+@pytest.mark.parametrize("kind", [detect.RITUAL, detect.REMNANT])
+def test_rewards_get_tags_and_no_total(tmp_path, monkeypatch, qapp, kind):
+    from multitool.tools.rewards.tool import Analysis
+    tool = _tool(tmp_path, monkeypatch)
+    monkeypatch.setattr(tool.overlay, "show", lambda: None)
+    anchor = detect.Anchor(kind, line("x", 100, 100, 50, 20), 1.0)
+    rewards = [detect.Reward("", 1, Rect(100, 200, 50, 20), "Divine Orb", "exchange"),
+               detect.Reward("", 2, Rect(100, 250, 50, 20), "Exalted Orb", "exchange")]
+    tool._game = Rect(0, 0, 1920, 1080)
+    monkeypatch.setattr(tool, "_price", lambda *a: None)
+    tool._on_analysed(tool._gen, Analysis(kind, anchor, rewards), "")
+    tool._on_priced(tool._gen, 0, pricing.Price(200.0, "ninja"), "")
+    tool._on_priced(tool._gen, 1, pricing.Price(1.0, "ninja"), "")
+    assert [(t.text, t.best) for t in tool.overlay.tags] == [("200 ex", True), ("2.0 ex", False)]
+    assert not hasattr(tool.overlay, "total")
+    tool.shutdown()
+
+
+def test_rune_remnant_rewards_only_use_poe_ninja(tmp_path, monkeypatch, qapp):
+    from multitool.tools.rewards.tool import Analysis
+    tool = _tool(tmp_path, monkeypatch)
+    monkeypatch.setattr(tool.overlay, "show", lambda: None)
+    monkeypatch.setattr(pricing, "trade_price", lambda *a, **k: pytest.fail("asked the trade site"))
+    monkeypatch.setattr(pricing, "ninja_price", lambda ninja, rates, league, name, *a:
+                        pricing.Price(5.0, "ninja") if name == "Swift Alloy" else None)
+    got = {}
+    monkeypatch.setattr(tool, "_run", lambda fn, done: done(fn(), ""))
+    tool.signals.priced.connect(lambda gen, i, p, e: got.update({i: p}))
+    tool._game = Rect(0, 0, 1920, 1080)
+    rewards = [detect.Reward("", 1, Rect(0, 0, 9, 9), "Swift Alloy", "exchange"),
+               detect.Reward("", 1, Rect(0, 20, 9, 9), "Some Unlisted Thing", "exchange")]
+    tool._analysis = Analysis(detect.REMNANT, detect.Anchor(detect.REMNANT, line("x", 0, 0, 9, 9), 1.0),
+                              rewards)
+    for i, r in enumerate(rewards):
+        tool._price(tool._gen, i, r)
+    assert got[0].exalted == 5.0
+    assert got[1].exalted is None and got[1].note == "not on poe.ninja"
+    tool.shutdown()
+
+
+def test_rune_remnant_skill_gems_use_the_trade_site(tmp_path, monkeypatch, qapp):
+    from multitool.tools.rewards.tool import Analysis
+    tool = _tool(tmp_path, monkeypatch)
+    monkeypatch.setattr(pricing, "ninja_price", lambda *a, **k: pytest.fail("asked poe.ninja"))
+    asked = {}
+    monkeypatch.setattr(pricing, "trade_price", lambda rates, league, name, *a, query=None, **k:
+                        asked.update(name=name, query=query) or pricing.Price(2.0, "trade"))
+    monkeypatch.setattr(tool, "_run", lambda fn, done: done(fn(), ""))
+    r = detect.Reward("", 1, Rect(0, 0, 9, 9), "Rain of Blades", "gem", extra={"level": 20})
+    tool._analysis = Analysis(detect.REMNANT, detect.Anchor(detect.REMNANT, line("x", 0, 0, 9, 9), 1.0), [r])
+    tool._price(tool._gen, 0, r)
+    assert asked["name"] == "Rain of Blades"
+    assert asked["query"] == pricing.gem_query("Rain of Blades", 20)
+    tool.shutdown()
+
+
+@pytest.mark.parametrize("uniques", [True, False])
+def test_ritual_uniques_can_be_switched_off(tmp_path, monkeypatch, qapp, uniques):
+    from multitool.core import capture
+    tool = _tool(tmp_path, monkeypatch)
+    tool.settings.set("rewards.ritual_uniques", uniques)
+    items = [detect.RitualItem(Rect(0, 0, 20, 20), True), detect.RitualItem(Rect(20, 0, 10, 10), False)]
+    monkeypatch.setattr(detect, "refine_grid", lambda frame, grid: detect.Grid(0, 0, 10, 12, 10))
+    monkeypatch.setattr(detect, "ritual_items", lambda *a: items)
+    frame = np.zeros((100, 100, 3), np.uint8)
+    a = detect.Anchor(detect.RITUAL, line("FAVOURS", 0, 0, 9, 9), 1.0)
+    rewards, _ = tool._ritual(frame, a, "L", tool._gen)
+    assert [r.rect for r in rewards] == [it.rect for it in items if uniques or not it.ornamented]
+    tool.shutdown()
+
+
+# ----- closing the tags when the window closes or changes -----
+def _watched(name):
+    """The watched areas of a reference picture, cut out of it."""
+    from multitool.core import capture, ocr
+    frame = capture.load(FIXTURES / name)
+    layout = detect.load_layout()
+    a = detect.find_anchor(ocr.recognize(frame, 1.0), layout, frame.shape[0])
+    areas = detect.watch_areas(a, layout, frame.shape[1], frame.shape[0])
+    return frame, a, areas, [frame[r.y:r.bottom, r.x:r.right] for r in areas]
+
+
+@pytest.mark.parametrize("name", ["ritual_1.png", "remnant_1.png"])
+def test_watched_areas_ignore_rendering_noise(qapp, name):
+    _need_ocr()
+    _, a, _, crops = _watched(name)
+    rng = np.random.default_rng(0)
+    for c in crops:
+        noisy = np.clip(c.astype(int) + rng.integers(-4, 5, c.shape), 0, 255).astype(np.uint8)
+        assert not detect.looks_changed(c, c, a.u)
+        assert not detect.looks_changed(c, noisy, a.u)
+
+
+def test_reroll_and_purchase_are_noticed(qapp):
+    # ritual_1 and ritual_2 are one window before and after: rerolls 2 -> 1, tribute 4,092 -> 3,092.
+    # The second screenshot is the same window 55 px right and 8 px up (the grids match exactly).
+    _need_ocr()
+    from multitool.core import capture
+    _, a, areas, before = _watched("ritual_1.png")
+    later = capture.load(FIXTURES / "ritual_2.png")
+    after = [later[r.y - 8:r.bottom - 8, r.x + 55:r.right + 55] for r in areas]
+    assert not detect.looks_changed(before[0], after[0], a.u)    # still the Favours window
+    assert detect.looks_changed(before[1], after[1], a.u)        # but rerolled and bought from
+
+
+@pytest.mark.parametrize("name", ["ritual_1.png", "remnant_1.png"])
+def test_closed_window_is_noticed(qapp, name):
+    _need_ocr()
+    frame, a, areas, crops = _watched(name)
+    world = frame[-crops[0].shape[0]:, :crops[0].shape[1]]       # what is behind: anything else
+    assert detect.looks_changed(crops[0], world, a.u)
+
+
+def test_tags_close_when_the_window_changes_but_not_while_hovering(tmp_path, monkeypatch, qapp):
+    from multitool.core import capture, gamewindow, sendkeys
+    from multitool.tools.rewards.tool import Analysis
+    tool = _tool(tmp_path, monkeypatch)
+    frame = np.full((400, 600, 3), 40, np.uint8)
+    frame[50:80, 100:300] = 200                                  # the window's title
+    area = Rect(50, 200, 400, 150)                               # its item grid
+    anchor = detect.Anchor(detect.RITUAL, line("FAVOURS", 100, 50, 200, 30), 1.0)
+    tool._game = Rect(1000, 500, 600, 400)
+    tool._analysis = Analysis(detect.RITUAL, anchor, [], area)
+    tool._watch = [(Rect(100, 50, 200, 30), frame[50:80, 100:300].copy())]
+    screen = {"frame": frame}
+    monkeypatch.setattr(capture, "grab", lambda r: screen["frame"][r.y - 500:r.bottom - 500,
+                                                                   r.x - 1000:r.right - 1000])
+    monkeypatch.setattr(sendkeys, "game_is_foreground", lambda: True)
+    monkeypatch.setattr(tool.overlay, "isVisible", lambda: True)
+    cursor = {"at": (1000 + 10, 500 + 10)}
+    monkeypatch.setattr(gamewindow, "cursor_pos", lambda: cursor["at"])
+    closed = []
+    monkeypatch.setattr(tool, "clear", lambda: closed.append(True))
+
+    for _ in range(3):
+        tool._check_focus()
+    assert not closed                                            # nothing changed
+
+    screen["frame"] = np.full_like(frame, 40)                    # the window closed
+    cursor["at"] = (1000 + 100, 500 + 250)                       # but the mouse is over the grid
+    for _ in range(3):
+        tool._check_focus()
+    assert not closed                                            # a tooltip could be covering it
+
+    cursor["at"] = (1000 + 10, 500 + 10)
+    tool._check_focus()
+    assert not closed                                            # once could be a flicker
+    tool._check_focus()
+    assert closed
     tool.shutdown()
