@@ -51,6 +51,7 @@ IDENTIFY, PRICE, IGNORE = "identify", "price", "off"
 UNIQUE_MODES = [(IDENTIFY, "Identify only (name, no price check)"),
                 (PRICE, "Identify and price on the trade site"),
                 (IGNORE, "Ignore (omens and other stackables only)")]
+DEFAULT_UNIQUES = IGNORE      # uniques are skipped unless the setting says otherwise
 NOT_PRICED = ("Uniques are identified but not price checked. To price them on the trade site, set "
               "\"Uniques in Ritual windows\" in the Reward Prices settings.")
 NOT_FOUND = ("No Ritual (Favours) or Rune Remnant (Runeshape Combinations) window found. "
@@ -253,8 +254,8 @@ class RewardsTool(Tool):
         return rewards, grid.cell_rect(0, 0, grid.cols, grid.rows)
 
     def _uniques(self) -> str:
-        mode = self.settings.get("rewards.uniques", IDENTIFY)
-        return mode if mode in (IDENTIFY, PRICE, IGNORE) else IDENTIFY
+        mode = self.settings.get("rewards.uniques", DEFAULT_UNIQUES)
+        return mode if mode in (IDENTIFY, PRICE, IGNORE) else DEFAULT_UNIQUES
 
     def _unpriced_unique(self, r: Reward) -> bool:
         """A unique shown by name only: identified, but price checking uniques is switched off."""
@@ -583,7 +584,8 @@ class RewardsTool(Tool):
             f"<b>How to use:</b> open a Ritual window or a Rune Remnant reward window and press "
             f"<b>{hk}</b>. Press it again (or leave the game) to hide the prices.<br>"
             "The first time a Ritual item is seen, MultiTool briefly moves the mouse over it and copies "
-            "it (Ctrl+Alt+C) to learn what it is; after that it is recognised from its picture.<br>"
+            "it (Ctrl+Alt+C) to learn what it is; after that it is recognised from its picture. Uniques "
+            "that ship with the app already identified need no hover.<br>"
             "Prices use the league chosen for Price Check. Blue tags come from poe.ninja, gold tags "
             "from the trade site, and the green tag marks the most valuable reward.<br>"
             "Trade prices are remembered for two days to stay under the trade site's rate limits; a tag "

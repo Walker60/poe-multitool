@@ -4,16 +4,21 @@ Every picture is reduced to a small normalised signature (SIZE×SIZE, grey + edg
 4K screen matches one learned at 1080p. Known pictures come from two places:
   * omen icons from poe.ninja (their transparent art is laid on the slot's background first), and
   * pictures learned in game: an unknown slot is hovered and copied once (see tool.py), and its
-    picture is stored under the copied name in %APPDATA%\\MultiTool\\rewards_icons\\.
+    picture is stored under the copied name in %APPDATA%\\MultiTool\\rewards_icons\\, and
+  * pictures shipped with the app in multitool/data/rewards/icons/ (same layout: index.json plus
+    PNGs), so a new install already knows them. scripts/rewards_export_icons.py copies the uniques
+    a developer's client has learned into that folder, to be committed.
 """
 from __future__ import annotations
 
 import json
 import os
 import re
+import shutil
 import threading
 import time
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 
@@ -23,6 +28,7 @@ SIZE = 40
 MATCH = 0.82            # minimum similarity for a match
 MARGIN = 0.03           # the best match must beat a different item by this much
 SHIFT = 2               # crops may be off by a few pixels: compare at small offsets
+BUNDLED = Path(__file__).resolve().parents[2] / "data" / "rewards" / "icons"
 
 
 @dataclass
@@ -31,7 +37,7 @@ class Known:
     kind: str           # "exchange" / "unique"
     base: str
     sig: np.ndarray
-    source: str         # "learned" / "ninja"
+    source: str         # "learned" / "bundled" / "ninja"
 
 
 def signature(img: np.ndarray, background: np.ndarray | None = None) -> np.ndarray:
@@ -70,47 +76,101 @@ def _safe(name: str) -> str:
     return re.sub(r"[^A-Za-z0-9_-]+", "_", name).strip("_")[:60] or "item"
 
 
+def read_index(folder) -> list[dict]:
+    """The entries of a picture folder's index.json ([] when missing or unreadable)."""
+    try:
+        entries = json.loads((Path(folder) / "index.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [e for e in entries if isinstance(e, dict) and e.get("name") and e.get("file")] \
+        if isinstance(entries, list) else []
+
+
+def write_index(folder, entries: list[dict]) -> None:
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    index = folder / "index.json"
+    tmp = index.with_suffix(".tmp")
+    tmp.write_text(json.dumps(entries, indent=1), encoding="utf-8")
+    os.replace(tmp, index)
+
+
+def export_learned(src, dest, kinds=("unique",), replace: bool = False) -> list[str]:
+    """Copy the pictures learned in `src` into the bundled folder `dest`, one per item name.
+
+    Only items of the given kinds, and (unless `replace`) only names `dest` doesn't have yet.
+    Unidentified uniques are never learned (see tool.py), so every name here is a real unique.
+    Returns the names added or replaced, in order."""
+    src, dest = Path(src), Path(dest)
+    bundled = read_index(dest)
+    have = {e["name"] for e in bundled}
+    taken = {e["file"] for e in bundled}
+    added: list[str] = []
+    for e in read_index(src):
+        name = e["name"]
+        if e.get("kind", "unique") not in kinds or name in added or (name in have and not replace):
+            continue
+        source = src / e["file"]
+        if not source.is_file():
+            continue
+        file, n = f"{_safe(name)}.png", 2
+        while file in taken:
+            file, n = f"{_safe(name)}_{n}.png", n + 1
+        dest.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, dest / file)
+        for old in [b for b in bundled if b["name"] == name]:      # replace: drop the old picture
+            bundled.remove(old)
+            try:
+                (dest / old["file"]).unlink()
+            except OSError:
+                pass
+        bundled.append({"name": name, "kind": e.get("kind", "unique"), "base": e.get("base", ""),
+                        "file": file})
+        taken.add(file)
+        added.append(name)
+    if added:
+        bundled.sort(key=lambda b: b["name"].lower())
+        write_index(dest, bundled)
+    return added
+
+
 class IconLibrary:
-    def __init__(self, folder=None):
+    def __init__(self, folder=None, bundled=BUNDLED):
         self.folder = folder or (paths.app_data_dir() / "rewards_icons")
+        self.bundled = bundled
         self._known: list[Known] = []
         self._lock = threading.Lock()
         self._ninja_loaded: set[str] = set()
-        self._load()
+        if bundled is not None:
+            self._load(bundled, "bundled")
+        self._load(self.folder, "learned")
 
     # ----- storage -----
     def _index_path(self):
         return self.folder / "index.json"
 
-    def _load(self):
-        try:
-            entries = json.loads(self._index_path().read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return
-        for e in entries if isinstance(entries, list) else []:
+    def _load(self, folder, source: str):
+        for e in read_index(folder):
             try:
-                img = capture.load(self.folder / e["file"])
+                img = capture.load(Path(folder) / e["file"])
                 self._known.append(Known(e["name"], e.get("kind", "unique"), e.get("base", ""),
-                                         signature(img), "learned"))
+                                         signature(img), source))
             except Exception:
                 continue
 
     def _save_index(self, entries: list[dict]):
-        self.folder.mkdir(parents=True, exist_ok=True)
-        tmp = self._index_path().with_suffix(".tmp")
-        tmp.write_text(json.dumps(entries, indent=1), encoding="utf-8")
-        os.replace(tmp, self._index_path())
+        write_index(self.folder, entries)
 
     def _read_index(self) -> list[dict]:
-        try:
-            entries = json.loads(self._index_path().read_text(encoding="utf-8"))
-            return entries if isinstance(entries, list) else []
-        except (OSError, ValueError):
-            return []
+        return read_index(self.folder)
 
     @property
     def learned_count(self) -> int:
         return sum(1 for k in self._known if k.source == "learned")
+
+    @property
+    def bundled_count(self) -> int:
+        return sum(1 for k in self._known if k.source == "bundled")
 
     def learn(self, img: np.ndarray, name: str, kind: str, base: str = "") -> None:
         """Remember a slot picture under the item name copied from the game."""
