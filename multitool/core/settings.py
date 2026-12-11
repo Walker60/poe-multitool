@@ -34,6 +34,7 @@ DEFAULTS: dict[str, Any] = {
         "compare_toggle": "",
         "rewards_check": "Ctrl+Alt+Q",
         "rewards_clear": "",
+        "notes_toggle": "Ctrl+Alt+N",
     },
     "campaign": {
         "geometry": None,           # [x, y, w, h]
@@ -87,6 +88,13 @@ DEFAULTS: dict[str, Any] = {
         "geometry": None,
         "opacity": 0.95,
         "locked": False,
+    },
+    "notes": {
+        "geometry": None,
+        "opacity": 0.95,
+        "locked": False,
+        "current": "",              # id of the note shown (notes themselves are in notes.json)
+        "font_size": 11,            # overlay text size, in points
     },
 }
 
