@@ -286,7 +286,7 @@ def test_learned_picture_is_recognised_at_another_resolution(qapp, tmp_path):
         return [img[it.rect.y:it.rect.bottom, it.rect.x:it.rect.right].copy() for it in items]
 
     big, small = items(1.0), items(0.5)
-    lib = IconLibrary(tmp_path)
+    lib = IconLibrary(tmp_path, bundled=None)
     lib.learn(big[0], "Some Robe", "unique", "Silk Robe")
     lib.learn(big[6], "Omen of Something", "exchange")
     known, _ = lib.match(small[0])
@@ -294,10 +294,37 @@ def test_learned_picture_is_recognised_at_another_resolution(qapp, tmp_path):
     assert lib.match(small[6])[0].name == "Omen of Something"
     assert lib.match(small[7])[0].name == "Omen of Something"       # the same omen again
     assert lib.match(small[2])[0] is None                            # never seen: ask the game
-    again = IconLibrary(tmp_path)                                    # survives a restart
+    again = IconLibrary(tmp_path, bundled=None)                      # survives a restart
     assert again.learned_count == 2
     again.clear_learned()
-    assert IconLibrary(tmp_path).learned_count == 0
+    assert IconLibrary(tmp_path, bundled=None).learned_count == 0
+
+
+def test_learned_uniques_export_to_the_bundled_pictures(qapp, tmp_path):
+    from multitool.core import capture
+    from multitool.tools.rewards.icons import IconLibrary, export_learned, read_index
+    img = capture.load(FIXTURES / "ritual_2.png")
+    robe, omen, ring = img[100:180, 100:160].copy(), img[300:340, 300:340].copy(), img[200:240, 500:540].copy()
+    learned, shipped = tmp_path / "learned", tmp_path / "shipped"
+    lib = IconLibrary(learned, bundled=None)
+    lib.learn(robe, "Some Robe", "unique", "Silk Robe")
+    lib.learn(robe, "Some Robe", "unique", "Silk Robe")                # learned twice: shipped once
+    lib.learn(omen, "Omen of Something", "exchange")                  # not a unique: stays local
+    assert export_learned(learned, shipped) == ["Some Robe"]
+    assert [(e["name"], e["base"]) for e in read_index(shipped)] == [("Some Robe", "Silk Robe")]
+    assert export_learned(learned, shipped) == []                     # already shipped
+    lib.learn(ring, "Some Ring", "unique", "Gold Ring")
+    assert export_learned(learned, shipped) == ["Some Ring"]
+    assert [e["name"] for e in read_index(shipped)] == ["Some Ring", "Some Robe"]
+    assert export_learned(learned, shipped, replace=True) == ["Some Robe", "Some Ring"]
+    assert len(list(shipped.glob("*.png"))) == 2                      # replaced, not piled up
+
+    fresh = IconLibrary(tmp_path / "new_install", bundled=shipped)    # a new download
+    assert (fresh.bundled_count, fresh.learned_count) == (2, 0)
+    known, _ = fresh.match(robe)
+    assert known is not None and (known.name, known.base, known.source) == ("Some Robe", "Silk Robe", "bundled")
+    fresh.clear_learned()                                             # "Forget" keeps shipped pictures
+    assert fresh.bundled_count == 2 and read_index(shipped)
 
 
 # ----- pricing -----
@@ -469,6 +496,17 @@ def test_tool_registers_its_hotkey_and_defaults(tmp_path, monkeypatch, qapp):
     tool.shutdown()
 
 
+def test_uniques_are_ignored_by_default(tmp_path, monkeypatch, qapp):
+    from multitool.tools.rewards.tool import IGNORE, PRICE
+    from multitool.core.settings import DEFAULTS
+    assert DEFAULTS["rewards"]["uniques"] == IGNORE
+    tool = _tool(tmp_path, monkeypatch)
+    assert tool._uniques() == IGNORE
+    tool.settings.set("rewards.uniques", PRICE)
+    assert tool._uniques() == PRICE
+    tool.shutdown()
+
+
 @pytest.mark.parametrize("kind", [detect.RITUAL, detect.REMNANT])
 def test_rewards_get_tags_and_no_total(tmp_path, monkeypatch, qapp, kind):
     from multitool.tools.rewards.tool import Analysis
@@ -529,11 +567,10 @@ def test_priced_tag_has_no_reason(tmp_path, monkeypatch, qapp):
     tool.shutdown()
 
 
-def test_uniques_are_identified_but_not_priced_by_default(tmp_path, monkeypatch, qapp):
-    from multitool.core.settings import DEFAULTS
-    assert DEFAULTS["rewards"]["uniques"] == "identify"
+def test_identify_only_uniques_are_not_priced(tmp_path, monkeypatch, qapp):
     from multitool.tools.rewards.tool import Analysis
     tool = _tool(tmp_path, monkeypatch)
+    tool.settings.set("rewards.uniques", "identify")
     monkeypatch.setattr(tool.overlay, "show", lambda: None)
     monkeypatch.setattr(tool, "league", lambda: "Standard")
     monkeypatch.setattr(pricing, "trade_price", lambda *a, **k: pytest.fail("searched the trade site"))
