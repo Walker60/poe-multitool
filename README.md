@@ -74,6 +74,14 @@ A Windows companion app for Path of Exile with several tools behind one main win
   - **Enter** adds the next item, Enter on an empty item ends the list, **Tab** / **Shift+Tab** nest an item deeper or shallower, and Backspace at the start of an item removes its bullet.
 - Notes are stored in `notes.json` in the app data folder.
 
+### Map Timer
+- **Map timer:** starts when you enter an atlas map and stops when you leave it. Going back into the same map (through a portal) continues its time. The game log's instance seed tells maps apart, so two runs of the same map layout are timed separately.
+- **Sessions:** **Start session** (on the tool's page, in the overlay's ☰ menu, or with an optional hotkey) begins keeping the maps you run and adds a second timer for time spent outside maps. A session ends with **End session**, when the game closes, or when MultiTool quits. Without a session the map timer still runs, but nothing is saved.
+- **Session names:** name a session with **Rename** on the tool's page (or double-click it in the list), including the one that's running, or with **☰ → Rename session…** in the overlay. Sessions without a name show their start time.
+- **Overlay:** press the hotkey (default **Ctrl+Alt+M**) to show or hide it. **☰ menu:** start or end a session, show or hide either timer, and set the opacity.
+- **Stats:** the tool's page lists your sessions. For the selected one it shows the maps run, the session time, the average time per map, time in and outside maps, each map's time, and the average and best time for each map name.
+- Sessions are stored in `map_sessions.json` in the app data folder. Time spent before MultiTool started isn't counted, because it can't be read from the log.
+
 The game must run in **Windowed** or **Windowed Fullscreen** mode, because overlays can't draw over exclusive fullscreen.
 
 The tools only read the log file and never read game memory. The only input sent to the game is the Ctrl+F / Ctrl+V of a saved-regex key, which happens once for each key press.

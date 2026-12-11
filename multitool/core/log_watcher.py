@@ -14,6 +14,8 @@ BACKFILL_BYTES = 2 * 1024 * 1024
 class LogWatcher(QObject):
     # zone name, area code ("" if unknown), area level (0 if unknown), is_backfill
     zone_entered = Signal(str, str, int, bool)
+    # the same, with the instance seed (0 if unknown): name, code, level, seed, is_backfill
+    area_entered = Signal(str, str, int, int, bool)
     level_up = Signal(str, str, int, bool)  # character, class, level, is_backfill
     # The character being played, or its level, changed: name, class ("" if unknown),
     # level (0 if unknown), is_backfill. Comes from level-ups and deaths.
@@ -96,13 +98,13 @@ class LogWatcher(QObject):
         if "level" in last:
             self.level_up.emit(*last["level"], True)
         if "zone" in last:
-            self.zone_entered.emit(*last["zone"], True)
+            self._emit_zone(last["zone"], True)
         self._pos = size
         self._missing = False
         self._set_status(f"Watching {self.path}")
 
     def _interpret(self, line: str) -> list[tuple[str, tuple]]:
-        """What a line changes: ("zone", (name, code, level)), ("level", (character, class,
+        """What a line changes: ("zone", (name, code, level, seed)), ("level", (character, class,
         level)), ("char", (character, class, level)) and ("found", (new names...)). Also tracks
         the area that the next scene line belongs to, and which names are yours."""
         ev = parse_line(line)
@@ -110,7 +112,7 @@ class LogWatcher(QObject):
             self._area = ev
         elif isinstance(ev, SceneEvent):
             a = self._area
-            return [("zone", (ev.name, a.code if a else "", a.level if a else 0))]
+            return [("zone", (ev.name, a.code if a else "", a.level if a else 0, a.seed if a else 0))]
         elif isinstance(ev, LevelEvent):
             out = self._claim(ev.character, ev.char_class, ev.level)
             return [("level", (ev.character, ev.char_class, ev.level))] + out
@@ -177,7 +179,13 @@ class LogWatcher(QObject):
             if kind == "found":
                 for name in args:
                     self.own_character_found.emit(name)
+            elif kind == "zone":
+                self._emit_zone(args, False)
             else:
-                signal = {"zone": self.zone_entered, "level": self.level_up,
-                          "char": self.character_changed}[kind]
+                signal = {"level": self.level_up, "char": self.character_changed}[kind]
                 signal.emit(*args, False)
+
+    def _emit_zone(self, zone: tuple, backfill: bool) -> None:
+        name, code, level, seed = zone
+        self.zone_entered.emit(name, code, level, backfill)
+        self.area_entered.emit(name, code, level, seed, backfill)

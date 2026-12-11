@@ -225,6 +225,7 @@ def main() -> int:
     from multitool.tools.characters.tool import CharactersTool
     from multitool.tools.compare.tool import CompareTool
     from multitool.tools.economy.tool import EconomyTool
+    from multitool.tools.maps.tool import MapTimerTool
     from multitool.tools.notes.tool import NotesTool
     from multitool.tools.regex.tool import RegexTool
     from multitool.tools.rewards.tool import RewardsTool
@@ -232,7 +233,7 @@ def main() -> int:
 
     ctx = AppContext(app)
     ctx.tools = [CampaignTool(ctx), RegexTool(ctx), EconomyTool(ctx), RewardsTool(ctx), CompareTool(ctx),
-                 BuildsTool(ctx), NotesTool(ctx), CharactersTool(ctx)]   # future tools get appended here
+                 BuildsTool(ctx), NotesTool(ctx), MapTimerTool(ctx), CharactersTool(ctx)]   # future tools get appended here
     ctx.window = MainWindow(ctx)
     _listen_for_instances(ctx)
     ctx.build_tray()

@@ -47,6 +47,8 @@ def _load_user32():
     u.GetWindowTextLengthW.restype = ctypes.c_int
     u.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
     u.GetWindowTextW.restype = ctypes.c_int
+    u.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+    u.FindWindowW.restype = wintypes.HWND
     return u
 
 
@@ -104,3 +106,10 @@ def foreground_title() -> str:
 
 def game_is_foreground() -> bool:
     return foreground_title().strip() in GAME_TITLES
+
+
+def game_window_open() -> bool:
+    """True if a game window exists (focused or not, minimised included)."""
+    if _user32 is None:
+        return False
+    return any(_user32.FindWindowW(None, t) for t in GAME_TITLES)

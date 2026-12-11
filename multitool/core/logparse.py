@@ -5,7 +5,7 @@ import re
 from dataclasses import dataclass
 
 _SCENE_RE = re.compile(r"\[SCENE\] Set Source \[(?P<name>[^\]]+)\]")
-_GEN_RE = re.compile(r'Generating level (?P<level>\d+) area "(?P<code>[^"]+)"')
+_GEN_RE = re.compile(r'Generating level (?P<level>\d+) area "(?P<code>[^"]+)"(?: with seed (?P<seed>\d+))?')
 _LEVEL_RE = re.compile(r": (?P<char>[^\s:()]+) \((?P<cls>[^)]+)\) is now level (?P<level>\d+)")
 _ACT_CODE_RE = re.compile(r"^(?:C_)?G(?P<act>\d+)_", re.IGNORECASE)
 # Everything after the "[INFO Client 1234] " prefix; game messages are INFO lines.
@@ -26,6 +26,7 @@ class SceneEvent:
 class AreaEvent:
     code: str
     level: int
+    seed: int = 0       # the same instance (a map you go back into) loads with the same seed
 
 
 @dataclass(frozen=True)
@@ -59,7 +60,7 @@ def parse_line(line: str) -> Event | None:
     if "Generating level" in line:
         m = _GEN_RE.search(line)
         if m:
-            return AreaEvent(m.group("code"), int(m.group("level")))
+            return AreaEvent(m.group("code"), int(m.group("level")), int(m.group("seed") or 0))
         return None
     if "is now level" in line:
         m = _LEVEL_RE.search(line)
@@ -86,3 +87,9 @@ def act_from_area_code(code: str | None) -> int | None:
         return None
     m = _ACT_CODE_RE.match(code)
     return int(m.group("act")) if m else None
+
+
+def is_atlas_map(code: str | None) -> bool:
+    """'MapCrimsonShores' (PoE2) / 'MapWorldsBeach' (PoE1) -> True; towns, hideouts and
+    campaign areas -> False."""
+    return bool(code) and code.lower().startswith("map") and "hideout" not in code.lower()
