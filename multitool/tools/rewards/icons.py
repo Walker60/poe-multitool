@@ -22,7 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
-from multitool.core import capture, paths
+from multitool.core import capture, jsonfile, paths
 
 SIZE = 40
 MATCH = 0.82            # minimum similarity for a match
@@ -76,14 +76,28 @@ def _safe(name: str) -> str:
     return re.sub(r"[^A-Za-z0-9_-]+", "_", name).strip("_")[:60] or "item"
 
 
-def read_index(folder) -> list[dict]:
-    """The entries of a picture folder's index.json ([] when missing or unreadable)."""
+def _raw_index(folder) -> list[dict]:
+    """Every dict entry of a picture folder's index.json, valid or not ([] when missing or unreadable)."""
     try:
         entries = json.loads((Path(folder) / "index.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
-    return [e for e in entries if isinstance(e, dict) and e.get("name") and e.get("file")] \
-        if isinstance(entries, list) else []
+    return [e for e in entries if isinstance(e, dict)] if isinstance(entries, list) else []
+
+
+def _bare(file) -> bool:
+    """A plain file name in the folder: no path, drive or '..' that could reach outside it."""
+    return isinstance(file, str) and bool(file) and file not in (".", "..") \
+        and not any(c in file for c in "/\\:")
+
+
+def _valid(e: dict) -> bool:
+    return isinstance(e.get("name"), str) and bool(e["name"]) and _bare(e.get("file"))
+
+
+def read_index(folder) -> list[dict]:
+    """The usable entries of a picture folder's index.json: a non-empty string name and file."""
+    return [e for e in _raw_index(folder) if _valid(e)]
 
 
 def write_index(folder, entries: list[dict]) -> None:
@@ -95,24 +109,30 @@ def write_index(folder, entries: list[dict]) -> None:
     os.replace(tmp, index)
 
 
-def export_learned(src, dest, kinds=("unique",), replace: bool = False) -> list[str]:
+def export_learned(src, dest, kinds=("unique",), replace: bool = False,
+                   dry_run: bool = False) -> list[str]:
     """Copy the pictures learned in `src` into the bundled folder `dest`, one per item name.
 
     Only items of the given kinds, and (unless `replace`) only names `dest` doesn't have yet.
+    When a name was learned more than once, its newest picture (whose file exists) is used.
     Unidentified uniques are never learned (see tool.py), so every name here is a real unique.
-    Returns the names added or replaced, in order."""
+    Returns the names added or replaced, in order; with `dry_run` nothing is changed."""
     src, dest = Path(src), Path(dest)
     bundled = read_index(dest)
     have = {e["name"] for e in bundled}
     taken = {e["file"] for e in bundled}
-    added: list[str] = []
+    latest: dict[str, dict] = {}            # name -> newest entry (keeps first-seen order)
     for e in read_index(src):
-        name = e["name"]
-        if e.get("kind", "unique") not in kinds or name in added or (name in have and not replace):
+        if e.get("kind", "unique") in kinds and (src / e["file"]).is_file():
+            latest[e["name"]] = e
+    added: list[str] = []
+    for name, e in latest.items():
+        if name in have and not replace:
+            continue
+        if dry_run:
+            added.append(name)
             continue
         source = src / e["file"]
-        if not source.is_file():
-            continue
         file, n = f"{_safe(name)}.png", 2
         while file in taken:
             file, n = f"{_safe(name)}_{n}.png", n + 1
@@ -128,7 +148,7 @@ def export_learned(src, dest, kinds=("unique",), replace: bool = False) -> list[
                         "file": file})
         taken.add(file)
         added.append(name)
-    if added:
+    if added and not dry_run:
         bundled.sort(key=lambda b: b["name"].lower())
         write_index(dest, bundled)
     return added
@@ -161,9 +181,6 @@ class IconLibrary:
     def _save_index(self, entries: list[dict]):
         write_index(self.folder, entries)
 
-    def _read_index(self) -> list[dict]:
-        return read_index(self.folder)
-
     @property
     def learned_count(self) -> int:
         return sum(1 for k in self._known if k.source == "learned")
@@ -179,7 +196,15 @@ class IconLibrary:
             file = f"{_safe(name)}_{int(time.time() * 1000) % 10**9}.png"
             if not capture.save(img, self.folder / file):
                 return
-            entries = self._read_index()
+            data, error = jsonfile.load(self._index_path(), "learned Ritual items")
+            if error:                               # locked: don't write over the earlier items
+                try:
+                    (self.folder / file).unlink()
+                except OSError:
+                    pass
+                return
+            # keep entries we can't use, so Forget removes them (a corrupt index was set aside)
+            entries = [e for e in data if isinstance(e, dict)] if isinstance(data, list) else []
             entries.append({"name": name, "kind": kind, "base": base, "file": file})
             try:
                 self._save_index(entries)
@@ -189,10 +214,12 @@ class IconLibrary:
 
     def clear_learned(self) -> None:
         with self._lock:
-            for e in self._read_index():
+            for e in _raw_index(self.folder):
+                if not _bare(e.get("file")):
+                    continue
                 try:
                     (self.folder / e["file"]).unlink()
-                except (OSError, KeyError, TypeError):
+                except OSError:
                     pass
             try:
                 self._index_path().unlink()

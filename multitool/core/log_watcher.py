@@ -11,6 +11,11 @@ from .logparse import (AreaEvent, DeathEvent, LevelEvent, PresenceEvent, SceneEv
 BACKFILL_BYTES = 2 * 1024 * 1024
 
 
+def _file_id(st: os.stat_result) -> tuple[int, int] | None:
+    """Which file this is (volume, file index), or None where the system doesn't say."""
+    return (st.st_dev, st.st_ino) if st.st_ino else None
+
+
 class LogWatcher(QObject):
     # zone name, area code ("" if unknown), area level (0 if unknown), is_backfill
     zone_entered = Signal(str, str, int, bool)
@@ -30,6 +35,7 @@ class LogWatcher(QObject):
         self._buf = b""
         self._area: AreaEvent | None = None
         self._missing = False          # the file couldn't be read at the last check
+        self._file: tuple[int, int] | None = None   # the file being read, to spot a replacement
         self.own: dict[str, tuple[str, int]] = {}   # your characters: name -> (class, level)
         self._others: set[str] = set()              # names seen joining or leaving your area
         self.current = ""                           # the character being played, "" if unknown
@@ -52,7 +58,7 @@ class LogWatcher(QObject):
     def start(self, path: str) -> None:
         self.stop()
         self.path = path
-        self._buf, self._area, self._pos = b"", None, 0
+        self._buf, self._area, self._pos, self._file = b"", None, 0, None
         self._others, self.current, self._emitted = set(), "", None
         self._missing = False
         self._timer.start()  # keep polling even if the file is missing: it may appear later
@@ -73,7 +79,8 @@ class LogWatcher(QObject):
 
     def _backfill(self) -> None:
         """Replay the end of the log so we know the current zone and character."""
-        size = os.path.getsize(self.path)
+        st = os.stat(self.path)
+        size = st.st_size
         start = max(0, size - BACKFILL_BYTES)
         with open(self.path, "rb") as f:
             f.seek(start)
@@ -100,6 +107,7 @@ class LogWatcher(QObject):
         if "zone" in last:
             self._emit_zone(last["zone"], True)
         self._pos = size
+        self._file = _file_id(st)
         self._missing = False
         self._set_status(f"Watching {self.path}")
 
@@ -144,11 +152,13 @@ class LogWatcher(QObject):
         if not self.path:
             return
         try:
-            size = os.path.getsize(self.path)
+            st = os.stat(self.path)
         except OSError:
             self._mark_missing()
             return
-        if (self._missing and self._pos == 0) or size < self._pos:
+        size, file = st.st_size, _file_id(st)
+        replaced = None not in (file, self._file) and file != self._file
+        if (self._missing and self._pos == 0) or size < self._pos or replaced:
             # First sight of the file, or it was truncated / replaced: replay its end as backfill
             # instead of streaming the whole, possibly huge, log as live events.
             self._buf, self._area = b"", None

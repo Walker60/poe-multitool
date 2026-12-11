@@ -465,3 +465,82 @@ def test_clear_menu_deletes_submenus():
         m.addMenu("Sub").addAction("a")
     QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
     assert len(m.findChildren(QMenu)) == 1
+
+
+def test_log_replaced_by_a_larger_file_is_backfilled_not_streamed(tmp_path, watcher):
+    import os
+    w, events = watcher
+    log = tmp_path / "Client.txt"
+    log.write_text(SCENE.format("Clearfell"))
+    w.start(str(log))
+    new = tmp_path / "other.txt"            # a different file, bigger than what was read
+    new.write_text("".join(SCENE.format(z) for z in ("Grelwood", "Red Vale", "Grim Tangle", "Ogham Farmlands")))
+    os.replace(new, log)
+    w.poll()
+    assert events[-1] == ("Ogham Farmlands", True)
+    assert not [e for e in events[1:] if not e[1]]          # nothing replayed as live
+
+
+
+@pytest.fixture
+def qapp():
+    from PySide6.QtWidgets import QApplication
+    return QApplication.instance() or QApplication([])
+
+
+def _stores():
+    from multitool.tools.builds.store import BuildStore
+    from multitool.tools.compare.store import GearStore
+    from multitool.tools.maps.store import MapSessionsStore
+    from multitool.tools.notes.store import NotesStore
+    return [
+        (NotesStore, {"notes": [{"id": "a", "title": "Mine", "html": ""}]}, lambda s: s.add("New")),
+        (MapSessionsStore, {"sessions": [], "open": None}, lambda s: s.save_open(None)),
+        (BuildStore, {"builds": [], "active": ""}, lambda s: s.remove("x")),
+        (GearStore, {"characters": {"Me": {}}}, lambda s: s.add_character("You")),
+    ]
+
+
+@pytest.mark.parametrize("i", range(4))
+def test_store_does_not_save_over_a_locked_file(tmp_path, monkeypatch, qapp, i):
+    from multitool.core import jsonfile
+    cls, content, change = _stores()[i]
+    f = tmp_path / "store.json"
+    f.write_text(json.dumps(content), encoding="utf-8")
+    real = Path.read_text
+
+    def locked(self, *a, **k):
+        if self == f:
+            raise PermissionError("in use")
+        return real(self, *a, **k)
+    monkeypatch.setattr(Path, "read_text", locked)
+    monkeypatch.setattr(jsonfile, "READ_RETRY_S", 0)
+    store = cls(f)
+    change(store)
+    assert "Couldn't read" in store.save_error
+    monkeypatch.setattr(Path, "read_text", real)
+    assert json.loads(f.read_text(encoding="utf-8")) == content
+    assert not list(tmp_path.glob("*.bad"))
+
+
+@pytest.mark.parametrize("bad", ["{not json", "[1, 2]", '{"notes": 5, "sessions": 5, "builds": 5, "characters": 5}'])
+@pytest.mark.parametrize("i", range(4))
+def test_store_sets_aside_a_corrupt_file(tmp_path, qapp, i, bad):
+    cls, _, change = _stores()[i]
+    f = tmp_path / "store.json"
+    f.write_text(bad, encoding="utf-8")
+    store = cls(f)
+    change(store)
+    assert store.save_error == ""
+    assert (tmp_path / "store.json.bad").read_text(encoding="utf-8") == bad
+    assert f.exists()                                       # saved afresh
+
+
+def test_gear_save_failure_keeps_the_change_and_refreshes(tmp_path, monkeypatch, qapp):
+    from multitool.tools.compare.store import GearStore
+    store = GearStore(tmp_path / "gear.json")
+    seen = []
+    store.changed.connect(lambda: seen.append(1))
+    monkeypatch.setattr(Path, "replace", lambda self, target: (_ for _ in ()).throw(PermissionError("in use")))
+    assert store.add_character("Me")
+    assert seen and "Couldn't save gear" in store.save_error and "Me" in store.characters

@@ -11,7 +11,7 @@ import json
 import re
 from pathlib import Path
 
-from multitool.core import paths
+from multitool.core import jsonfile, paths
 
 
 def _safe(name: str) -> str:
@@ -32,6 +32,8 @@ class Progress:
         self.profile = profile or "default"
         self.done: set[str] = set()
         self.cursor = 0
+        self._read_error = ""
+        self.save_error = ""           # last failed save, "" when the file is current
         self.load()
 
     @staticmethod
@@ -49,7 +51,12 @@ class Progress:
         return base
 
     def load(self) -> None:
-        data = _read(self.path) or {}
+        p = self.path
+        data, self._read_error = jsonfile.load(p, f"campaign progress for {self.profile}")
+        self.save_error = self._read_error
+        if data is not None and not isinstance(data, dict):
+            jsonfile.set_aside(p)
+        data = data if isinstance(data, dict) else {}
         done = data.get("done", [])
         self.done = {d for d in done if isinstance(d, str)} if isinstance(done, list) else set()
         try:
@@ -58,12 +65,19 @@ class Progress:
             self.cursor = 0
 
     def save(self) -> None:
+        if self._read_error:           # the file is there but unreadable: don't overwrite it
+            self.save_error = self._read_error
+            return
         p = self.path
-        p.parent.mkdir(parents=True, exist_ok=True)
-        tmp = p.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"name": self.profile, "done": sorted(self.done),
-                                   "cursor": self.cursor}), encoding="utf-8")
-        tmp.replace(p)
+        try:
+            p.parent.mkdir(parents=True, exist_ok=True)
+            tmp = p.with_suffix(".tmp")
+            tmp.write_text(json.dumps({"name": self.profile, "done": sorted(self.done),
+                                       "cursor": self.cursor}), encoding="utf-8")
+            tmp.replace(p)
+            self.save_error = ""
+        except OSError as e:           # disk full / file locked: keep the change in memory
+            self.save_error = f"Couldn't save campaign progress ({e.strerror or e})."
 
     def is_done(self, step_id: str) -> bool:
         return step_id in self.done

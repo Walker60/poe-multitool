@@ -11,7 +11,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, Signal
 
-from multitool.core import paths
+from multitool.core import jsonfile, paths
 
 from .stats import ItemStats, read_item
 
@@ -24,19 +24,29 @@ class GearStore(QObject):
         self.path = path or (paths.app_data_dir() / "compare_gear.json")
         self.characters: dict[str, dict[str, list[str]]] = {}
         self._parsed: dict[str, ItemStats | None] = {}     # item text -> parsed item
-        try:
-            data = json.loads(self.path.read_text(encoding="utf-8"))
-            for char, slots in data.get("characters", {}).items():
-                if isinstance(slots, dict):
-                    self.characters[char] = {k: [t for t in v if isinstance(t, str)]
-                                             for k, v in slots.items() if isinstance(v, list)}
-        except (OSError, ValueError, AttributeError, TypeError):
-            pass
+        data, self._read_error = jsonfile.load(self.path, "saved gear")
+        self.save_error = self._read_error                  # last failed save, "" when current
+        if data is not None:
+            try:
+                for char, slots in data.get("characters", {}).items():
+                    if isinstance(slots, dict):
+                        self.characters[char] = {k: [t for t in v if isinstance(t, str)]
+                                                 for k, v in slots.items() if isinstance(v, list)}
+            except (AttributeError, TypeError):
+                self.characters = {}
+                jsonfile.set_aside(self.path)
 
     def _save(self):
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"characters": self.characters}, indent=2), encoding="utf-8")
-        tmp.replace(self.path)
+        if self._read_error:        # the file is there but unreadable: don't overwrite it
+            self.save_error = self._read_error
+        else:
+            tmp = self.path.with_suffix(".tmp")
+            try:
+                tmp.write_text(json.dumps({"characters": self.characters}, indent=2), encoding="utf-8")
+                tmp.replace(self.path)
+                self.save_error = ""
+            except OSError as e:    # disk full / file locked: keep the change in memory
+                self.save_error = f"Couldn't save gear ({e.strerror or e})."
         self.changed.emit()
 
     def known_characters(self) -> list[str]:

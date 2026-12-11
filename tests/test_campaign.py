@@ -132,3 +132,29 @@ def test_layout_menu_checkmark_and_setting_agree(tmp_path, monkeypatch):
     assert not action.isChecked() and ov.settings.get("layout.show_tips") is False
     action.trigger()
     assert action.isChecked() and ov.settings.get("layout.show_tips") is True
+
+
+def test_progress_locked_file_is_not_saved_over(tmp_path, monkeypatch):
+    from pathlib import Path
+    from multitool.core import jsonfile
+    Progress("poe2", "Me").set_done("a", True)
+    f = Progress("poe2", "Me").path
+    before = f.read_text(encoding="utf-8")
+    real = Path.read_text
+    monkeypatch.setattr(Path, "read_text",
+                        lambda self, *a, **k: (_ for _ in ()).throw(PermissionError("in use"))
+                        if self == f else real(self, *a, **k))
+    monkeypatch.setattr(jsonfile, "READ_RETRY_S", 0)
+    p = Progress("poe2", "Me")
+    p.set_done("b", True)
+    assert "Couldn't read" in p.save_error
+    monkeypatch.setattr(Path, "read_text", real)
+    assert f.read_text(encoding="utf-8") == before
+
+
+def test_progress_save_failure_keeps_the_change(monkeypatch):
+    from pathlib import Path
+    p = Progress("poe2", "Me")
+    monkeypatch.setattr(Path, "replace", lambda self, target: (_ for _ in ()).throw(PermissionError("in use")))
+    p.set_done("a", True)                                   # no exception
+    assert p.is_done("a") and "Couldn't save" in p.save_error

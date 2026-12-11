@@ -217,6 +217,8 @@ def _tool(tmp_path, monkeypatch):
     ctx = AppContext.__new__(AppContext)
     ctx.settings, ctx.hotkeys = Settings(), None
     tool = RewardsTool(ctx)
+    from multitool.tools.rewards.icons import IconLibrary
+    tool.icons = IconLibrary(tmp_path / "rewards_icons", bundled=None)   # not the repo's shipped pictures
     idx = NameIndex()
     for name, _ in sum(REMNANT_WANT.values(), []):
         if name not in REMNANT_GEMS:
@@ -326,6 +328,78 @@ def test_learned_uniques_export_to_the_bundled_pictures(qapp, tmp_path):
     fresh.clear_learned()                                             # "Forget" keeps shipped pictures
     assert fresh.bundled_count == 2 and read_index(shipped)
 
+
+
+def test_export_ships_the_newest_picture_and_dry_run_matches(qapp, tmp_path):
+    import json
+    from multitool.core import capture
+    from multitool.tools.rewards.icons import IconLibrary, export_learned, read_index
+    img = capture.load(FIXTURES / "ritual_2.png")
+    bad, good = img[300:340, 300:340].copy(), img[100:180, 100:160].copy()
+    learned, shipped = tmp_path / "learned", tmp_path / "shipped"
+    lib = IconLibrary(learned, bundled=None)
+    lib.learn(bad, "Some Robe", "unique", "Silk Robe")
+    lib.learn(good, "Some Robe", "unique", "Silk Robe")               # re-learned: this one ships
+    lib.learn(good, "Lost Ring", "unique", "Gold Ring")
+    entries = json.loads((learned / "index.json").read_text(encoding="utf-8"))
+    (learned / entries[-1]["file"]).unlink()                          # its picture went missing
+    assert export_learned(learned, shipped, dry_run=True) == ["Some Robe"]
+    assert not shipped.exists()                                       # dry run changes nothing
+    assert export_learned(learned, shipped) == ["Some Robe"]
+    file = read_index(shipped)[0]["file"]
+    assert (shipped / file).read_bytes() == (learned / entries[1]["file"]).read_bytes()
+
+
+def test_bad_index_entries_are_skipped_and_forgotten(qapp, tmp_path):
+    import json
+    from multitool.core import capture
+    from multitool.tools.rewards.icons import IconLibrary, export_learned, read_index
+    learned = tmp_path / "learned"
+    learned.mkdir()
+    for f in ("nameless.png", "numbered.png"):
+        (learned / f).write_bytes(b"x")
+    (learned / "index.json").write_text(json.dumps(
+        [{"name": "", "file": "nameless.png"}, {"name": 123, "file": "numbered.png"}, "junk"]),
+        encoding="utf-8")
+    assert read_index(learned) == []
+    assert export_learned(learned, tmp_path / "shipped") == []        # no TypeError
+    lib = IconLibrary(learned, bundled=None)
+    lib.learn(capture.load(FIXTURES / "ritual_2.png")[100:180, 100:160].copy(), "Some Robe", "unique")
+    lib.clear_learned()
+    assert list(learned.glob("*.png")) == []                          # nothing left behind
+
+
+def test_learning_with_a_locked_index_keeps_the_earlier_items(qapp, tmp_path, monkeypatch):
+    from pathlib import Path
+    from multitool.core import capture, jsonfile
+    from multitool.tools.rewards.icons import IconLibrary, read_index
+    robe = capture.load(FIXTURES / "ritual_2.png")[100:180, 100:160].copy()
+    lib = IconLibrary(tmp_path, bundled=None)
+    lib.learn(robe, "Some Robe", "unique")
+    index = tmp_path / "index.json"
+    real = Path.read_text
+    monkeypatch.setattr(Path, "read_text", lambda self, *a, **k: (_ for _ in ()).throw(
+        PermissionError("in use")) if self == index else real(self, *a, **k))
+    monkeypatch.setattr(jsonfile, "READ_RETRY_S", 0)
+    lib.learn(robe, "Other Robe", "unique")
+    monkeypatch.setattr(Path, "read_text", real)
+    assert [e["name"] for e in read_index(tmp_path)] == ["Some Robe"]
+    assert len(list(tmp_path.glob("*.png"))) == 1            # the unsaved picture isn't left behind
+
+
+def test_index_paths_outside_the_folder_are_never_touched(qapp, tmp_path):
+    import json
+    from multitool.tools.rewards.icons import IconLibrary, export_learned, read_index
+    learned, outside = tmp_path / "learned", tmp_path / "keep.png"
+    learned.mkdir()
+    outside.write_bytes(b"precious")
+    (learned / "index.json").write_text(json.dumps([
+        {"name": "a", "kind": "unique", "file": str(outside)},
+        {"name": "b", "kind": "unique", "file": "../keep.png"}]), encoding="utf-8")
+    assert read_index(learned) == []
+    assert export_learned(learned, tmp_path / "shipped") == []
+    IconLibrary(learned, bundled=None).clear_learned()
+    assert outside.read_bytes() == b"precious"
 
 # ----- pricing -----
 class _Clock:

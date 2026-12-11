@@ -6,7 +6,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, Signal
 
-from multitool.core import paths
+from multitool.core import jsonfile, paths
 
 
 _BUILD_DEFAULTS = {"url": "", "name": "", "author": "", "class": "", "ascendancy": "", "tags": [],
@@ -69,19 +69,25 @@ class BuildStore(QObject):
         self.builds: list[dict] = []
         self.active_slug = ""
         self.variants: dict[str, str] = {}      # slug -> variant id last shown
-        self.save_error = ""                    # last failed save, "" when the file is current
-        try:
-            data = json.loads(self.path.read_text(encoding="utf-8"))
-            self.builds = [b for b in map(normalize_build, data.get("builds", [])) if b]
-            active = data.get("active", "")
-            self.active_slug = active if isinstance(active, str) else ""
-            self.variants = {k: v for k, v in data.get("variants", {}).items() if isinstance(v, str)}
-        except (OSError, ValueError, AttributeError, TypeError):
-            pass
+        data, self._read_error = jsonfile.load(self.path, "builds")
+        self.save_error = self._read_error      # last failed save, "" when the file is current
+        if data is not None:
+            try:
+                self.builds = [b for b in map(normalize_build, data.get("builds", [])) if b]
+                active = data.get("active", "")
+                self.active_slug = active if isinstance(active, str) else ""
+                self.variants = {k: v for k, v in data.get("variants", {}).items() if isinstance(v, str)}
+            except (AttributeError, TypeError):
+                self.builds, self.active_slug, self.variants = [], "", {}
+                jsonfile.set_aside(self.path)
         if self.active_slug not in {b["slug"] for b in self.builds}:
             self.active_slug = self.builds[0]["slug"] if self.builds else ""
 
     def _save(self):
+        if self._read_error:        # the file is there but unreadable: don't overwrite it
+            self.save_error = self._read_error
+            self.changed.emit()
+            return
         tmp = self.path.with_suffix(".tmp")
         try:
             tmp.write_text(json.dumps({"builds": self.builds, "active": self.active_slug,
