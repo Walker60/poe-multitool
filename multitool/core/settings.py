@@ -35,6 +35,8 @@ DEFAULTS: dict[str, Any] = {
         "rewards_check": "Ctrl+Alt+Q",
         "rewards_clear": "",
         "notes_toggle": "Ctrl+Alt+N",
+        "maps_toggle": "Ctrl+Alt+M",
+        "maps_session": "",
     },
     "campaign": {
         "geometry": None,           # [x, y, w, h]
@@ -95,6 +97,13 @@ DEFAULTS: dict[str, Any] = {
         "locked": False,
         "current": "",              # id of the note shown (notes themselves are in notes.json)
         "font_size": 11,            # overlay text size, in points
+    },
+    "maps": {
+        "geometry": None,
+        "opacity": 0.92,
+        "locked": False,
+        "show_map_timer": True,
+        "show_outside_timer": True,
     },
 }
 

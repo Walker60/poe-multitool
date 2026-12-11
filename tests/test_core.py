@@ -41,7 +41,7 @@ def test_safe_range():
 def test_parse_lines():
     assert parse_line("2026/12/02 10:00:00 123 abc [DEBUG Client 1] [SCENE] Set Source [Clearfell]") == SceneEvent("Clearfell")
     assert parse_line("... [SCENE] Set Source [(null)]") is None
-    assert parse_line('2026/12/02 10:00:00 123 abc [DEBUG Client 1] Generating level 4 area "G1_5" with seed 123') == AreaEvent("G1_5", 4)
+    assert parse_line('2026/12/02 10:00:00 123 abc [DEBUG Client 1] Generating level 4 area "G1_5" with seed 123') == AreaEvent("G1_5", 4, 123)
     assert parse_line("2026/12/02 10:00:00 123 abc [INFO Client 1] : Bobo (Warrior) is now level 12") == LevelEvent("Bobo", "Warrior", 12)
     assert parse_line("random line") is None
 
