@@ -31,13 +31,14 @@ def main() -> int:
     from multitool.core import paths
     from multitool.tools.rewards import icons
     src = args.source or paths.app_data_dir() / "rewards_icons"
-    learned = [e for e in icons.read_index(src) if e.get("kind", "unique") == "unique"]
+    learned = {e["name"] for e in icons.read_index(src)
+               if e.get("kind", "unique") == "unique" and (src / e["file"]).is_file()}
     if not learned:
-        print(f"No learned uniques in {src}.")
+        print(f"No learned uniques in {src}. Uniques are only learned while Reward Prices'"
+              " \"Uniques in Ritual windows\" setting is not Ignore.")
         return 0
     if args.dry_run:
-        have = {e["name"] for e in icons.read_index(icons.BUNDLED)}
-        new = sorted({e["name"] for e in learned if args.replace or e["name"] not in have})
+        new = icons.export_learned(src, icons.BUNDLED, replace=args.replace, dry_run=True)
         print(f"{len(new)} of {len(learned)} learned uniques would be added to {icons.BUNDLED}:")
         for name in new:
             print(f"  {name}")
