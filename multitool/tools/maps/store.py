@@ -12,7 +12,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, Signal
 
-from multitool.core import paths
+from multitool.core import jsonfile, paths
 
 
 def _clean(s) -> dict | None:
@@ -45,22 +45,28 @@ class MapSessionsStore(QObject):
         self.path = path or (paths.app_data_dir() / "map_sessions.json")
         self._sessions: list[dict] = []
         self._open: dict | None = None
-        self.save_error = ""
-        try:
-            data = json.loads(self.path.read_text(encoding="utf-8"))
-            for s in data.get("sessions", []):
-                s = _clean(s)
-                if s is not None:
-                    self._sessions.append(s)
-            left = _clean(data.get("open"))
-        except (OSError, ValueError, AttributeError, TypeError):
-            left = None
+        data, self._read_error = jsonfile.load(self.path, "map sessions")
+        self.save_error = self._read_error
+        left = None
+        if data is not None:
+            try:
+                for s in data.get("sessions", []):
+                    s = _clean(s)
+                    if s is not None:
+                        self._sessions.append(s)
+                left = _clean(data.get("open"))
+            except (AttributeError, TypeError):
+                self._sessions, left = [], None
+                jsonfile.set_aside(self.path)
         if left is not None:          # MultiTool didn't get to end it: it ended when last saved
             left["ended"] = left["updated"]
             self._sessions.append(left)
             self._save()
 
     def _save(self) -> None:
+        if self._read_error:          # the file is there but unreadable: don't overwrite it
+            self.save_error = self._read_error
+            return
         tmp = self.path.with_suffix(".tmp")
         try:
             tmp.write_text(json.dumps({"sessions": self._sessions, "open": self._open}, indent=1),

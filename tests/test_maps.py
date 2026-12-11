@@ -101,6 +101,22 @@ def test_end_session_in_a_map_and_game_stop():
     assert not t.in_map and t.map_elapsed(100) == 60
 
 
+
+def test_new_session_does_not_reuse_the_last_sessions_time():
+    t = MapTracker()
+    t.start_session(0)
+    t.enter("A", "MapA", 70, 1, 0)
+    t.enter("B", "MapB", 70, 2, 100)
+    t.enter("Hideout", "HideoutFelled", 1, 9, 400)
+    t.end_session(410)
+    t.enter("B", "MapB", 70, 2, 420)                          # back in by the open portal
+    t.start_session(430)
+    t.enter("Hideout", "HideoutFelled", 1, 9, 440)
+    rec = t.end_session(450)
+    assert [m["seconds"] for m in rec["maps"]] == [10]        # not B's 300s from session 1
+    t.enter("A", "MapA", 70, 1, 460)                          # an older map of session 1: fresh
+    assert t.map_elapsed(470) == 10
+
 def test_fmt_duration():
     assert fmt_duration(0) == "0:00" and fmt_duration(75) == "1:15" and fmt_duration(3725) == "1:02:05"
 

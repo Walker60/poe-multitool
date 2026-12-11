@@ -111,7 +111,11 @@ class MapTracker:
         self._close(now)
         record = self.snapshot(now, ended=now)
         self.session = None
-        self._saved_run = self.current if self.in_map else None
+        # The session's record has this map's time: a session started in it later counts afresh.
+        # Only the last map is kept, as outside any session, so no other of its runs comes back.
+        self._saved_run = self.current
+        c = self.current
+        self._runs = {c.seed: c} if c is not None and c.seed else {}
         if self.in_map:
             self._segment_start = now            # the map timer keeps running
         return record

@@ -10,7 +10,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, Signal
 
-from multitool.core import paths
+from multitool.core import jsonfile, paths
 
 DEFAULT_TITLE = "Notes"
 
@@ -29,17 +29,22 @@ class NotesStore(QObject):
         super().__init__()
         self.path = path or (paths.app_data_dir() / "notes.json")
         self.notes: list[dict] = []
-        try:
-            data = json.loads(self.path.read_text(encoding="utf-8"))
-            for n in data.get("notes", []):
-                if isinstance(n, dict) and isinstance(n.get("id"), str) and n["id"]:
-                    self.notes.append({"id": n["id"], "title": str(n.get("title") or DEFAULT_TITLE),
-                                       "html": n.get("html") if isinstance(n.get("html"), str) else ""})
-        except (OSError, ValueError, AttributeError, TypeError):
-            pass
-        self.save_error = ""
+        data, self._read_error = jsonfile.load(self.path, "notes")
+        if data is not None:
+            try:
+                for n in data.get("notes", []):
+                    if isinstance(n, dict) and isinstance(n.get("id"), str) and n["id"]:
+                        self.notes.append({"id": n["id"], "title": str(n.get("title") or DEFAULT_TITLE),
+                                           "html": n.get("html") if isinstance(n.get("html"), str) else ""})
+            except (AttributeError, TypeError):
+                self.notes = []
+                jsonfile.set_aside(self.path)
+        self.save_error = self._read_error
 
     def _save(self) -> None:
+        if self._read_error:            # the file is there but unreadable: don't overwrite it
+            self.save_error = self._read_error
+            return
         tmp = self.path.with_suffix(".tmp")
         try:
             tmp.write_text(json.dumps({"notes": self.notes}, indent=2), encoding="utf-8")
