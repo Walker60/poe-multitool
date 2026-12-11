@@ -64,6 +64,16 @@ A Windows companion app for Path of Exile with several tools behind one main win
   - **Per character:** each character has its own groups in the overlay. The character comes from the game log ("is now level" lines). If that hasn't caught up, use **☰ → Character** to pick one or enter a name.
 - **Settings → Update mod data:** downloads the current waystone, tablet and relic mod lists from poe2.re's data. A snapshot is bundled for offline use.
 
+### Notes
+- Press the hotkey (default **Ctrl+Alt+N**) to open a notes overlay over the game, ready to type into. Press **Esc** (or the hotkey again) to hide it and go back to the game. Drag the header to move it, the corner grip to resize it; 🔒 locks it.
+- Notes are saved as you type. **☰ menu:** switch between notes, add, rename or delete one, change the text size and opacity. The tool's page in the main window edits the same notes, and you can drag notes in its list to reorder them.
+- **Formatting:** bold, italic, underline and strike-through (Ctrl+B / I / U).
+- **Lists:**
+  - **•** makes a bulleted list, **1.** a numbered one (its arrow picks 1, a, A, i or I numbering). Typing `- ` or `1. ` at the start of a line does the same.
+  - **★** makes icon bullets; its arrow picks the icon: ★ ➤ ✔ ✘ ⚠ ◆ ♥ → ⚑, or a ☐ checkbox that ticks when you click it (typing `[] ` starts a checklist).
+  - **Enter** adds the next item, Enter on an empty item ends the list, **Tab** / **Shift+Tab** nest an item deeper or shallower, and Backspace at the start of an item removes its bullet.
+- Notes are stored in `notes.json` in the app data folder.
+
 The game must run in **Windowed** or **Windowed Fullscreen** mode, because overlays can't draw over exclusive fullscreen.
 
 The tools only read the log file and never read game memory. The only input sent to the game is the Ctrl+F / Ctrl+V of a saved-regex key, which happens once for each key press.
