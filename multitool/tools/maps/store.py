@@ -1,6 +1,6 @@
 """Saved map sessions, kept in map_sessions.json in the app data folder:
   {"sessions": [<session>, ...], "open": <session> | null}
-A session: {"id", "started", "ended", "outside_seconds",
+A session: {"id", "name" ("" = none), "started", "ended", "outside_seconds",
             "maps": [{"seed", "name", "code", "level", "seconds", "first_entered"}, ...]}
 Times are seconds since the epoch. "open" is the running session, saved as it goes so a crash
 loses little; one left over from an earlier run is closed when the file is loaded.
@@ -29,7 +29,8 @@ def _clean(s) -> dict | None:
                              "seconds": float(m.get("seconds") or 0),
                              "first_entered": float(m.get("first_entered") or 0)})
         ended = s.get("ended")
-        return {"id": s["id"], "started": started, "ended": float(ended) if ended is not None else None,
+        return {"id": s["id"], "name": str(s.get("name") or ""), "started": started,
+                "ended": float(ended) if ended is not None else None,
                 "updated": float(s.get("updated") or ended or started),
                 "outside_seconds": float(s.get("outside_seconds") or 0), "maps": maps}
     except (KeyError, TypeError, ValueError):
@@ -37,7 +38,7 @@ def _clean(s) -> dict | None:
 
 
 class MapSessionsStore(QObject):
-    changed = Signal()          # a session was added or deleted
+    changed = Signal()          # a session was added, renamed or deleted
 
     def __init__(self, path: Path | None = None):
         super().__init__()
@@ -87,6 +88,14 @@ class MapSessionsStore(QObject):
         self._open = None
         self._save()
         self.changed.emit()
+
+    def rename(self, session_id: str, name: str) -> None:
+        s = self.get(session_id)
+        name = name.strip()
+        if s is not None and s["name"] != name:
+            s["name"] = name
+            self._save()
+            self.changed.emit()
 
     def delete(self, session_id: str) -> None:
         s = self.get(session_id)

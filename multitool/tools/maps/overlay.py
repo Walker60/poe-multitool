@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QMenu, QToolButton, QVBoxLayout
 
-from multitool.ui.overlay import DragHeader, OverlayWindow, clear_menu
+from multitool.ui.overlay import DragHeader, OverlayWindow, ask_text, clear_menu
 
 from .tracker import fmt_duration
 
@@ -112,7 +112,11 @@ class MapTimerOverlay(OverlayWindow):
             if w.isVisibleTo(self) != on:
                 w.setVisible(on)
                 changed = True
-        self.title.setText("Map Timer · session" if tr.session is not None else "Map Timer")
+        if tr.session is None:
+            self.title.setText("Map Timer")
+        else:
+            self.title.setText(f"Map Timer · {tr.session['name'] or 'session'}")
+        self.title.setToolTip(self.title.text())
         if changed:
             self._fit()
 
@@ -139,11 +143,19 @@ class MapTimerOverlay(OverlayWindow):
             self.footer.hide()
             self._fit()
 
+    def _rename(self):
+        s = self.tool.tracker.session
+        if s is not None:
+            name, ok = ask_text(self, "Rename session", "Session name:", s["name"])
+            if ok:
+                self.tool.rename_current(name)
+
     def _build_menu(self):
         clear_menu(self.menu)
         if self.tool.tracker.session is None:
             self.menu.addAction("Start session", self.tool.start_session)
         else:
+            self.menu.addAction("Rename session…", self._rename)
             self.menu.addAction("End session", self.tool.end_session)
         self.menu.addSeparator()
         for key, label in (("show_map_timer", "Show map timer"), ("show_outside_timer", "Show outside-map timer")):

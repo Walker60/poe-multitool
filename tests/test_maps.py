@@ -134,3 +134,27 @@ def test_store_ignores_bad_file(tmp_path, qapp):
     assert MapSessionsStore(path).sessions() == []
     path.write_text(json.dumps({"sessions": [{"id": "x"}, 5, {"id": "y", "started": 1, "maps": [{}]}]}))
     assert [x["id"] for x in MapSessionsStore(path).sessions()] == ["y"]
+
+
+def test_session_names(tmp_path, qapp):
+    from multitool.tools.maps.store import MapSessionsStore
+    from multitool.tools.maps.tracker import session_label
+    path = tmp_path / "map_sessions.json"
+    s = MapSessionsStore(path)
+    t = MapTracker()
+    t.start_session(0)
+    assert t.snapshot(1)["name"] == ""
+    t.session["name"] = "Breach farm"                  # named while running
+    s.save_open(t.snapshot(5))
+    assert MapSessionsStore(path).sessions()[0]["name"] == "Breach farm"   # kept through a crash
+    t.start_session(10)                                # already running: no-op
+    rec = t.end_session(20)
+    assert rec["name"] == "Breach farm"
+    s2 = MapSessionsStore(tmp_path / "other.json")
+    s2.add(rec)
+    s2.rename(rec["id"], "  Juiced T15s ")
+    assert MapSessionsStore(tmp_path / "other.json").get(rec["id"])["name"] == "Juiced T15s"
+    assert session_label({"name": ""}, "10 Dec 14:05") == "10 Dec 14:05"
+    assert session_label({"name": "Juiced"}, "10 Dec 14:05") == "Juiced"
+    path.write_text(json.dumps({"sessions": [{"id": "old", "started": 1}]}))   # from before names
+    assert MapSessionsStore(path).get("old")["name"] == ""

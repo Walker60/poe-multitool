@@ -5,7 +5,8 @@ import time
 from datetime import datetime
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import (QAbstractItemView, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QListWidget,
+from PySide6.QtWidgets import (QAbstractItemView, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel,
+                               QListWidget,
                                QListWidgetItem, QMessageBox, QPushButton, QSplitter, QTableWidget,
                                QTableWidgetItem, QVBoxLayout, QWidget)
 
@@ -14,7 +15,7 @@ from multitool.tools.base import HotkeyAction, Tool
 
 from .overlay import MapTimerOverlay
 from .store import MapSessionsStore
-from .tracker import MapTracker, fmt_duration, session_stats
+from .tracker import MapTracker, fmt_duration, session_label, session_stats
 
 TICK_MS = 1000              # overlay / live stats refresh
 GAME_CHECK_MS = 5000        # how often to look for the game window (a closed game ends the session)
@@ -131,6 +132,14 @@ class MapTimerTool(Tool):
             self._select(record["id"])
             self._refresh()
 
+    def rename_current(self, name: str):
+        """Name the running session."""
+        if self.tracker.session is not None and self.tracker.session["name"] != name.strip():
+            self.tracker.session["name"] = name.strip()
+            self._save_open(time.time())
+            self._fill_sessions()
+            self._refresh()
+
     def toggle_session(self):
         if self.tracker.session is None:
             self.start_session()
@@ -172,15 +181,25 @@ class MapTimerTool(Tool):
         ll.setContentsMargins(0, 0, 0, 0)
         self.session_list = QListWidget()
         self.session_list.currentItemChanged.connect(lambda *_: self._show_session())
+        self.session_list.itemDoubleClicked.connect(lambda _: self._rename())
         ll.addWidget(self.session_list, 1)
-        self.delete_btn = QPushButton("Delete session")
+        row = QHBoxLayout()
+        self.rename_btn = QPushButton("Rename")
+        self.rename_btn.setToolTip("Name the selected session (or double-click it)")
+        self.rename_btn.clicked.connect(self._rename)
+        self.delete_btn = QPushButton("Delete")
         self.delete_btn.clicked.connect(self._delete)
-        ll.addWidget(self.delete_btn)
+        row.addWidget(self.rename_btn)
+        row.addWidget(self.delete_btn)
+        ll.addLayout(row)
         split.addWidget(left)
 
         right = QWidget()
         rl = QVBoxLayout(right)
         rl.setContentsMargins(0, 0, 0, 0)
+        self.session_title = QLabel()
+        self.session_title.setStyleSheet("font-size:15px; font-weight:600; color:#f2d27a;")
+        rl.addWidget(self.session_title)
         summary = QGridLayout()
         self.summary: dict[str, QLabel] = {}
         for i, (key, label) in enumerate((("map_count", "Maps run"), ("total_seconds", "Session time"),
@@ -232,7 +251,8 @@ class MapTimerTool(Tool):
         s = self.tracker.session
         self.session_btn.setText("End session" if s else "Start session")
         if s:
-            self.status.setText(f"Session running since {_when(s['started'])}, "
+            named = f"“{s['name']}” " if s["name"] else ""
+            self.status.setText(f"Session {named}running since {_when(s['started'])}, "
                                 f"{len(s['runs'])} map{'s' if len(s['runs']) != 1 else ''} so far.")
         else:
             self.status.setText("No session running.")
@@ -256,13 +276,15 @@ class MapTimerTool(Tool):
         self.session_list.blockSignals(True)
         self.session_list.clear()
         if self.tracker.session is not None:
-            item = QListWidgetItem("● Current session")
+            item = QListWidgetItem(f"● {self.tracker.session['name'] or 'Current session'}")
             item.setData(Qt.UserRole, CURRENT)
             self.session_list.addItem(item)
         for s in reversed(self.store.sessions()):
             st = session_stats(s)
             n = st["map_count"]
-            item = QListWidgetItem(f"{_when(s['started'])} · {n} map{'s' if n != 1 else ''} · "
+            when = _when(s["started"])
+            label = f"{s['name']} · {when}" if s.get("name") else when
+            item = QListWidgetItem(f"{label} · {n} map{'s' if n != 1 else ''} · "
                                    f"{fmt_duration(st['total_seconds'])}")
             item.setData(Qt.UserRole, s["id"])
             self.session_list.addItem(item)
@@ -279,13 +301,17 @@ class MapTimerTool(Tool):
         now = time.time()
         session = self.tracker.snapshot(now) if sid == CURRENT else (self.store.get(sid) if sid else None)
         self.delete_btn.setEnabled(sid not in (None, CURRENT))
+        self.rename_btn.setEnabled(session is not None)
         if session is None:
+            self.session_title.setText("")
             for v in self.summary.values():
                 v.setText("—")
             self.runs_table.setRowCount(0)
             self.names_table.setRowCount(0)
             return
         st = session_stats(session, now)
+        when = _when(session["started"])
+        self.session_title.setText(f"{session['name']}  ·  {when}" if session.get("name") else when)
         self.summary["map_count"].setText(str(st["map_count"]))
         for key in ("total_seconds", "avg_map_seconds", "map_seconds", "outside_seconds"):
             self.summary[key].setText(fmt_duration(st[key]))
@@ -305,9 +331,23 @@ class MapTimerTool(Tool):
                 item.setTextAlignment(Qt.AlignVCenter | (Qt.AlignLeft if c == left else Qt.AlignRight))
                 table.setItem(r, c, item)
 
+    def _rename(self):
+        sid = self._selected()
+        s = self.tracker.session if sid == CURRENT else (self.store.get(sid) if sid else None)
+        if s is None:
+            return
+        name, ok = QInputDialog.getText(self._page, "Rename session", "Session name:", text=s["name"])
+        if not ok:
+            return
+        if sid == CURRENT:
+            self.rename_current(name)
+        else:
+            self.store.rename(sid, name)
+
     def _delete(self):
         sid = self._selected()
         s = self.store.get(sid) if sid and sid != CURRENT else None
         if s and QMessageBox.question(self._page, "Delete session",
-                                      f"Delete the session of {_when(s['started'])}?") == QMessageBox.Yes:
+                                      f"Delete the session “{session_label(s, _when(s['started']))}”?"
+                                      ) == QMessageBox.Yes:
             self.store.delete(sid)

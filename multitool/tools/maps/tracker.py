@@ -89,7 +89,8 @@ class MapTracker:
         if self.session is not None:
             return
         self._close(now)
-        self.session = {"id": uuid.uuid4().hex[:12], "started": now, "outside_seconds": 0.0, "runs": []}
+        self.session = {"id": uuid.uuid4().hex[:12], "name": "", "started": now, "outside_seconds": 0.0,
+                        "runs": []}
         if self.in_map and self.current is not None:
             # the map you're in counts, with the time already spent in it, unless the last
             # session already has that time: then it counts from now on
@@ -127,7 +128,7 @@ class MapTracker:
             if run is self.current:
                 d["seconds"] = self.map_elapsed(now)
             maps.append(d)
-        return {"id": s["id"], "started": s["started"], "ended": ended, "updated": now,
+        return {"id": s["id"], "name": s["name"], "started": s["started"], "ended": ended, "updated": now,
                 "outside_seconds": self.outside_elapsed(now), "maps": maps}
 
 
@@ -149,6 +150,11 @@ def session_stats(session: dict, now: float | None = None) -> dict:
         "runs": maps,
         "by_name": by_name,
     }
+
+
+def session_label(session: dict, when: str) -> str:
+    """A session's name, or `when` (its start time, formatted) if it has none."""
+    return (session.get("name") or "").strip() or when
 
 
 def fmt_duration(seconds: float) -> str:
