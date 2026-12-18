@@ -6,8 +6,8 @@ gets a price tag beside it, over the game.
   * Ritual rewards (uniques and omens) are recognised by their picture. A picture seen for the
     first time is hovered and copied once (Ctrl+Alt+C), then remembered.
 Rune Remnant rewards are priced on poe.ninja only. In Ritual windows omens and other exchange items
-are priced on poe.ninja; uniques are identified by name and, if the setting says so, priced on the
-trade site.
+are priced on poe.ninja; uniques are identified by name and, if the setting says so, priced on
+poe.ninja too.
 """
 from __future__ import annotations
 
@@ -49,10 +49,10 @@ TITLES = {RITUAL: "Ritual", REMNANT: "Rune Remnant"}
 # What happens to uniques in Ritual windows (setting "rewards.uniques").
 IDENTIFY, PRICE, IGNORE = "identify", "price", "off"
 UNIQUE_MODES = [(IDENTIFY, "Identify only (name, no price check)"),
-                (PRICE, "Identify and price on the trade site"),
+                (PRICE, "Identify and price on poe.ninja"),
                 (IGNORE, "Ignore (omens and other stackables only)")]
 DEFAULT_UNIQUES = IGNORE      # uniques are skipped unless the setting says otherwise
-NOT_PRICED = ("Uniques are identified but not price checked. To price them on the trade site, set "
+NOT_PRICED = ("Uniques are identified but not price checked. To price them on poe.ninja, set "
               "\"Uniques in Ritual windows\" in the Reward Prices settings.")
 NOT_FOUND = ("No Ritual (Favours) or Rune Remnant (Runeshape Combinations) window found. "
              "Open one and try again.")
@@ -81,7 +81,7 @@ class RewardsTool(Tool):
     name = "Reward Prices"
     description = ("Open a Ritual window or a Rune Remnant reward window and press the hotkey: every "
                    "reward gets its price beside it. Rune Remnant rewards and omens come from poe.ninja; uniques "
-                   "are named, and priced on the trade site if you switch that on in the settings.")
+                   "are named, and priced on poe.ninja if you switch that on in the settings.")
 
     def __init__(self, ctx):
         super().__init__(ctx)
@@ -374,6 +374,9 @@ class RewardsTool(Tool):
             if r.kind == "exchange":
                 p = pricing.ninja_price(self.ninja, self.rates, league, r.name, "", stale)
                 return p or pricing.trade_price(self.rates, league, r.name, unique=False, cancelled=stale)
+            if r.kind == "unique":                 # Ritual uniques: poe.ninja only
+                p = pricing.ninja_unique_price(self.ninja, league, r.name, r.base, stale)
+                return p or pricing.Price(None, "ninja", "not on poe.ninja")
             return pricing.trade_price(self.rates, league, r.name, r.base, cancelled=stale)
 
         self._run(work, lambda p, e: self.signals.priced.emit(gen, i, p, e))
@@ -446,7 +449,7 @@ class RewardsTool(Tool):
         league = self.league()
         if r.extra.get("unidentified"):
             return (f"The game copied this unique unidentified, so only its base type ({r.name}) "
-                    f"is known, and the trade site has no unique by that name to price.")
+                    f"is known, and poe.ninja has no unique by that name to price.")
         note = p.note or "no price"
         if note == "no listings":
             return f"Nobody is selling {what} on {where} in {league} right now."
