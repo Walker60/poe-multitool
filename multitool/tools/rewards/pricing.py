@@ -1,6 +1,6 @@
-"""Prices for reward items: poe.ninja for exchange items (omens, currency, runes…), the trade site
-for Ritual uniques, Rune Remnant skill gems ("Skill Level 20: …") and anything else poe.ninja doesn't
-list (other Rune Remnant rewards are poe.ninja only). Blocking; run on a worker thread.
+"""Prices for reward items: poe.ninja for exchange items (omens, currency, runes…) and Ritual uniques,
+the trade site for Rune Remnant skill gems ("Skill Level 20: …") and Ritual exchange items poe.ninja
+doesn't list (other Rune Remnant rewards are poe.ninja only). Blocking; run on a worker thread.
 
 Every price is converted to Exalted Orbs so a window's rewards can be compared and summed; the
 label shows Divine Orbs once a value is worth at least one.
@@ -173,6 +173,15 @@ def ninja_price(ninja: Ninja, rates: Rates, league: str, name: str, class_hint: 
         ex = quote.values[unit] * per if per else None
     from multitool.tools.economy.ninja import page_url
     return Price(ex, "ninja", url=page_url(league, quote.slug))
+
+
+def ninja_unique_price(ninja: Ninja, league: str, name: str, base: str = "",
+                       cancelled=None) -> Price | None:
+    """A unique's poe.ninja price (None when poe.ninja doesn't list it)."""
+    q = ninja.unique(league, name, base, cancelled)
+    if q is None:
+        return None
+    return Price(q.exalted, "ninja", "" if q.exalted is not None else "no price", q.url)
 
 
 def _unit_id(unit_name: str) -> str:

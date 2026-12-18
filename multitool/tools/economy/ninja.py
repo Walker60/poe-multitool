@@ -1,4 +1,5 @@
-"""Currency-exchange prices from poe.ninja's public economy API (https://poe.ninja/docs/api).
+"""Prices from poe.ninja's public economy API (https://poe.ninja/docs/api): currency-exchange items,
+and uniques (from the stash item overview).
 
 Blocking; run on a worker thread. Each category is cached for CACHE_SECONDS because poe.ninja only
 refreshes PoE2 data about hourly and asks clients to cache.
@@ -34,6 +35,19 @@ CATEGORIES = [
     ("Breach", "Catalysts", "catalysts"), ("Verisium", "Verisium", "verisium"),
 ]
 
+# Uniques, from the stash item overview: (API type, display name, URL slug)
+UNIQUE_CATEGORIES = [
+    ("UniqueWeapons", "Unique Weapons", "unique-weapons"),
+    ("UniqueArmours", "Unique Armours", "unique-armours"),
+    ("UniqueAccessories", "Unique Accessories", "unique-accessories"),
+    ("UniqueJewels", "Unique Jewels", "unique-jewels"),
+    ("UniqueFlasks", "Unique Flasks", "unique-flasks"),
+    ("UniqueCharms", "Unique Charms", "unique-charms"),
+    ("UniqueSanctumRelics", "Unique Relics", "unique-relics"),
+    ("UniqueTablets", "Unique Tablets", "unique-tablets"),
+]
+EXCHANGE, ITEMS = "exchange/current/overview", "stash/current/item/overview"
+
 
 @dataclass
 class Quote:
@@ -50,6 +64,24 @@ class Quote:
     pair_rate: float              # how many of this item equal one of the pair
     change: float                 # % change over the sparkline window
     history: list[float] = field(default_factory=list)   # cumulative % change per sample
+
+
+@dataclass
+class UniqueQuote:
+    name: str
+    base: str
+    exalted: float | None         # value of one in Exalted Orbs (None = no rate to convert with)
+    listings: int
+    url: str
+
+
+def _exalted(core: dict, value: float) -> float | None:
+    """A value in the overview's primary currency, in Exalted Orbs."""
+    primary = core.get("primary", "")
+    if primary == "exalted":
+        return value
+    rate = (core.get("rates") or {}).get("exalted")
+    return value * float(rate) if rate else None
 
 
 def league_slug(league: str) -> str:
@@ -109,14 +141,15 @@ class Ninja:
         # (league, api type) -> (fetched at, data); data None = the category doesn't exist there
         self._cache: dict[tuple[str, str], tuple[float, dict | None]] = {}
 
-    def category(self, league: str, api_type: str, cancelled: Callable[[], bool] | None = None) -> dict | None:
+    def category(self, league: str, api_type: str, cancelled: Callable[[], bool] | None = None,
+                 endpoint: str = EXCHANGE) -> dict | None:
         key = (league, api_type)
         hit = self._cache.get(key)
         if hit and time.time() - hit[0] < CACHE_SECONDS:
             return hit[1]
         q = urllib.parse.urlencode({"league": league, "type": api_type})
         try:
-            data = net.request(f"{BASE}/exchange/current/overview?{q}", site=SITE, bucket=BUCKET,
+            data = net.request(f"{BASE}/{endpoint}?{q}", site=SITE, bucket=BUCKET,
                                cancelled=cancelled)
         except TradeError as e:
             if e.status not in MISSING_STATUSES:
@@ -141,6 +174,27 @@ class Ninja:
             line = next((ln for ln in data.get("lines", []) if ln["id"] == meta["id"]), None)
             if line:
                 return build_quote(data, line, meta, cat)
+        return None
+
+    def unique(self, league: str, name: str, base: str = "",
+               cancelled: Callable[[], bool] | None = None) -> UniqueQuote | None:
+        """A unique's price by name. Several bases can share a name: `base` picks one, and
+        otherwise (or when it isn't listed) the most listed one is used; uncorrupted first."""
+        want, want_base = name.strip().casefold(), base.strip().casefold()
+        for cat in UNIQUE_CATEGORIES:
+            data = self.category(league, cat[0], cancelled, endpoint=ITEMS)
+            if not data:
+                continue
+            lines = [ln for ln in data.get("lines", []) if isinstance(ln, dict)
+                     and str(ln.get("name", "")).casefold() == want and ln.get("primaryValue") is not None]
+            if not lines:
+                continue
+            same = [ln for ln in lines if str(ln.get("baseType", "")).casefold() == want_base]
+            lines = same or lines
+            line = max(lines, key=lambda ln: (not ln.get("corrupted"), int(ln.get("listingCount") or 0)))
+            return UniqueQuote(line["name"], str(line.get("baseType", "")),
+                               _exalted(data.get("core") or {}, float(line["primaryValue"])),
+                               int(line.get("listingCount") or 0), page_url(league, cat[2]))
         return None
 
 

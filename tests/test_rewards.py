@@ -461,6 +461,43 @@ def test_ninja_and_trade_prices_in_exalted(monkeypatch):
     assert p.source == "trade" and p.exalted == 300 and p.url.endswith("/abc")
 
 
+
+def test_uniques_are_priced_from_poe_ninja_item_overview(monkeypatch):
+    from multitool.tools.economy import ninja as ninja_mod
+    core = {"primary": "divine", "rates": {"exalted": 250.0, "chaos": 20.0}}
+    overviews = {
+        "UniqueArmours": {"core": core, "lines": [
+            {"name": "Pragmatism", "baseType": "Maji Platemail", "primaryValue": 40, "listingCount": 275},
+            {"name": "Pragmatism", "baseType": "Runemastered Explorer Armour", "primaryValue": 80,
+             "listingCount": 2},
+            {"name": "Temporalis", "baseType": "Silk Robe", "primaryValue": 0.5, "listingCount": 9,
+             "corrupted": True},
+            {"name": "Temporalis", "baseType": "Silk Robe", "primaryValue": 2, "listingCount": 3}]},
+        "UniqueAccessories": {"core": {"primary": "exalted", "rates": {}}, "lines": [
+            {"name": "Astramentis", "baseType": "Stellar Amulet", "primaryValue": 35, "listingCount": 50}]},
+    }
+    asked = []
+
+    def request(url, **k):
+        asked.append(url)
+        assert "/stash/current/item/overview?" in url
+        kind = url.split("type=")[1]
+        if kind not in overviews:
+            raise ninja_mod.TradeError("missing", status=404)
+        return overviews[kind]
+    monkeypatch.setattr(ninja_mod.net, "request", request)
+    n = ninja_mod.Ninja()
+    p = pricing.ninja_unique_price(n, "Standard", "Pragmatism", "Runemastered Explorer Armour")
+    assert (p.exalted, p.source) == (80 * 250, "ninja") and p.url.endswith("/standard/unique-armours")
+    assert pricing.ninja_unique_price(n, "Standard", "Pragmatism").exalted == 40 * 250    # most listed
+    assert pricing.ninja_unique_price(n, "Standard", "Pragmatism", "Other Base").exalted == 40 * 250
+    assert pricing.ninja_unique_price(n, "Standard", "Temporalis", "Silk Robe").exalted == 2 * 250
+    assert pricing.ninja_unique_price(n, "Standard", "astramentis").exalted == 35   # already in exalted
+    assert pricing.ninja_unique_price(n, "Standard", "Not A Unique") is None
+    before = len(asked)
+    pricing.ninja_unique_price(n, "Standard", "Pragmatism")
+    assert len(asked) == before                                       # overviews are cached
+
 def test_trade_price_without_listings(monkeypatch):
     monkeypatch.setattr(pricing.tradeapi, "search", lambda *a, **k: {"id": "x", "result": []})
     p = pricing.trade_price(pricing.Rates(_FakeNinja({})), "L", "Nothing")
@@ -657,6 +694,28 @@ def test_identify_only_uniques_are_not_priced(tmp_path, monkeypatch, qapp):
     assert tag.text == "Headhunter" and "not priced" in tag.sub and "not price checked" in tag.reason
     tool.shutdown()
 
+
+
+@pytest.mark.parametrize("listed", [True, False])
+def test_ritual_uniques_are_priced_on_poe_ninja_only(tmp_path, monkeypatch, qapp, listed):
+    from multitool.tools.rewards.tool import Analysis
+    tool = _tool(tmp_path, monkeypatch)
+    tool.settings.set("rewards.uniques", "price")
+    monkeypatch.setattr(tool, "league", lambda: "Standard")
+    monkeypatch.setattr(pricing, "trade_price", lambda *a, **k: pytest.fail("searched the trade site"))
+    asked = {}
+    monkeypatch.setattr(pricing, "ninja_unique_price", lambda ninja, league, name, base, c=None:
+                        asked.update(name=name, base=base) or (pricing.Price(500.0, "ninja") if listed else None))
+    got = {}
+    monkeypatch.setattr(tool, "_run", lambda fn, done: done(fn(), ""))
+    tool.signals.priced.connect(lambda gen, i, p, e: got.update({i: p}))
+    r = detect.Reward("", 1, Rect(0, 0, 9, 9), "Headhunter", "unique", "Leather Belt")
+    tool._analysis = Analysis(detect.RITUAL, detect.Anchor(detect.RITUAL, line("x", 0, 0, 9, 9), 1.0), [r])
+    tool._price(tool._gen, 0, r)
+    assert asked == {"name": "Headhunter", "base": "Leather Belt"}
+    assert got[0].exalted == (500.0 if listed else None)
+    assert got[0].source == "ninja" and (listed or got[0].note == "not on poe.ninja")
+    tool.shutdown()
 
 def test_old_cached_price_is_flagged(tmp_path, monkeypatch, qapp):
     import time
