@@ -8,7 +8,12 @@ Every picture is reduced to a small normalised signature (SIZE×SIZE, grey + edg
     match an ornamented item of the same size in cells, and need a clearer win (NINJA_UNIQUE_*),
     Pictures from poe.ninja are drawn on the slot colour the item has (navy, or red for an item the
     character can't use) and compared both as they are and greyed out, as the window shows items
-    you can't afford.
+    you can't afford. Pictures taken in game (learned or shipped) show the item in one state only,
+    so when they don't match as they are they are compared colour-blind (grey_signature): the
+    slot background blanked and colour dropped, so a picture learned in colour on navy still
+    knows the item greyed out on red. That is less telling, so it needs a clearer win (GREY_*) and
+    a picture of the same shape, and is only for uniques: several omens share a picture and
+    differ only in the colour of their glow, so a greyed-out omen can't be told from its picture.
   * pictures learned in game: an unknown slot is hovered and copied once (see tool.py), and its
     picture is stored under the copied name in %APPDATA%\\MultiTool\\rewards_icons\\, and
   * pictures shipped with the app in multitool/data/rewards/icons/ (same layout: index.json plus
@@ -43,6 +48,14 @@ PX_PER_CELL = 47        # poe.ninja / web.poecdn.com pictures: pixels per invent
 # A Ritual item's slot background, measured: navy, or red when the character can't use the item.
 SLOTS = {"navy": np.array([8, 9, 53], np.float32), "red": np.array([74, 10, 9], np.float32)}
 SLOT_NEAR = 20          # a pixel this close (per channel) to a slot colour shows the background
+# Colour-blind matching of pictures taken in game, measured on the reference screenshots with each
+# picture in the other state: right answers 0.77-0.98, the best wrong one 0.56 at most.
+GREY_MATCH = 0.75
+GREY_MARGIN = 0.15
+GREY_ASPECT = 0.15      # the picture's width/height within this share of the item's
+# An omen's art in colour averages 32+ (max - min channel) on the reference screenshots, greyed
+# out about 11. (Uniques can't be told this way: some are grey in colour too.)
+GREYED_SAT = 20
 BUNDLED = Path(__file__).resolve().parents[2] / "data" / "rewards" / "icons"
 
 
@@ -57,6 +70,9 @@ class Known:
     # poe.ninja pictures: draws the slot for (slot colour name, greyed out); sig is ("navy", False)
     draw: Callable[[str, bool], np.ndarray] | None = None
     variants: dict = field(default_factory=dict)
+    # pictures taken in game: the colour-blind signature (grey_signature), and width / height
+    grey_sig: np.ndarray | None = None
+    aspect: float = 0.0
 
     def variant(self, slot: str, greyed: bool) -> np.ndarray:
         if self.draw is None:
@@ -91,6 +107,38 @@ def signature(img: np.ndarray, background: np.ndarray | None = None) -> np.ndarr
     out -= out.mean(axis=(0, 1))
     out /= out.std(axis=(0, 1)) + 1e-6
     return out
+
+
+def blank_slot(img: np.ndarray) -> np.ndarray:
+    """An item picture in grey with its slot background (navy or red, with its faint pattern)
+    blacked out, so the picture looks the same greyed out or not, on either slot colour."""
+    a = img.astype(np.float32)[:, :, :3]
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    navy = (b - np.maximum(r, g)) > 20
+    red = (r - np.maximum(g, b)) > 20
+    background = (a.max(axis=2) < 110) & (navy | red) & (a.min(axis=2) < 35)
+    lum = a.mean(axis=2)
+    lum[background] = 0
+    return np.repeat(lum[..., None], 3, axis=2).astype(np.uint8)
+
+
+def grey_signature(img: np.ndarray) -> np.ndarray:
+    """A signature that ignores colour: brightness and edges of blank_slot(img)."""
+    return signature(blank_slot(img))[:, :, :2].copy()
+
+
+def looks_greyed(img: np.ndarray) -> bool:
+    """Whether an item's art is drawn without colour (greyed out). Meant for omens."""
+    px = img.reshape(-1, img.shape[2])[:, :3].astype(np.float32)
+    slot = np.zeros(len(px), bool)
+    for c in SLOTS.values():
+        slot |= np.abs(px - c).max(axis=1) < SLOT_NEAR
+    art = px[~slot & (px.mean(axis=1) > 40)]
+    return len(art) > 0 and float((art.max(axis=1) - art.min(axis=1)).mean()) < GREYED_SAT
+
+
+def _aspect(img: np.ndarray) -> float:
+    return img.shape[1] / max(1, img.shape[0])
 
 
 def decode_png(png: bytes) -> np.ndarray | None:
@@ -251,7 +299,8 @@ class IconLibrary:
             try:
                 img = capture.load(Path(folder) / e["file"])
                 self._known.append(Known(e["name"], e.get("kind", "unique"), e.get("base", ""),
-                                         signature(img), source))
+                                         signature(img), source, grey_sig=grey_signature(img),
+                                         aspect=_aspect(img)))
             except Exception:
                 continue
 
@@ -287,7 +336,8 @@ class IconLibrary:
                 self._save_index(entries)
             except OSError:
                 return
-            self._known.append(Known(name, kind, base, signature(img), "learned"))
+            self._known.append(Known(name, kind, base, signature(img), "learned",
+                                     grey_sig=grey_signature(img), aspect=_aspect(img)))
 
     def clear_learned(self) -> None:
         with self._lock:
@@ -359,6 +409,7 @@ class IconLibrary:
         pictures are only tried for an ornamented item (a unique) of the same size in `cells`."""
         sig = signature(img)
         slot = slot_colour(img)
+        omen_states = (looks_greyed(img),)          # an omen in colour isn't matched to a grey one
         with self._lock:
             known = [k for k in self._known if k.source != "ninja-unique"
                      or (ornamented and cells is not None and k.cells == tuple(cells))]
@@ -366,7 +417,8 @@ class IconLibrary:
         def score(k: Known) -> float:
             if k.draw is None:
                 return similarity(sig, k.sig)
-            return max(similarity(sig, k.variant(slot, greyed)) for greyed in (False, True))
+            states = (False, True) if k.source == "ninja-unique" else omen_states
+            return max(similarity(sig, k.variant(slot, greyed)) for greyed in states)
 
         scored = sorted(((score(k), k) for k in known), key=lambda x: x[0], reverse=True)
         if not scored:
@@ -374,8 +426,27 @@ class IconLibrary:
         best_score, best = scored[0]
         drawn = best.source == "ninja-unique"
         if best_score < (NINJA_UNIQUE_MATCH if drawn else MATCH):
-            return None, best_score
+            if not ornamented:
+                return None, best_score
+            return self._match_grey(img, [k for k in known if k.kind == "unique"], best_score)
         rival = next((s for s, k in scored[1:] if k.name != best.name), -1.0)
         if best_score - rival < (NINJA_UNIQUE_MARGIN if drawn else MARGIN):
             return None, best_score               # two different items look alike: ask the game
+        return best, best_score
+
+    @staticmethod
+    def _match_grey(img: np.ndarray, known: list[Known], fallback: float) -> tuple[Known | None, float]:
+        """No clear match as it looks: try the pictures taken in game colour-blind, in case the
+        item was learned in colour and is greyed out now, or on the other slot colour."""
+        aspect = _aspect(img)
+        taken = [k for k in known if k.grey_sig is not None
+                 and abs(k.aspect - aspect) <= GREY_ASPECT * aspect]
+        if not taken:
+            return None, fallback
+        sig = grey_signature(img)
+        scored = sorted(((similarity(sig, k.grey_sig), k) for k in taken), key=lambda x: x[0], reverse=True)
+        best_score, best = scored[0]
+        rival = next((s for s, k in scored[1:] if k.name != best.name), -1.0)
+        if best_score < GREY_MATCH or best_score - rival < GREY_MARGIN:
+            return None, max(fallback, best_score)
         return best, best_score

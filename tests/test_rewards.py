@@ -296,8 +296,18 @@ def _ninja_library(tmp_path, names=None):
     return lib
 
 
+_items: dict = {}
+
+
 def _fixture_items(name):
-    """(cells (col, row, w, h), ornamented, picture) for every item in a Ritual reference screenshot."""
+    """(cells (col, row, w, h), ornamented, picture) for every item in a Ritual reference screenshot
+    (read once: Windows OCR on a 4K picture is slow)."""
+    if name not in _items:
+        _items[name] = _read_fixture_items(name)
+    return [(c, orn, img.copy()) for c, orn, img in _items[name]]
+
+
+def _read_fixture_items(name):
     from multitool.core import capture, ocr
     layout = detect.load_layout()
     spec = layout.windows[detect.RITUAL]
@@ -362,6 +372,53 @@ def test_greyed_out_and_red_slot_uniques_are_recognised(qapp, tmp_path):
                      (0, 3): None,              # not one of the pictures here
                      (2, 3): "Tyranny's Grip", (3, 3): "Dionadair", (0, 7): "Mask of the Sanguimancer",
                      (2, 7): "Edyrn's Tusks", (0, 9): None}
+
+
+def _ninja_drawn(name, slot, greyed):
+    """poe.ninja's picture of a unique drawn as the Ritual window would show it, at 4K size."""
+    import json
+    from multitool.core import capture
+    from multitool.tools.economy.ninja import icon_cells
+    from multitool.tools.rewards.icons import SLOTS, decode_png, draw_slot
+    layout = detect.load_layout()
+    spec = layout.windows[detect.RITUAL]
+    e = next(e for e in json.loads((NINJA_ART / "index.json").read_text(encoding="utf-8")) if e["name"] == name)
+    cells = icon_cells(e["icon"])
+    img = draw_slot(decode_png((NINJA_ART / e["file"]).read_bytes()), SLOTS[slot], greyed,
+                    detect.load_corners(layout), cells, spec["corner"] / spec["cell"])
+    return capture.resize(img, cells[0] * 105, cells[1] * 105), cells
+
+
+def test_learned_uniques_are_recognised_greyed_out_or_on_the_other_slot_colour(qapp, tmp_path):
+    _need_ocr()
+    from multitool.tools.rewards.icons import IconLibrary
+    lib = IconLibrary(tmp_path, bundled=None)
+    greyed = {c[:2]: img for c, _, img in _fixture_items("ritual_9.png")}
+    colour = {c[:2]: img for c, _, img in _fixture_items("ritual_2.png")}
+    lib.learn(greyed[(2, 0)], "Rearguard", "unique", "Fur Quiver")      # greyed out, on red
+    lib.learn(greyed[(2, 7)], "Edyrn's Tusks", "unique")                 # greyed out, on navy
+    lib.learn(colour[(0, 0)], "Gloamgown", "unique", "Elementalist Robe")  # in colour, on navy
+    for name, slot, grey in [("Rearguard", "navy", False), ("Edyrn's Tusks", "red", False),
+                             ("Gloamgown", "red", True), ("Gloamgown", "navy", True)]:
+        seen, cells = _ninja_drawn(name, slot, grey)
+        known, _ = lib.match(seen, cells, True)
+        assert known is not None and known.name == name, (name, slot, grey)
+
+
+def test_colour_blind_matching_never_names_another_item(qapp, tmp_path):
+    _need_ocr()
+    from multitool.tools.rewards.icons import IconLibrary
+    lib = IconLibrary(tmp_path, bundled=None)
+    for n in ("ritual_2.png", "ritual_5.png", "ritual_7.png"):          # none of ritual_9's uniques
+        for c, orn, img in _fixture_items(n):
+            lib.learn(img, f"{n} {c}", "unique" if orn else "exchange")
+    for c, orn, img in _fixture_items("ritual_9.png"):
+        assert lib.match(img, c[2:], orn)[0] is None, c
+    # the greyed omen has the shape of two omens that differ only in their glow's colour
+    omens = IconLibrary(tmp_path / "omens", bundled=None)
+    omens.learn(dict((c[:2], img) for c, _, img in _fixture_items("ritual_9.png"))[(0, 9)], "grey", "exchange")
+    assert omens.match(dict((c[:2], img) for c, _, img in _fixture_items("ritual_5.png"))[(5, 2)])[0] is None
+    assert omens.match(dict((c[:2], img) for c, _, img in _fixture_items("ritual_7.png"))[(2, 7)])[0] is None
 
 
 def test_poe_ninja_pictures_need_the_same_size_and_a_clear_win(qapp, tmp_path):
