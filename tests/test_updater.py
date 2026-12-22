@@ -239,11 +239,19 @@ def test_release_check_treats_missing_zeros_as_equal(monkeypatch):
     assert updater.check_release().behind == 1
 
 
-def test_check_while_busy_says_so():
+def test_check_while_busy_says_so(monkeypatch):
     import threading
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QApplication
     QApplication.instance() or QApplication([])
+    started = []
+
+    class Recorded(threading.Thread):
+        def start(self):
+            started.append(self)
+            super().start()
+
+    monkeypatch.setattr(updater.threading, "Thread", Recorded)
     u = updater.Updater()
     u.enabled = True
     told = threading.Event()
@@ -254,3 +262,7 @@ def test_check_while_busy_says_so():
         assert told.wait(5)
     finally:
         u._lock.release()
+        # The check's thread is still returning from the emit when told is set: let it finish
+        # before u is freed (freeing it under the emit crashed the test run now and then).
+        for t in started:
+            t.join(5)
