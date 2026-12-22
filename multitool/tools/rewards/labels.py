@@ -16,6 +16,8 @@ TEXT, DIM, BEST = QColor(235, 238, 242), QColor(160, 165, 175), QColor(120, 230,
 WANTED = QColor(255, 80, 220)
 REASON_BG, REASON_BORDER = QColor(14, 16, 20, 245), QColor(220, 120, 110)
 REASON_WIDTH = 230          # most u a reason box is wide before it wraps
+MIN_NAME_PX = 8             # names shrink to fit a small item, but no smaller than this
+WRAP = int(Qt.TextWordWrap | Qt.AlignHCenter | Qt.AlignVCenter)
 
 
 @dataclass
@@ -26,6 +28,7 @@ class Tag:
     sub: str = ""           # small second line: the item name, or why there's no price
     best: bool = False      # the most valuable reward
     wanted: bool = False    # on the user's wanted list: highlighted
+    wrap: bool = False      # a name: smaller text, wrapped to fit the item's width
     reason: str = ""        # shown while the cursor is over the tag: why it is "?"
 
 
@@ -94,6 +97,16 @@ class LabelOverlay(QWidget):
         small.setPixelSize(round(size * 0.75))
         return size, font, small
 
+    @staticmethod
+    def _name_font(small: QFont, text: str, width: float) -> QFont:
+        """Bold small text, made smaller (down to MIN_NAME_PX) until the longest word fits `width`."""
+        f = QFont(small)
+        f.setBold(True)
+        longest = max(text.split(), key=len, default="")
+        while f.pixelSize() > MIN_NAME_PX and QFontMetricsF(f).horizontalAdvance(longest) > width:
+            f.setPixelSize(f.pixelSize() - 1)
+        return f
+
     def _boxes(self) -> list[tuple[QRectF, str]]:
         """Each tag's box in widget pixels, and the second line it has room for."""
         k = 1 / self._dpr                       # frame pixels -> widget pixels
@@ -103,6 +116,17 @@ class LabelOverlay(QWidget):
         out = []
         for t in self.tags:
             item = Rect(round(t.rect.x * k), round(t.rect.y * k), round(t.rect.w * k), round(t.rect.h * k))
+            if t.wrap:                      # wrapped to the item's width, however many lines that takes
+                most = max(1.0, item.w - 2 * pad)
+                nfm = QFontMetricsF(self._name_font(small, t.text, most))
+                most = max(most, *(nfm.horizontalAdvance(word) for word in t.text.split() or [""]))
+                text = nfm.boundingRect(QRectF(0, 0, most, 10_000), WRAP, t.text)
+                w, h = max(text.width(), most) + 2 * pad, text.height() + pad
+                x, y = tag_box(item, w, h, self.side, 2 * pad if self.side == "right" else pad)
+                x = min(max(0.0, x), self.width() - w)
+                y = min(max(0.0, y), self.height() - h)
+                out.append((QRectF(x, y, w, h), ""))
+                continue
             sub = t.sub
             if self.side == "inside" and sfm.horizontalAdvance(sub) + 2 * pad > item.w:
                 sub = ""                    # keep a small item's tag inside it: just the price
@@ -133,8 +157,12 @@ class LabelOverlay(QWidget):
                           max(1.0, size / 9) * (2 if t.wanted else 1)))
             p.setBrush(BG)
             p.drawRoundedRect(box, pad, pad)
-            p.setFont(font)
             p.setPen(WANTED if t.wanted else BEST if t.best else TEXT)
+            if t.wrap:
+                p.setFont(self._name_font(small, t.text, max(1.0, box.width() - 2 * pad)))
+                p.drawText(box.adjusted(pad, pad / 2, -pad, -pad / 2), WRAP, t.text)
+                continue
+            p.setFont(font)
             p.drawText(QRectF(x, y + pad / 2, w, fm.height()), Qt.AlignHCenter | Qt.AlignVCenter, t.text)
             if sub:
                 p.setFont(small)

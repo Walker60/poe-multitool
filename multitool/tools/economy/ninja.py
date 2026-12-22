@@ -6,6 +6,8 @@ refreshes PoE2 data about hourly and asks clients to cache.
 """
 from __future__ import annotations
 
+import base64
+import json
 import re
 import time
 import urllib.parse
@@ -102,6 +104,30 @@ def fetch_icon(image: str) -> bytes | None:
         return None
 
 
+def icon_cells(url: str) -> tuple[int, int] | None:
+    """An item picture's size in inventory cells, read from its web.poecdn.com URL, whose path
+    carries base64 JSON like [25, 14, {"f": "2DItems/...", "w": 2, "h": 1, ...}]."""
+    for part in urllib.parse.urlparse(url).path.split("/"):
+        if not part.startswith("Wz"):          # base64 of '[' followed by a digit
+            continue
+        try:
+            data = json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
+            meta = next(m for m in data if isinstance(m, dict))
+            w, h = int(meta["w"]), int(meta["h"])
+        except (ValueError, TypeError, KeyError, StopIteration):
+            return None
+        return (w, h) if w > 0 and h > 0 else None
+    return None
+
+
+@dataclass
+class UniqueArt:
+    name: str
+    base: str
+    icon: str                       # picture URL
+    cells: tuple[int, int] | None   # size in inventory cells
+
+
 def build_quote(data: dict, line: dict, meta: dict, category: tuple[str, str, str]) -> Quote:
     core = data["core"]
     names = {i["id"]: i["name"] for i in core.get("items", [])}
@@ -196,6 +222,25 @@ class Ninja:
                                _exalted(data.get("core") or {}, float(line["primaryValue"])),
                                int(line.get("listingCount") or 0), page_url(league, cat[2]))
         return None
+
+
+def unique_art(ninja: "Ninja", league: str,
+               cancelled: Callable[[], bool] | None = None) -> list[UniqueArt]:
+    """Every unique poe.ninja lists in the league, with its picture: one per name and base type.
+    Categories that fail to load are skipped."""
+    out: dict[tuple[str, str], UniqueArt] = {}
+    for cat in UNIQUE_CATEGORIES:
+        try:
+            data = ninja.category(league, cat[0], cancelled, endpoint=ITEMS)
+        except TradeError:
+            continue
+        for ln in (data or {}).get("lines", []):
+            if not isinstance(ln, dict):
+                continue
+            name, base, icon = str(ln.get("name") or ""), str(ln.get("baseType") or ""), ln.get("icon")
+            if name and isinstance(icon, str) and icon and (name, base) not in out:
+                out[(name, base)] = UniqueArt(name, base, icon, icon_cells(icon))
+    return list(out.values())
 
 
 def history_prices(q: Quote, unit: str) -> list[float]:
