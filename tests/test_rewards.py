@@ -678,6 +678,35 @@ def test_priced_tag_has_no_reason(tmp_path, monkeypatch, qapp):
     tool.shutdown()
 
 
+def test_wanted_rewards_are_highlighted(tmp_path, monkeypatch, qapp):
+    rewards = [detect.Reward("", 1, Rect(100, 200, 105, 105), "Omen of Light", "exchange"),
+               detect.Reward("", 1, Rect(205, 200, 105, 105), "Headhunter", "unique", "Leather Belt")]
+    tool = _ritual_tags(tmp_path, monkeypatch, rewards)
+    tool.settings.set("rewards.wanted", ["  omen of light ", "Mageblood"])
+    tool._on_priced(tool._gen, 0, pricing.Price(3.0, "ninja"), "")
+    light, hh = tool.overlay.tags
+    assert light.wanted and light.text.startswith("★") and not hh.wanted
+    ov = tool.overlay
+    ov._game, ov._dpr = tool._game, 1.0
+    ov.resize(1920, 1080)
+    assert not ov.grab().isNull()                  # paints the highlight without trouble
+    tool.shutdown()
+
+
+def test_wanted_unique_is_kept_when_uniques_are_ignored(tmp_path, monkeypatch, qapp):
+    tool = _ritual_tags(tmp_path, monkeypatch, [_picture(100, 200)])
+    tool.settings.set("rewards.uniques", "off")
+    tool.settings.set("rewards.wanted", ["Headhunter"])
+    monkeypatch.setattr(tool.data, "find_base", lambda name: name)
+    monkeypatch.setattr(tool.icons, "learn", lambda *a: None)
+    text = "\n".join(["Item Class: Belts", "Rarity: Unique", "Headhunter", "Leather Belt", "--------",
+                      "Item Level: 80", ""])
+    tool._learned(tool._gen, text)
+    (tag,) = tool.overlay.tags
+    assert tag.wanted and "Headhunter" in tag.text
+    tool.shutdown()
+
+
 def test_identify_only_uniques_are_not_priced(tmp_path, monkeypatch, qapp):
     from multitool.tools.rewards.tool import Analysis
     tool = _tool(tmp_path, monkeypatch)

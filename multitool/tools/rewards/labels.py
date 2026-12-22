@@ -13,6 +13,7 @@ from multitool.core.gamewindow import Rect, scale_at, to_logical
 BG = QColor(14, 16, 20, 225)
 BORDER = {"ninja": QColor(90, 170, 255), "trade": QColor(240, 190, 80), "": QColor(110, 115, 125)}
 TEXT, DIM, BEST = QColor(235, 238, 242), QColor(160, 165, 175), QColor(120, 230, 140)
+WANTED = QColor(255, 80, 220)
 REASON_BG, REASON_BORDER = QColor(14, 16, 20, 245), QColor(220, 120, 110)
 REASON_WIDTH = 230          # most u a reason box is wide before it wraps
 
@@ -24,6 +25,7 @@ class Tag:
     source: str = ""        # "ninja" / "trade" / ""
     sub: str = ""           # small second line: the item name, or why there's no price
     best: bool = False      # the most valuable reward
+    wanted: bool = False    # on the user's wanted list: highlighted
     reason: str = ""        # shown while the cursor is over the tag: why it is "?"
 
 
@@ -123,11 +125,16 @@ class LabelOverlay(QWidget):
         boxes = self._boxes()
         for t, (box, sub) in zip(self.tags, boxes):
             x, y, w = box.x(), box.y(), box.width()
-            p.setPen(QPen(BEST if t.best else BORDER.get(t.source, BORDER[""]), max(1.0, size / 9)))
+            if t.wanted:                    # glow around the item's tag
+                p.setPen(QPen(QColor(255, 80, 220, 90), max(1.0, size / 9) * 4))
+                p.setBrush(Qt.NoBrush)
+                p.drawRoundedRect(box.adjusted(-pad / 2, -pad / 2, pad / 2, pad / 2), pad, pad)
+            p.setPen(QPen(WANTED if t.wanted else BEST if t.best else BORDER.get(t.source, BORDER[""]),
+                          max(1.0, size / 9) * (2 if t.wanted else 1)))
             p.setBrush(BG)
             p.drawRoundedRect(box, pad, pad)
             p.setFont(font)
-            p.setPen(BEST if t.best else TEXT)
+            p.setPen(WANTED if t.wanted else BEST if t.best else TEXT)
             p.drawText(QRectF(x, y + pad / 2, w, fm.height()), Qt.AlignHCenter | Qt.AlignVCenter, t.text)
             if sub:
                 p.setFont(small)
