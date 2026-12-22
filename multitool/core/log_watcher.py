@@ -19,8 +19,9 @@ def _file_id(st: os.stat_result) -> tuple[int, int] | None:
 class LogWatcher(QObject):
     # zone name, area code ("" if unknown), area level (0 if unknown), is_backfill
     zone_entered = Signal(str, str, int, bool)
-    # the same, with the instance seed (0 if unknown): name, code, level, seed, is_backfill
-    area_entered = Signal(str, str, int, int, bool)
+    # the same, with the instance seed (0 if unknown): name, code, level, seed, is_backfill.
+    # The seed is passed as a Python int (object): seeds go past 2^31, which overflows a Qt int.
+    area_entered = Signal(str, str, int, object, bool)
     level_up = Signal(str, str, int, bool)  # character, class, level, is_backfill
     # The character being played, or its level, changed: name, class ("" if unknown),
     # level (0 if unknown), is_backfill. Comes from level-ups and deaths.

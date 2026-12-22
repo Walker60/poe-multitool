@@ -27,7 +27,8 @@ def test_is_atlas_map():
     assert not is_atlas_map("G1_5") and not is_atlas_map("") and not is_atlas_map(None)
 
 
-def test_watcher_area_entered_carries_seed(tmp_path, qapp):
+@pytest.mark.parametrize("seed", [4242, 3_000_000_000, 2**64 - 1])     # seeds go past 2^31
+def test_watcher_area_entered_carries_seed(tmp_path, qapp, seed):
     from multitool.core.log_watcher import LogWatcher
     log = tmp_path / "Client.txt"
     log.write_text("")
@@ -37,10 +38,10 @@ def test_watcher_area_entered_carries_seed(tmp_path, qapp):
     w.zone_entered.connect(lambda *a: zones.append(a))
     w.start(str(log))
     with log.open("a") as f:
-        f.write(GEN.format(lvl=79, code="MapCrimsonShores", seed=4242) + SCENE.format("Crimson Shores"))
+        f.write(GEN.format(lvl=79, code="MapCrimsonShores", seed=seed) + SCENE.format("Crimson Shores"))
     w.poll()
     w.stop()
-    assert got == [("Crimson Shores", "MapCrimsonShores", 79, 4242, False)]
+    assert got == [("Crimson Shores", "MapCrimsonShores", 79, seed, False)]
     assert zones == [("Crimson Shores", "MapCrimsonShores", 79, False)]
 
 
