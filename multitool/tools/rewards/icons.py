@@ -6,6 +6,9 @@ Every picture is reduced to a small normalised signature (SIZE×SIZE, grey + edg
   * unique pictures from poe.ninja, laid on the slot's background with the unique slot's corner
     ornaments drawn on, as the Ritual window shows them. Being drawn rather than seen, they only
     match an ornamented item of the same size in cells, and need a clearer win (NINJA_UNIQUE_*),
+    Pictures from poe.ninja are drawn on the slot colour the item has (navy, or red for an item the
+    character can't use) and compared both as they are and greyed out, as the window shows items
+    you can't afford.
   * pictures learned in game: an unknown slot is hovered and copied once (see tool.py), and its
     picture is stored under the copied name in %APPDATA%\\MultiTool\\rewards_icons\\, and
   * pictures shipped with the app in multitool/data/rewards/icons/ (same layout: index.json plus
@@ -20,7 +23,8 @@ import re
 import shutil
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Callable
 from pathlib import Path
 
 import numpy as np
@@ -36,6 +40,9 @@ SHIFT = 2               # crops may be off by a few pixels: compare at small off
 NINJA_UNIQUE_MATCH = 0.70
 NINJA_UNIQUE_MARGIN = 0.15
 PX_PER_CELL = 47        # poe.ninja / web.poecdn.com pictures: pixels per inventory cell
+# A Ritual item's slot background, measured: navy, or red when the character can't use the item.
+SLOTS = {"navy": np.array([8, 9, 53], np.float32), "red": np.array([74, 10, 9], np.float32)}
+SLOT_NEAR = 20          # a pixel this close (per channel) to a slot colour shows the background
 BUNDLED = Path(__file__).resolve().parents[2] / "data" / "rewards" / "icons"
 
 
@@ -47,6 +54,24 @@ class Known:
     sig: np.ndarray
     source: str         # "learned" / "bundled" / "ninja" / "ninja-unique"
     cells: tuple[int, int] | None = None    # ninja-unique: the item's size in cells
+    # poe.ninja pictures: draws the slot for (slot colour name, greyed out); sig is ("navy", False)
+    draw: Callable[[str, bool], np.ndarray] | None = None
+    variants: dict = field(default_factory=dict)
+
+    def variant(self, slot: str, greyed: bool) -> np.ndarray:
+        if self.draw is None:
+            return self.sig
+        key = (slot, greyed)
+        if key not in self.variants:
+            self.variants[key] = signature(self.draw(slot, greyed))
+        return self.variants[key]
+
+
+def slot_colour(img: np.ndarray) -> str:
+    """Which slot background an item crop shows: "navy" or "red" (navy when unsure)."""
+    px = img.reshape(-1, img.shape[2])[:, :3].astype(np.float32)
+    near = {k: int((np.abs(px - c).max(axis=1) < SLOT_NEAR).sum()) for k, c in SLOTS.items()}
+    return "red" if near["red"] > near["navy"] else "navy"
 
 
 def signature(img: np.ndarray, background: np.ndarray | None = None) -> np.ndarray:
@@ -80,21 +105,34 @@ def decode_png(png: bytes) -> np.ndarray | None:
     return raw[:, :w * 4].reshape(h, w, 4).copy()
 
 
-def unique_slot(rgba: np.ndarray, background: np.ndarray, corners: tuple[np.ndarray, np.ndarray],
-                cells: tuple[int, int] | None, corner_ratio: float) -> np.ndarray:
-    """A unique's transparent picture as the Ritual window shows it: on the slot background, with
-    the top-left and bottom-right corner ornaments. `corner_ratio` is an ornament's size over a
-    cell's (both in u)."""
+def _grey(rgb: np.ndarray) -> np.ndarray:
+    return np.repeat(rgb.mean(axis=2, keepdims=True), 3, axis=2)
+
+
+def draw_slot(rgba: np.ndarray, background: np.ndarray, greyed: bool = False,
+              corners: tuple[np.ndarray, np.ndarray] | None = None, cells: tuple[int, int] | None = None,
+              corner_ratio: float = 0.0) -> np.ndarray:
+    """A transparent item picture as the Ritual window shows it: on the slot background, greyed
+    out if asked (the background stays coloured), and for a unique with the top-left and
+    bottom-right corner ornaments. `corner_ratio` is an ornament's size over a cell's (in u)."""
     a = rgba.astype(np.float32)
     alpha = a[:, :, 3:4] / 255.0
-    img = a[:, :, :3] * alpha + np.asarray(background, np.float32) * (1 - alpha)
-    h, w = img.shape[:2]
-    cols = cells[0] if cells else max(1, round(w / PX_PER_CELL))
-    k = min(h, w, max(1, round(w / cols * corner_ratio)))
-    tl, br = (capture.resize(c, k, k)[:, :, :3] for c in corners)
-    img[:k, :k] = tl
-    img[h - k:, w - k:] = br
+    art = _grey(a[:, :, :3]) if greyed else a[:, :, :3]
+    img = art * alpha + np.asarray(background, np.float32) * (1 - alpha)
+    if corners is not None:
+        h, w = img.shape[:2]
+        cols = cells[0] if cells else max(1, round(w / PX_PER_CELL))
+        k = min(h, w, max(1, round(w / cols * corner_ratio)))
+        tl, br = (capture.resize(c, k, k)[:, :, :3].astype(np.float32) for c in corners)
+        img[:k, :k] = _grey(tl) if greyed else tl
+        img[h - k:, w - k:] = _grey(br) if greyed else br
     return np.clip(img, 0, 255).astype(np.uint8)
+
+
+def unique_slot(rgba: np.ndarray, background: np.ndarray, corners: tuple[np.ndarray, np.ndarray],
+                cells: tuple[int, int] | None, corner_ratio: float, greyed: bool = False) -> np.ndarray:
+    """A unique's picture as its Ritual slot (see draw_slot)."""
+    return draw_slot(rgba, background, greyed, corners, cells, corner_ratio)
 
 
 def similarity(a: np.ndarray, b: np.ndarray) -> float:
@@ -266,23 +304,27 @@ class IconLibrary:
                 pass
             self._known = [k for k in self._known if k.source != "learned"]
 
-    def add_ninja(self, name: str, png: bytes, background: np.ndarray) -> None:
-        """An omen icon from poe.ninja (transparent PNG), composited on the slot background."""
+    def add_ninja(self, name: str, png: bytes) -> None:
+        """An omen icon from poe.ninja (transparent PNG), drawn on the slot background."""
         if name in self._ninja_loaded:
             return
         rgba = decode_png(png)
         if rgba is None:
             return
+
+        def draw(slot: str, greyed: bool) -> np.ndarray:
+            return draw_slot(rgba, SLOTS[slot], greyed)
+
         with self._lock:
-            self._known.append(Known(name, "exchange", "", signature(rgba, background), "ninja"))
+            self._known.append(Known(name, "exchange", "", signature(draw("navy", False)), "ninja",
+                                     draw=draw))
             self._ninja_loaded.add(name)
 
     def has_ninja(self, name: str) -> bool:
         return name in self._ninja_loaded
 
     def add_ninja_unique(self, name: str, base: str, png: bytes, cells: tuple[int, int] | None,
-                         background: np.ndarray, corners: tuple[np.ndarray, np.ndarray],
-                         corner_ratio: float) -> bool:
+                         corners: tuple[np.ndarray, np.ndarray], corner_ratio: float) -> bool:
         """A unique's picture from poe.ninja, drawn as its Ritual slot (see unique_slot)."""
         key = (name, base)
         if key in self._ninja_uniques:
@@ -292,10 +334,14 @@ class IconLibrary:
             return False
         if cells is None:
             cells = (max(1, round(rgba.shape[1] / PX_PER_CELL)), max(1, round(rgba.shape[0] / PX_PER_CELL)))
-        sig = signature(unique_slot(rgba, background, corners, cells, corner_ratio))
+
+        def draw(slot: str, greyed: bool) -> np.ndarray:
+            return draw_slot(rgba, SLOTS[slot], greyed, corners, cells, corner_ratio)
+
+        sig = signature(draw("navy", False))
         with self._lock:
             if key not in self._ninja_uniques:      # another thread may have added it meanwhile
-                self._known.append(Known(name, "unique", base, sig, "ninja-unique", cells))
+                self._known.append(Known(name, "unique", base, sig, "ninja-unique", cells, draw))
                 self._ninja_uniques.add(key)
         return True
 
@@ -312,10 +358,17 @@ class IconLibrary:
         """The known item this picture shows, if any, with its similarity. poe.ninja unique
         pictures are only tried for an ornamented item (a unique) of the same size in `cells`."""
         sig = signature(img)
+        slot = slot_colour(img)
         with self._lock:
             known = [k for k in self._known if k.source != "ninja-unique"
                      or (ornamented and cells is not None and k.cells == tuple(cells))]
-        scored = sorted(((similarity(sig, k.sig), k) for k in known), key=lambda x: x[0], reverse=True)
+
+        def score(k: Known) -> float:
+            if k.draw is None:
+                return similarity(sig, k.sig)
+            return max(similarity(sig, k.variant(slot, greyed)) for greyed in (False, True))
+
+        scored = sorted(((score(k), k) for k in known), key=lambda x: x[0], reverse=True)
         if not scored:
             return None, 0.0
         best_score, best = scored[0]

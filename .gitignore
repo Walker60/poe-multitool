@@ -9,3 +9,4 @@ dist/
 /launcher.cfg
 /multitool/_version.py
 *.check.png
+*.egg-info/

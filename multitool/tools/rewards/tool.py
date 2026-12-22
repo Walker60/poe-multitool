@@ -49,7 +49,6 @@ DEFAULT_TIMEOUT = 60
 DETECT_HEIGHT = 1440        # OCR small frames enlarged to about this height
 PANEL_TEXT_U = 2.0          # OCR the reward panel at about twice 1080p text size
 TITLES = {RITUAL: "Ritual", REMNANT: "Rune Remnant"}
-NAVY = np.array([8, 9, 53], np.float32)    # a Ritual item's slot background, measured
 
 
 def unique_icon_dir():
@@ -253,7 +252,7 @@ class RewardsTool(Tool):
         if not self._show_uniques():
             items = [it for it in items if not it.ornamented]     # omens and other stackables only
         if items:
-            self._load_omen_icons(league, NAVY, self._stale(gen))
+            self._load_omen_icons(league, self._stale(gen))
         if any(it.ornamented for it in items):
             self._load_unique_icons(league, self._stale(gen))
         rewards = []
@@ -317,7 +316,7 @@ class RewardsTool(Tool):
         self._names = (league, time.time(), idx)
         return idx
 
-    def _load_omen_icons(self, league: str, background: np.ndarray, cancelled):
+    def _load_omen_icons(self, league: str, cancelled):
         data = self.ninja.category(league, "Ritual", cancelled)
         cache = paths.app_data_dir() / "rewards_icons" / "ninja"
         for item in (data or {}).get("items", []):
@@ -336,7 +335,7 @@ class RewardsTool(Tool):
                     except OSError:
                         pass
             if png:
-                self.icons.add_ninja(name, png, background)
+                self.icons.add_ninja(name, png)
 
     # ----- unique pictures from poe.ninja -----
     @staticmethod
@@ -345,7 +344,7 @@ class RewardsTool(Tool):
 
     def _add_unique_icon(self, art, png: bytes) -> bool:
         spec = self.layout.windows[RITUAL]
-        return self.icons.add_ninja_unique(art.name, art.base, png, art.cells, NAVY,
+        return self.icons.add_ninja_unique(art.name, art.base, png, art.cells,
                                            detect.load_corners(self.layout),
                                            float(spec["corner"]) / float(spec["cell"]))
 
