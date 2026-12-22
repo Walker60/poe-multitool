@@ -282,7 +282,7 @@ CORNER_MATCH = 0.66         # may be an ornament
 STRONG_CORNER = 0.8         # clearly an ornament
 WEAK_CORNER = 0.5           # below this, not an ornament
 MAX_ITEM_W, MAX_ITEM_H = 2, 4   # the biggest item in Path of Exile 2, in cells
-OCCUPIED = 0.15             # share of a cell's pixels in the navy item background
+OCCUPIED = 0.15             # share of a cell's pixels in an item background (navy, or red)
 
 
 @dataclass
@@ -451,6 +451,26 @@ def _pair_corners(tl_score: np.ndarray, br_score: np.ndarray, occ: np.ndarray,
     items = best[1]
     for r, c, r2, c2 in items:
         taken[r:r2 + 1, c:c2 + 1] = True
+    # A clear top-left ornament left over, not a one-cell item's (no bottom-right ornament in its
+    # cell): something covers its item's bottom-right one (an emblem the game draws there, or
+    # art). The item is the biggest free, occupied rectangle that starts there and holds no other
+    # item's ornament.
+    for r, c in zip(*np.nonzero((tl_score >= STRONG_CORNER) & ~taken & (br_score < WEAK_CORNER))):
+        r, c = int(r), int(c)
+        fits = []
+        for r2 in range(r, min(rows, r + MAX_ITEM_H)):
+            for c2 in range(c, min(cols, c + MAX_ITEM_W)):
+                inner_tl = tl_score[r:r2 + 1, c:c2 + 1].copy()
+                inner_tl[0, 0] = -1
+                if (occ[r:r2 + 1, c:c2 + 1].all() and not taken[r:r2 + 1, c:c2 + 1].any()
+                        and not (inner_tl >= CORNER_MATCH).any()
+                        and not (br_score[r:r2 + 1, c:c2 + 1] >= CORNER_MATCH).any()):
+                    fits.append(((r2 - r + 1) * (c2 - c + 1), r2, c2))
+        if fits:
+            _, r2, c2 = max(fits)
+            if (r2, c2) != (r, c):
+                taken[r:r2 + 1, c:c2 + 1] = True
+                items.append((r, c, r2, c2))
     # A clear bottom-right ornament left over, not a one-cell item's (no top-left ornament in its
     # cell): art hides its item's top-left one. The item is the biggest free, occupied rectangle
     # that ends there.
@@ -493,7 +513,9 @@ def ritual_items(frame: np.ndarray, grid: Grid, corners: tuple[np.ndarray, np.nd
                 continue
             a = f[box.y:box.bottom, box.x:box.right]
             red, green, blue = a[..., 0], a[..., 1], a[..., 2]
-            occ[r, c] = ((blue > red + 25) & (blue > green + 25)).mean() > OCCUPIED
+            navy = (blue > red + 25) & (blue > green + 25)
+            crimson = (red > green + 25) & (red > blue + 25)   # an item the character can't use
+            occ[r, c] = (navy | crimson).mean() > OCCUPIED
             if occ[r, c] or (r and occ[r - 1, c]) or (c and occ[r, c - 1]):    # art may hide the navy
                 tl_score[r, c] = _corner_score(lum, cell.x, cell.y, tl, search)
                 br_score[r, c] = _corner_score(lum, cell.right - size, cell.bottom - size, br, search)

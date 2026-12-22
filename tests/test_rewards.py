@@ -180,6 +180,10 @@ RITUAL_WANT = {
                      (2, 7, 1, 1), (0, 8, 2, 2)],
     "ritual_8.png": [(0, 0, 1, 1), (1, 0, 1, 1), (2, 0, 2, 2), (0, 1, 2, 3), (2, 2, 2, 2), (0, 4, 2, 3),
                      (2, 4, 2, 3), (0, 7, 2, 3)],
+    # 0 tribute: every item greyed out; two on red slots (the character can't use them), and two
+    # with an emblem over their bottom-right ornament
+    "ritual_9.png": [(0, 0, 2, 3), (2, 0, 2, 3), (5, 0, 2, 4), (0, 3, 2, 4), (2, 3, 1, 4), (3, 3, 2, 4),
+                     (0, 7, 2, 2), (2, 7, 2, 3), (0, 9, 1, 1)],
 }
 
 
@@ -281,14 +285,13 @@ def _ninja_library(tmp_path, names=None):
     import json
     from multitool.tools.economy.ninja import icon_cells
     from multitool.tools.rewards.icons import IconLibrary
-    from multitool.tools.rewards.tool import NAVY
     layout = detect.load_layout()
     spec = layout.windows[detect.RITUAL]
     lib = IconLibrary(tmp_path / "icons", bundled=None)
     for e in json.loads((NINJA_ART / "index.json").read_text(encoding="utf-8")):
         if names is None or e["name"] in names:
             assert lib.add_ninja_unique(e["name"], e["base"], (NINJA_ART / e["file"]).read_bytes(),
-                                        icon_cells(e["icon"]), NAVY, detect.load_corners(layout),
+                                        icon_cells(e["icon"]), detect.load_corners(layout),
                                         spec["corner"] / spec["cell"])
     return lib
 
@@ -347,6 +350,18 @@ def test_uniques_are_recognised_from_poe_ninja_pictures(qapp, tmp_path):
                      (2, 3): "Icetomb", (2, 6): "Feathered Fortress", (0, 7): "Arvil's Wheel",
                      (2, 9): None, (3, 9): None}                  # the omens aren't uniques
     assert got[(0, 0)].base == "Elementalist Robe" and got[(0, 0)].kind == "unique"
+
+
+def test_greyed_out_and_red_slot_uniques_are_recognised(qapp, tmp_path):
+    _need_ocr()
+    lib = _ninja_library(tmp_path)
+    got = {c[:2]: lib.match(img, c[2:], orn)[0] for c, orn, img in _fixture_items("ritual_9.png")}
+    names = {at: k.name if k else None for at, k in got.items()}
+    assert names == {(0, 0): None,              # Guiding Palm of the Eye or of the Mind: same picture
+                     (2, 0): "Rearguard", (5, 0): "Shyaba",                     # red slots
+                     (0, 3): None,              # not one of the pictures here
+                     (2, 3): "Tyranny's Grip", (3, 3): "Dionadair", (0, 7): "Mask of the Sanguimancer",
+                     (2, 7): "Edyrn's Tusks", (0, 9): None}
 
 
 def test_poe_ninja_pictures_need_the_same_size_and_a_clear_win(qapp, tmp_path):
