@@ -17,7 +17,8 @@ from dataclasses import dataclass
 
 import numpy as np
 from PySide6.QtCore import QObject, Qt, QTimer, Signal
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QGroupBox, QLabel, QPushButton,
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QGroupBox, QLabel, QPlainTextEdit,
+                               QPushButton,
                                QVBoxLayout, QWidget)
 
 from multitool.core import capture, gamewindow, ocr, paths, sendkeys
@@ -235,7 +236,7 @@ class RewardsTool(Tool):
         u = grid.cell / float(spec["cell"])                    # the grid measures the scale best
         items = detect.ritual_items(frame, grid, detect.load_corners(self.layout),
                                     float(spec["corner"]), u)
-        if self._uniques() == IGNORE:
+        if self._uniques() == IGNORE and not self._wanted():
             items = [it for it in items if not it.ornamented]     # omens and other stackables only
         if items:
             navy = np.array([8, 9, 53], np.float32)            # the item background, measured
@@ -245,7 +246,8 @@ class RewardsTool(Tool):
             r = it.rect
             img = frame[r.y:r.bottom, r.x:r.right].copy()
             known, score = self.icons.match(img)
-            if known and known.kind == "unique" and self._uniques() == IGNORE:
+            if (known and known.kind == "unique" and self._uniques() == IGNORE
+                    and not self._is_wanted(known.name)):
                 continue
             rw = Reward("", 1, r, icon=img, score=score)
             if known:
@@ -256,6 +258,14 @@ class RewardsTool(Tool):
     def _uniques(self) -> str:
         mode = self.settings.get("rewards.uniques", DEFAULT_UNIQUES)
         return mode if mode in (IDENTIFY, PRICE, IGNORE) else DEFAULT_UNIQUES
+
+    def _wanted(self) -> set[str]:
+        """Normalised names on the wanted list (setting "rewards.wanted", one name per entry)."""
+        names = self.settings.get("rewards.wanted", []) or []
+        return {k for k in (detect.norm(n) for n in names if isinstance(n, str)) if k}
+
+    def _is_wanted(self, name: str) -> bool:
+        return bool(name) and detect.norm(name) in self._wanted()
 
     def _unpriced_unique(self, r: Reward) -> bool:
         """A unique shown by name only: identified, but price checking uniques is switched off."""
@@ -425,7 +435,10 @@ class RewardsTool(Tool):
                 sub = " · ".join(s for s in (name, each, age) if s)
                 if age:
                     reason = self._old_price_note(p)
-            tags.append(Tag(r.rect, text, p.source if p else "", sub, i == best, reason))
+            wanted = self._is_wanted(r.name)
+            if wanted:
+                text = f"★ {text}"
+            tags.append(Tag(r.rect, text, p.source if p else "", sub, i == best, wanted, reason))
         self.overlay.set_tags(tags)
 
     @staticmethod
@@ -537,7 +550,8 @@ class RewardsTool(Tool):
         elif item is None or not (item.name or item.base):
             r.extra["why"] = ("Not recognised from its picture, and the text the game copied for it "
                               "wasn't an item MultiTool could read.")
-        if item is not None and item.rarity == "Unique" and self._uniques() == IGNORE:
+        if (item is not None and item.rarity == "Unique" and self._uniques() == IGNORE
+                and not self._is_wanted(item.name)):
             r.extra["skipped"] = True              # uniques are switched off: no tag
             item = None
         if item is not None and (item.name or item.base):
@@ -590,7 +604,8 @@ class RewardsTool(Tool):
             "it (Ctrl+Alt+C) to learn what it is; after that it is recognised from its picture. Uniques "
             "that ship with the app already identified need no hover.<br>"
             "Prices use the league chosen for Price Check. Blue tags come from poe.ninja, gold tags "
-            "from the trade site, and the green tag marks the most valuable reward.<br>"
+            "from the trade site, and the green tag marks the most valuable reward. Uniques and omens on "
+            "your Wanted list (in the settings) get a pink ★ tag.<br>"
             "Trade prices are remembered for two days to stay under the trade site's rate limits; a tag "
             "marked \"1d old\" shows a remembered price fetched more than a day ago.")
 
@@ -613,6 +628,13 @@ class RewardsTool(Tool):
         uniques.setCurrentIndex(max(0, uniques.findData(self._uniques())))
         uniques.currentIndexChanged.connect(lambda: self.settings.set("rewards.uniques", uniques.currentData()))
         form.addRow("Uniques in Ritual windows", uniques)
+        wanted = QPlainTextEdit()
+        wanted.setPlaceholderText("One unique or omen name per line")
+        wanted.setFixedHeight(90)
+        wanted.setPlainText("\n".join(self.settings.get("rewards.wanted", []) or []))
+        wanted.textChanged.connect(lambda: self.settings.set(
+            "rewards.wanted", [ln.strip() for ln in wanted.toPlainText().splitlines() if ln.strip()]))
+        form.addRow("Wanted (highlighted in Ritual windows)", wanted)
         debug = QCheckBox("Save the last capture and the text read from it (for troubleshooting)")
         debug.setChecked(bool(self.settings.get("rewards.save_debug", False)))
         debug.toggled.connect(lambda v: self.settings.set("rewards.save_debug", v))
