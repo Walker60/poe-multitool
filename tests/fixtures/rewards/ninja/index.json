@@ -1,0 +1,62 @@
+[
+ {
+  "name": "Fairgraves' Curse",
+  "base": "Artillery Bow",
+  "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvV2VhcG9ucy9Ud29IYW5kV2VhcG9ucy9Cb3dzL1VuaXF1ZXMvRGVhbGVyc0hhbmQiLCJ3IjoyLCJoIjo0LCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/cfe4041e8c/DealersHand.png",
+  "file": "Fairgraves_Curse.png"
+ },
+ {
+  "name": "Tabula Rasa",
+  "base": "Garment",
+  "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQXJtb3Vycy9Cb2R5QXJtb3Vycy9VbmlxdWVzL1RhYnVsYVJhc2EiLCJ3IjoyLCJoIjozLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/8b21a046ec/TabulaRasa.png",
+  "file": "Tabula_Rasa.png"
+ },
+ {
+  "name": "Gloamgown",
+  "base": "Elementalist Robe",
+  "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQXJtb3Vycy9Cb2R5QXJtb3Vycy9VbmlxdWVzL0dsb2FtZ293biIsInciOjIsImgiOjMsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/343e19601f/Gloamgown.png",
+  "file": "Gloamgown.png"
+ },
+ {
+  "name": "Feathered Fortress",
+  "base": "Crescent Targe",
+  "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvT2ZmaGFuZC9TaGllbGRzL1VuaXF1ZXMvRmVhdGhlcmVkRm9ydHJlc3MiLCJ3IjoyLCJoIjozLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/335bc3d0c6/FeatheredFortress.png",
+  "file": "Feathered_Fortress.png"
+ },
+ {
+  "name": "Arvil's Wheel",
+  "base": "Hardwood Targe",
+  "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvT2ZmaGFuZC9TaGllbGRzL1VuaXF1ZXMvQXJ2aWxzV2hlZWwiLCJ3IjoyLCJoIjozLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/e0448a53d2/ArvilsWheel.png",
+  "file": "Arvils_Wheel.png"
+ },
+ {
+  "name": "Bristleboar",
+  "base": "Leather Vest",
+  "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQXJtb3Vycy9Cb2R5QXJtb3Vycy9VbmlxdWVzL0JyaXN0bGVib2FyIiwidyI6MiwiaCI6Mywic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/a990c318c3/Bristleboar.png",
+  "file": "Bristleboar.png"
+ },
+ {
+  "name": "Icetomb",
+  "base": "Mail Vestments",
+  "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQXJtb3Vycy9Cb2R5QXJtb3Vycy9VbmlxdWVzL0ljZXRvbWIiLCJ3IjoyLCJoIjozLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/22e917e9e1/Icetomb.png",
+  "file": "Icetomb.png"
+ },
+ {
+  "name": "Wandering Reliquary",
+  "base": "Steel Plate",
+  "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQXJtb3Vycy9Cb2R5QXJtb3Vycy9VbmlxdWVzL1dhbmRlcmluZ1JlbGlxdWFyeSIsInciOjIsImgiOjMsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/d01510d8c2/WanderingReliquary.png",
+  "file": "Wandering_Reliquary.png"
+ },
+ {
+  "name": "Soul Tether",
+  "base": "Long Belt",
+  "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQmVsdHMvVW5pcXVlcy9Tb3VsVGV0aGVyIiwidyI6MiwiaCI6MSwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/3a7bb8985a/SoulTether.png",
+  "file": "Soul_Tether.png"
+ },
+ {
+  "name": "Valako's Roar",
+  "base": "Topaz Charm",
+  "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ2hhcm1zL1VuaXF1ZXMvVG9wYXpVbmlxdWVDaGFybSIsInciOjEsImgiOjEsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/f4956985b3/TopazUniqueCharm.png",
+  "file": "Valakos_Roar.png"
+ }
+]

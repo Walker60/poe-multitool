@@ -1,8 +1,11 @@
 """Recognise Ritual reward items by their picture.
 
 Every picture is reduced to a small normalised signature (SIZE×SIZE, grey + edges), so a crop from a
-4K screen matches one learned at 1080p. Known pictures come from two places:
-  * omen icons from poe.ninja (their transparent art is laid on the slot's background first), and
+4K screen matches one learned at 1080p. Known pictures come from several places:
+  * omen icons from poe.ninja (their transparent art is laid on the slot's background first),
+  * unique pictures from poe.ninja, laid on the slot's background with the unique slot's corner
+    ornaments drawn on, as the Ritual window shows them. Being drawn rather than seen, they only
+    match an ornamented item of the same size in cells, and need a clearer win (NINJA_UNIQUE_*),
   * pictures learned in game: an unknown slot is hovered and copied once (see tool.py), and its
     picture is stored under the copied name in %APPDATA%\\MultiTool\\rewards_icons\\, and
   * pictures shipped with the app in multitool/data/rewards/icons/ (same layout: index.json plus
@@ -28,6 +31,11 @@ SIZE = 40
 MATCH = 0.82            # minimum similarity for a match
 MARGIN = 0.03           # the best match must beat a different item by this much
 SHIFT = 2               # crops may be off by a few pixels: compare at small offsets
+# poe.ninja unique pictures: on the reference screenshots right answers score 0.74-0.96 with the
+# next item 0.3+ behind; wrong ones (a unique poe.ninja doesn't list) score under 0.6.
+NINJA_UNIQUE_MATCH = 0.70
+NINJA_UNIQUE_MARGIN = 0.15
+PX_PER_CELL = 47        # poe.ninja / web.poecdn.com pictures: pixels per inventory cell
 BUNDLED = Path(__file__).resolve().parents[2] / "data" / "rewards" / "icons"
 
 
@@ -37,7 +45,8 @@ class Known:
     kind: str           # "exchange" / "unique"
     base: str
     sig: np.ndarray
-    source: str         # "learned" / "bundled" / "ninja"
+    source: str         # "learned" / "bundled" / "ninja" / "ninja-unique"
+    cells: tuple[int, int] | None = None    # ninja-unique: the item's size in cells
 
 
 def signature(img: np.ndarray, background: np.ndarray | None = None) -> np.ndarray:
@@ -57,6 +66,35 @@ def signature(img: np.ndarray, background: np.ndarray | None = None) -> np.ndarr
     out -= out.mean(axis=(0, 1))
     out /= out.std(axis=(0, 1)) + 1e-6
     return out
+
+
+def decode_png(png: bytes) -> np.ndarray | None:
+    """A PNG (with transparency) as an RGBA array, or None if it doesn't decode."""
+    from PySide6.QtGui import QImage
+    img = QImage.fromData(png)
+    if img.isNull():
+        return None
+    img = img.convertToFormat(QImage.Format_RGBA8888)
+    w, h, stride = img.width(), img.height(), img.bytesPerLine()
+    raw = np.frombuffer(img.constBits(), dtype=np.uint8, count=stride * h).reshape(h, stride)
+    return raw[:, :w * 4].reshape(h, w, 4).copy()
+
+
+def unique_slot(rgba: np.ndarray, background: np.ndarray, corners: tuple[np.ndarray, np.ndarray],
+                cells: tuple[int, int] | None, corner_ratio: float) -> np.ndarray:
+    """A unique's transparent picture as the Ritual window shows it: on the slot background, with
+    the top-left and bottom-right corner ornaments. `corner_ratio` is an ornament's size over a
+    cell's (both in u)."""
+    a = rgba.astype(np.float32)
+    alpha = a[:, :, 3:4] / 255.0
+    img = a[:, :, :3] * alpha + np.asarray(background, np.float32) * (1 - alpha)
+    h, w = img.shape[:2]
+    cols = cells[0] if cells else max(1, round(w / PX_PER_CELL))
+    k = min(h, w, max(1, round(w / cols * corner_ratio)))
+    tl, br = (capture.resize(c, k, k)[:, :, :3] for c in corners)
+    img[:k, :k] = tl
+    img[h - k:, w - k:] = br
+    return np.clip(img, 0, 255).astype(np.uint8)
 
 
 def similarity(a: np.ndarray, b: np.ndarray) -> float:
@@ -161,6 +199,7 @@ class IconLibrary:
         self._known: list[Known] = []
         self._lock = threading.Lock()
         self._ninja_loaded: set[str] = set()
+        self._ninja_uniques: set[tuple[str, str]] = set()      # (name, base)
         if bundled is not None:
             self._load(bundled, "bundled")
         self._load(self.folder, "learned")
@@ -231,14 +270,9 @@ class IconLibrary:
         """An omen icon from poe.ninja (transparent PNG), composited on the slot background."""
         if name in self._ninja_loaded:
             return
-        from PySide6.QtGui import QImage
-        img = QImage.fromData(png)
-        if img.isNull():
+        rgba = decode_png(png)
+        if rgba is None:
             return
-        img = img.convertToFormat(QImage.Format_RGBA8888)
-        w, h, stride = img.width(), img.height(), img.bytesPerLine()
-        raw = np.frombuffer(img.constBits(), dtype=np.uint8, count=stride * h).reshape(h, stride)
-        rgba = raw[:, :w * 4].reshape(h, w, 4).copy()
         with self._lock:
             self._known.append(Known(name, "exchange", "", signature(rgba, background), "ninja"))
             self._ninja_loaded.add(name)
@@ -246,17 +280,49 @@ class IconLibrary:
     def has_ninja(self, name: str) -> bool:
         return name in self._ninja_loaded
 
+    def add_ninja_unique(self, name: str, base: str, png: bytes, cells: tuple[int, int] | None,
+                         background: np.ndarray, corners: tuple[np.ndarray, np.ndarray],
+                         corner_ratio: float) -> bool:
+        """A unique's picture from poe.ninja, drawn as its Ritual slot (see unique_slot)."""
+        key = (name, base)
+        if key in self._ninja_uniques:
+            return True
+        rgba = decode_png(png)
+        if rgba is None:
+            return False
+        if cells is None:
+            cells = (max(1, round(rgba.shape[1] / PX_PER_CELL)), max(1, round(rgba.shape[0] / PX_PER_CELL)))
+        sig = signature(unique_slot(rgba, background, corners, cells, corner_ratio))
+        with self._lock:
+            if key not in self._ninja_uniques:      # another thread may have added it meanwhile
+                self._known.append(Known(name, "unique", base, sig, "ninja-unique", cells))
+                self._ninja_uniques.add(key)
+        return True
+
+    def has_ninja_unique(self, name: str, base: str) -> bool:
+        return (name, base) in self._ninja_uniques
+
+    @property
+    def ninja_unique_count(self) -> int:
+        return len(self._ninja_uniques)
+
     # ----- matching -----
-    def match(self, img: np.ndarray) -> tuple[Known | None, float]:
-        """The known item this picture shows, if any, with its similarity."""
+    def match(self, img: np.ndarray, cells: tuple[int, int] | None = None,
+              ornamented: bool = False) -> tuple[Known | None, float]:
+        """The known item this picture shows, if any, with its similarity. poe.ninja unique
+        pictures are only tried for an ornamented item (a unique) of the same size in `cells`."""
         sig = signature(img)
         with self._lock:
-            scored = sorted(((similarity(sig, k.sig), k) for k in self._known),
-                            key=lambda x: x[0], reverse=True)
-        if not scored or scored[0][0] < MATCH:
-            return None, scored[0][0] if scored else 0.0
+            known = [k for k in self._known if k.source != "ninja-unique"
+                     or (ornamented and cells is not None and k.cells == tuple(cells))]
+        scored = sorted(((similarity(sig, k.sig), k) for k in known), key=lambda x: x[0], reverse=True)
+        if not scored:
+            return None, 0.0
         best_score, best = scored[0]
+        drawn = best.source == "ninja-unique"
+        if best_score < (NINJA_UNIQUE_MATCH if drawn else MATCH):
+            return None, best_score
         rival = next((s for s, k in scored[1:] if k.name != best.name), -1.0)
-        if best_score - rival < MARGIN:
+        if best_score - rival < (NINJA_UNIQUE_MARGIN if drawn else MARGIN):
             return None, best_score               # two different items look alike: ask the game
         return best, best_score

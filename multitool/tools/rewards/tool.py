@@ -3,14 +3,16 @@ gets a price tag beside it, over the game.
 
   * Rune Remnant rewards (the same window for single remnants, expeditions and grand expeditions)
     are read with Windows OCR and matched to item names.
-  * Ritual rewards (uniques and omens) are recognised by their picture. A picture seen for the
-    first time is hovered and copied once (Ctrl+Alt+C), then remembered.
+  * Ritual rewards (uniques and omens) are recognised by their picture: omens and uniques from
+    poe.ninja's pictures (unique pictures are downloaded once, in the background), and anything
+    else seen for the first time is hovered and copied once (Ctrl+Alt+C), then remembered.
 Rune Remnant rewards are priced on poe.ninja only. In Ritual windows omens and other exchange items
 are priced on poe.ninja; uniques are identified by name and, if the setting says so, priced on
 poe.ninja too.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from dataclasses import dataclass
@@ -28,7 +30,7 @@ from multitool.core.workers import DaemonPool
 from multitool.tools.base import HotkeyAction, Tool
 from multitool.tools.economy.itemparse import parse
 from multitool.tools.economy.net import Cancelled, TradeError
-from multitool.tools.economy.ninja import CACHE_SECONDS, Ninja, fetch_icon
+from multitool.tools.economy.ninja import CACHE_SECONDS, Ninja, fetch_icon, unique_art
 from multitool.tools.economy.tradedata import TradeData
 from multitool.ui.toast import Toast
 
@@ -47,6 +49,13 @@ DEFAULT_TIMEOUT = 60
 DETECT_HEIGHT = 1440        # OCR small frames enlarged to about this height
 PANEL_TEXT_U = 2.0          # OCR the reward panel at about twice 1080p text size
 TITLES = {RITUAL: "Ritual", REMNANT: "Rune Remnant"}
+NAVY = np.array([8, 9, 53], np.float32)    # a Ritual item's slot background, measured
+
+
+def unique_icon_dir():
+    """Unique pictures downloaded from poe.ninja (shared by every league)."""
+    return paths.app_data_dir() / "rewards_icons" / "ninja_uniques"
+
 # What happens to uniques in Ritual windows (setting "rewards.uniques").
 IDENTIFY, PRICE, IGNORE = "identify", "price", "off"
 UNIQUE_MODES = [(IDENTIFY, "Identify only (name, no price check)"),
@@ -99,6 +108,8 @@ class RewardsTool(Tool):
         self.signals.priced.connect(self._on_priced)
         self.signals.rate.connect(self._on_rate)
         self._pool = DaemonPool(1, "rewards")
+        self._icon_pool = DaemonPool(1, "rewards-icons")      # unique pictures, downloaded once
+        self._downloading = False
         self._closing = False
         self._gen = 0
         self._game: Rect | None = None
@@ -128,6 +139,7 @@ class RewardsTool(Tool):
     def shutdown(self):
         self._closing = True
         self._pool.clear()
+        self._icon_pool.clear()
         self.overlay.hide()
 
     def league(self) -> str:
@@ -172,6 +184,8 @@ class RewardsTool(Tool):
                   lambda r, e: self.signals.analysed.emit(gen, r, e))
         self._run(lambda: self.rates.divine(league, self._stale(gen)),
                   lambda r, e: self.signals.rate.emit(gen, r))
+        if self._show_uniques():
+            self._download_unique_icons(league)
 
     def _stale(self, gen: int):
         return lambda: gen != self._gen or self._closing
@@ -236,16 +250,18 @@ class RewardsTool(Tool):
         u = grid.cell / float(spec["cell"])                    # the grid measures the scale best
         items = detect.ritual_items(frame, grid, detect.load_corners(self.layout),
                                     float(spec["corner"]), u)
-        if self._uniques() == IGNORE and not self._wanted():
+        if not self._show_uniques():
             items = [it for it in items if not it.ornamented]     # omens and other stackables only
         if items:
-            navy = np.array([8, 9, 53], np.float32)            # the item background, measured
-            self._load_omen_icons(league, navy, self._stale(gen))
+            self._load_omen_icons(league, NAVY, self._stale(gen))
+        if any(it.ornamented for it in items):
+            self._load_unique_icons(league, self._stale(gen))
         rewards = []
         for it in items:
             r = it.rect
             img = frame[r.y:r.bottom, r.x:r.right].copy()
-            known, score = self.icons.match(img)
+            cells = (max(1, round(r.w / grid.cell)), max(1, round(r.h / grid.cell)))
+            known, score = self.icons.match(img, cells, it.ornamented)
             if (known and known.kind == "unique" and self._uniques() == IGNORE
                     and not self._is_wanted(known.name)):
                 continue
@@ -255,7 +271,17 @@ class RewardsTool(Tool):
             rewards.append(rw)
         return rewards, grid.cell_rect(0, 0, grid.cols, grid.rows)
 
+    def _names_only(self) -> bool:
+        """Ritual windows show each item's name and nothing is priced (setting "rewards.names_only")."""
+        return bool(self.settings.get("rewards.names_only", False))
+
+    def _show_uniques(self) -> bool:
+        """Whether uniques in Ritual windows get a tag: not ignored, or some may be wanted."""
+        return self._uniques() != IGNORE or bool(self._wanted())
+
     def _uniques(self) -> str:
+        if self._names_only():
+            return IDENTIFY                        # names only: uniques are named like everything else
         mode = self.settings.get("rewards.uniques", DEFAULT_UNIQUES)
         return mode if mode in (IDENTIFY, PRICE, IGNORE) else DEFAULT_UNIQUES
 
@@ -311,6 +337,69 @@ class RewardsTool(Tool):
                         pass
             if png:
                 self.icons.add_ninja(name, png, background)
+
+    # ----- unique pictures from poe.ninja -----
+    @staticmethod
+    def _unique_icon_file(icon: str):
+        return unique_icon_dir() / f"{hashlib.md5(icon.encode()).hexdigest()}.png"
+
+    def _add_unique_icon(self, art, png: bytes) -> bool:
+        spec = self.layout.windows[RITUAL]
+        return self.icons.add_ninja_unique(art.name, art.base, png, art.cells, NAVY,
+                                           detect.load_corners(self.layout),
+                                           float(spec["corner"]) / float(spec["cell"]))
+
+    def _load_unique_icons(self, league: str, cancelled):
+        """Recognise uniques by poe.ninja's pictures: those already downloaded (worker thread)."""
+        try:
+            arts = unique_art(self.ninja, league, cancelled)
+        except Cancelled:
+            raise
+        except Exception:
+            return
+        for art in arts:
+            if cancelled():
+                raise Cancelled()
+            if self.icons.has_ninja_unique(art.name, art.base):
+                continue
+            try:
+                png = self._unique_icon_file(art.icon).read_bytes()
+            except OSError:
+                continue                           # not downloaded yet (see below)
+            self._add_unique_icon(art, png)
+
+    def _download_unique_icons(self, league: str):
+        """Fetch the unique pictures not on disk yet, one at a time in the background, so the
+        next Ritual window knows them. Items not recognised meanwhile are hovered as before."""
+        if self._downloading:
+            return
+        self._downloading = True
+
+        def job():
+            try:
+                arts = unique_art(self.ninja, league, lambda: self._closing)
+                folder = unique_icon_dir()
+                for art in arts:
+                    if self._closing:
+                        return
+                    file = self._unique_icon_file(art.icon)
+                    if file.exists():
+                        continue
+                    png = fetch_icon(art.icon)
+                    if not png:
+                        continue
+                    try:
+                        folder.mkdir(parents=True, exist_ok=True)
+                        file.write_bytes(png)
+                    except OSError:
+                        pass
+                    self._add_unique_icon(art, png)
+            except Exception:
+                pass                               # try again on the next hotkey press
+            finally:
+                self._downloading = False
+
+        self._icon_pool.start(job)
 
     def _save_debug(self, frame, lines, anchor):
         folder = paths.app_data_dir() / "rewards_debug"
@@ -370,6 +459,8 @@ class RewardsTool(Tool):
     def _price(self, gen: int, i: int, r: Reward):
         if self._unpriced_unique(r):
             return                                 # identified only: no trade search
+        if self._names_only() and self._analysis is not None and self._analysis.kind == RITUAL:
+            return                                 # names only: nothing is priced
         league = self.league()
         ninja_only = self._analysis is not None and self._analysis.kind == REMNANT
 
@@ -410,6 +501,7 @@ class RewardsTool(Tool):
                   if p.exalted is not None}
         best = max(values, key=values.get) if len(values) > 1 else None
         tags = []
+        names_only = a.kind == RITUAL and self._names_only()
         for i, r in enumerate(a.rewards):
             if r.extra.get("skipped"):
                 continue
@@ -421,6 +513,8 @@ class RewardsTool(Tool):
                 text, sub = ("…" if i in self._learn_queue else "?"), "unknown item"
                 if text == "?":
                     reason = r.extra.get("why") or "Not recognised from its picture."
+            elif names_only:
+                text, sub = r.name, ""
             elif self._unpriced_unique(r):
                 text, sub, reason = r.name, "unique · not priced", NOT_PRICED
             elif p is None:
@@ -438,7 +532,8 @@ class RewardsTool(Tool):
             wanted = self._is_wanted(r.name)
             if wanted:
                 text = f"★ {text}"
-            tags.append(Tag(r.rect, text, p.source if p else "", sub, i == best, wanted, reason))
+            tags.append(Tag(r.rect, text, p.source if p else "", sub, i == best, wanted,
+                            names_only and bool(r.name), reason))
         self.overlay.set_tags(tags)
 
     @staticmethod
@@ -601,11 +696,13 @@ class RewardsTool(Tool):
             f"<b>How to use:</b> open a Ritual window or a Rune Remnant reward window and press "
             f"<b>{hk}</b>. Press it again (or leave the game) to hide the prices.<br>"
             "The first time a Ritual item is seen, MultiTool briefly moves the mouse over it and copies "
-            "it (Ctrl+Alt+C) to learn what it is; after that it is recognised from its picture. Uniques "
-            "that ship with the app already identified need no hover.<br>"
+            "it (Ctrl+Alt+C) to learn what it is; after that it is recognised from its picture. Omens and "
+            "most uniques are recognised from poe.ninja's pictures without a hover (unique pictures are "
+            "downloaded in the background the first time, so they help from the next window on).<br>"
             "Prices use the league chosen for Price Check. Blue tags come from poe.ninja, gold tags "
             "from the trade site, and the green tag marks the most valuable reward. Uniques and omens on "
-            "your Wanted list (in the settings) get a pink ★ tag.<br>"
+            "your Wanted list (in the settings) get a pink ★ tag. To just see what each Ritual item is, "
+            "switch on \"show item names only\" in the settings.<br>"
             "Trade prices are remembered for two days to stay under the trade site's rate limits; a tag "
             "marked \"1d old\" shows a remembered price fetched more than a day ago.")
 
@@ -625,9 +722,23 @@ class RewardsTool(Tool):
         uniques = QComboBox()
         for mode, text in UNIQUE_MODES:
             uniques.addItem(text, mode)
-        uniques.setCurrentIndex(max(0, uniques.findData(self._uniques())))
+        mode = self.settings.get("rewards.uniques", DEFAULT_UNIQUES)
+        uniques.setCurrentIndex(max(0, uniques.findData(mode if mode in (IDENTIFY, PRICE, IGNORE)
+                                                        else DEFAULT_UNIQUES)))
         uniques.currentIndexChanged.connect(lambda: self.settings.set("rewards.uniques", uniques.currentData()))
         form.addRow("Uniques in Ritual windows", uniques)
+        names = QCheckBox("Ritual windows: show item names only, no prices")
+        names.setToolTip("Every item, uniques included, gets its name under it and nothing is price "
+                         "checked. Items on the Wanted list are still highlighted.")
+        names.setChecked(self._names_only())
+        uniques.setEnabled(not names.isChecked())
+
+        def set_names(v):
+            self.settings.set("rewards.names_only", v)
+            uniques.setEnabled(not v)
+
+        names.toggled.connect(set_names)
+        form.addRow(names)
         wanted = QPlainTextEdit()
         wanted.setPlaceholderText("One unique or omen name per line")
         wanted.setFixedHeight(90)

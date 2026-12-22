@@ -233,6 +233,8 @@ def _tool(tmp_path, monkeypatch):
     monkeypatch.setattr(tool, "_name_index", lambda league, cancelled: idx)
     monkeypatch.setattr(tool, "_gem_index", lambda: gems)
     monkeypatch.setattr(tool, "_load_omen_icons", lambda *a: None)
+    monkeypatch.setattr(tool, "_load_unique_icons", lambda *a: None)       # no poe.ninja in tests
+    monkeypatch.setattr(tool, "_download_unique_icons", lambda *a: None)
     return tool
 
 
@@ -269,6 +271,123 @@ def test_ritual_items_at_every_screen_size(qapp, name, w, h, scale):
     cells = [(round((r.x - grid.x) / grid.cell), round((r.y - grid.y) / grid.cell),
               round(r.w / grid.cell), round(r.h / grid.cell)) for r in rects]
     assert cells == RITUAL_WANT[name]
+
+
+NINJA_ART = FIXTURES / "ninja"      # a few unique pictures as poe.ninja serves them
+
+
+def _ninja_library(tmp_path, names=None):
+    """A picture library knowing the poe.ninja unique pictures in NINJA_ART, drawn as Ritual slots."""
+    import json
+    from multitool.tools.economy.ninja import icon_cells
+    from multitool.tools.rewards.icons import IconLibrary
+    from multitool.tools.rewards.tool import NAVY
+    layout = detect.load_layout()
+    spec = layout.windows[detect.RITUAL]
+    lib = IconLibrary(tmp_path / "icons", bundled=None)
+    for e in json.loads((NINJA_ART / "index.json").read_text(encoding="utf-8")):
+        if names is None or e["name"] in names:
+            assert lib.add_ninja_unique(e["name"], e["base"], (NINJA_ART / e["file"]).read_bytes(),
+                                        icon_cells(e["icon"]), NAVY, detect.load_corners(layout),
+                                        spec["corner"] / spec["cell"])
+    return lib
+
+
+def _fixture_items(name):
+    """(cells (col, row, w, h), ornamented, picture) for every item in a Ritual reference screenshot."""
+    from multitool.core import capture, ocr
+    layout = detect.load_layout()
+    spec = layout.windows[detect.RITUAL]
+    frame = capture.load(FIXTURES / name)
+    a = detect.find_anchor(ocr.recognize(frame, max(1.0, 1440 / frame.shape[0])), layout, frame.shape[0])
+    grid = detect.refine_grid(frame, detect.ritual_grid(a, layout))
+    out = []
+    for it in detect.ritual_items(frame, grid, detect.load_corners(layout), spec["corner"],
+                                  grid.cell / spec["cell"]):
+        r = it.rect
+        cells = (round((r.x - grid.x) / grid.cell), round((r.y - grid.y) / grid.cell),
+                 round(r.w / grid.cell), round(r.h / grid.cell))
+        out.append((cells, it.ornamented, frame[r.y:r.bottom, r.x:r.right].copy()))
+    return out
+
+
+def test_icon_cells_are_read_from_the_picture_url():
+    from multitool.tools.economy.ninja import icon_cells
+    url = ("https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQmVsdHMvVW5pcXVlcy9HbmFzaGluZ1"
+           "Nhc2giLCJ3IjoyLCJoIjoxLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/c996ea805c/GnashingSash.png")
+    assert icon_cells(url) == (2, 1)
+    assert icon_cells("https://web.poecdn.com/image/Art/2DItems/Belt.png") is None
+    assert icon_cells("https://web.poecdn.com/gen/image/WzI1notbase64/x.png") is None
+
+
+def test_unique_art_lists_each_unique_once(monkeypatch):
+    from multitool.tools.economy import ninja
+    lines = {"UniqueAccessories": [
+        {"name": "Soul Tether", "baseType": "Long Belt", "icon": "https://x/a.png"},
+        {"name": "Soul Tether", "baseType": "Long Belt", "icon": "https://x/b.png", "corrupted": True},
+        {"name": "No Picture", "baseType": "Ring"},
+        "junk"]}
+
+    class Fake:
+        def category(self, league, api_type, cancelled=None, endpoint=""):
+            if api_type == "UniqueWeapons":
+                raise ninja.TradeError("down")
+            return {"lines": lines.get(api_type, [])}
+
+    arts = ninja.unique_art(Fake(), "L")
+    assert [(a.name, a.base, a.icon) for a in arts] == [("Soul Tether", "Long Belt", "https://x/a.png")]
+
+
+def test_uniques_are_recognised_from_poe_ninja_pictures(qapp, tmp_path):
+    _need_ocr()
+    lib = _ninja_library(tmp_path)
+    got = {cells[:2]: lib.match(img, cells[2:], orn)[0] for cells, orn, img in _fixture_items("ritual_2.png")}
+    names = {at: k.name if k else None for at, k in got.items()}
+    assert names == {(0, 0): "Gloamgown", (2, 0): "Wandering Reliquary", (0, 3): "Fairgraves' Curse",
+                     (2, 3): "Icetomb", (2, 6): "Feathered Fortress", (0, 7): "Arvil's Wheel",
+                     (2, 9): None, (3, 9): None}                  # the omens aren't uniques
+    assert got[(0, 0)].base == "Elementalist Robe" and got[(0, 0)].kind == "unique"
+
+
+def test_poe_ninja_pictures_need_the_same_size_and_a_clear_win(qapp, tmp_path):
+    _need_ocr()
+    lib = _ninja_library(tmp_path)
+    items = {cells[:2]: (cells[2:], orn, img) for cells, orn, img in _fixture_items("ritual_5.png")}
+    size, orn, img = items[(4, 4)]          # a body armour poe.ninja doesn't list: looks a bit like Bristleboar
+    assert lib.match(img, size, orn)[0] is None
+    robe = dict((c[:2], img) for c, _, img in _fixture_items("ritual_2.png"))[(0, 0)]
+    assert lib.match(robe, (2, 3), True)[0].name == "Gloamgown"
+    assert lib.match(robe, (2, 2), True)[0] is None                  # wrong size: not tried
+    assert lib.match(robe, (2, 3), False)[0] is None                 # not a unique's slot: not tried
+
+
+def test_unique_pictures_are_downloaded_once_then_loaded_from_disk(tmp_path, monkeypatch, qapp):
+    import json
+    from multitool.tools.economy.ninja import UniqueArt, icon_cells
+    from multitool.tools.rewards import tool as tool_mod
+    monkeypatch.setenv("MULTITOOL_HOME", str(tmp_path))
+    from multitool.app import AppContext
+    from multitool.core.settings import Settings
+    from multitool.tools.rewards.icons import IconLibrary
+    ctx = AppContext.__new__(AppContext)
+    ctx.settings, ctx.hotkeys = Settings(), None
+    t = tool_mod.RewardsTool(ctx)
+    t.icons = IconLibrary(tmp_path / "rewards_icons", bundled=None)
+    entries = json.loads((NINJA_ART / "index.json").read_text(encoding="utf-8"))[:3]
+    arts = [UniqueArt(e["name"], e["base"], e["icon"], icon_cells(e["icon"])) for e in entries]
+    pngs = {e["icon"]: (NINJA_ART / e["file"]).read_bytes() for e in entries}
+    fetched = []
+    monkeypatch.setattr(tool_mod, "unique_art", lambda ninja, league, cancelled=None: arts)
+    monkeypatch.setattr(tool_mod, "fetch_icon", lambda url: fetched.append(url) or pngs[url])
+    monkeypatch.setattr(t._icon_pool, "start", lambda job: job())       # run it here
+    t._download_unique_icons("L")
+    assert len(fetched) == 3 and t.icons.ninja_unique_count == 3 and not t._downloading
+    t._download_unique_icons("L")
+    assert len(fetched) == 3                                            # already on disk
+    t.icons = IconLibrary(tmp_path / "rewards_icons", bundled=None)       # a restart
+    t._load_unique_icons("L", lambda: False)
+    assert t.icons.ninja_unique_count == 3 and len(fetched) == 3
+    t.shutdown()
 
 
 def test_learned_picture_is_recognised_at_another_resolution(qapp, tmp_path):
@@ -704,6 +823,33 @@ def test_wanted_unique_is_kept_when_uniques_are_ignored(tmp_path, monkeypatch, q
     tool._learned(tool._gen, text)
     (tag,) = tool.overlay.tags
     assert tag.wanted and "Headhunter" in tag.text
+    tool.shutdown()
+
+
+def test_names_only_names_everything_and_prices_nothing(tmp_path, monkeypatch, qapp):
+    from multitool.tools.rewards.tool import Analysis
+    tool = _tool(tmp_path, monkeypatch)
+    tool.settings.set("rewards.uniques", "off")
+    tool.settings.set("rewards.names_only", True)
+    tool.settings.set("rewards.wanted", ["Headhunter"])
+    monkeypatch.setattr(tool.overlay, "show", lambda: None)
+    monkeypatch.setattr(tool, "league", lambda: "Standard")
+    monkeypatch.setattr(tool, "_run", lambda fn, done: pytest.fail("priced something"))
+    tool._game = Rect(0, 0, 1920, 1080)
+    anchor = detect.Anchor(detect.RITUAL, line("FAVOURS", 100, 50, 50, 20), 1.0)
+    rewards = [detect.Reward("", 1, Rect(100, 200, 105, 105), "Omen of Light", "exchange"),
+               detect.Reward("", 1, Rect(205, 200, 105, 105), "Headhunter", "unique", "Leather Belt")]
+    tool._on_analysed(tool._gen, Analysis(detect.RITUAL, anchor, rewards), "")
+    light, hh = tool.overlay.tags
+    assert (light.text, light.sub, light.reason, light.wanted) == ("Omen of Light", "", "", False)
+    assert hh.text == "★ Headhunter" and hh.wanted and hh.sub == ""
+    assert light.wrap and hh.wrap                  # names wrap to fit the item
+    ov = tool.overlay
+    ov._game, ov._dpr, ov.side = tool._game, 1.0, "inside"
+    ov.resize(1920, 1080)
+    (b1, _), (b2, _) = ov._boxes()
+    assert b1.right() <= b2.left() + 1             # side-by-side cells don't overlap
+    assert not ov.grab().isNull()
     tool.shutdown()
 
 
